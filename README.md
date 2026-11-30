@@ -126,13 +126,13 @@ The release publishes six archives. Runtime verification is narrower than that:
 | Platform | Archive | NativeAOT binary actually run |
 | --- | --- | --- |
 | Windows x64 | `win-x64.zip` | **Verified** — the 0.8.0 local AOT build launched and displayed an image |
-| Linux x64 | `linux-x64.tar.gz` | **Verified** by the maintainer against 0.8.0 |
+| Linux x64 | `linux-x64.tar.gz` | **Verified** by the maintainer against 0.1.1 |
 | Windows arm64 | `win-arm64.zip` | Unverified |
 | macOS arm64 | `osx-arm64.zip` | Unverified |
 | macOS x64 | `osx-x64.zip` | Unverified |
 | Linux arm64 | `linux-arm64.tar.gz` | Unverified |
 
-"Verified" means the AOT binary was launched and displayed an image. The Windows x64 entry refers to the 0.8.0 local AOT build; the previously published 0.5.0 archive was smoke-tested with JPEG, TIFF, SVG and GIF files; the Linux x64 entry was verified against 0.8.0 by the maintainer. The other archives are produced by CI but have not been run on their platform. Clipboard image copy was verified on Windows x64 with PNG and JPEG files; copy-path and Windows display scaling above 100% are still unverified. See [shipping](docs/shipping.md).
+"Verified" means the AOT binary was launched and displayed an image. The Windows x64 entry refers to the 0.8.0 local AOT build; the previously published 0.5.0 archive was smoke-tested with JPEG, TIFF, SVG and GIF files; the Linux x64 entry was verified against 0.1.1 by the maintainer. The other archives are produced by CI but have not been run on their platform. Clipboard image copy was verified on Windows x64 with PNG and JPEG files; copy-path and Windows display scaling above 100% are still unverified. See [shipping](docs/shipping.md).
 
 The Windows x64 build is also distributed through the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); the Store listing can trail the GitHub release, and Store updates are handled by Windows.
 
