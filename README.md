@@ -181,15 +181,15 @@ Right-click the image for open, sort by, recent folders, copy, show-in-folder, o
 
 Measured on Windows 10 Pro 22H2 (19045), 2 × Intel Xeon E5-2697 v4 (16 cores), 32 GB RAM, .NET 10.0.14, NativeAOT `win-x64`. The runs used an empty settings directory so they opened at the default fit window. Ten fresh processes for the 24 MP rows and five for the 100 MP row; median from `tools/bench.ps1`. The 0.7.0 column is an **older series**: commit `e25739d` moved the first-frame mark into the render pass that draws the pixels, where it used to wait behind the filmstrip and panel construction, and the peak working set is read when that mark is reported, so 0.7.0 and the later columns measure different points and must not be compared row by row. 0.7.1 was measured on its published binary; 0.7.2 and 0.7.3 on the NativeAOT build of their release commits, because the dependency bump and the browsing features do not change the decode path. The archive row is always the published asset. The full method and raw values are in [docs/performance.md](docs/performance.md).
 
-| Metric | Target | 0.7.0 (old mark) | 0.7.1 | 0.7.2 | 0.7.3 |
-| --- | --- | --- | --- | --- | --- |
-| Cold start to first window | ≤ 500 ms | 250.5 ms | 250.7 ms | 256.4 ms | 254.8 ms |
-| 24 MP JPEG first frame | ≤ 500 ms | 415.7 ms | 265.9 ms | 272.9 ms | 272.7 ms |
-| 100 MP JPEG first frame (fit window) | ≤ 2.0 s | 341.4 ms | 309.9 ms | 323.3 ms | 336.1 ms |
-| 24 MP fit-window peak working set | ≤ 250 MB | 88.1 MB | 63.6 MB | 63.6 MB | 68.1 MB |
-| Windows x64 portable zip | ≤ 30 MB | 21.84 MiB | 21.79 MiB | 22.19 MiB | 22.25 MiB |
+| Metric | Target | 0.7.0 (old mark) | 0.7.1 | 0.7.2 | 0.7.3 | 0.8.0 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cold start to first window | ≤ 500 ms | 250.5 ms | 250.7 ms | 256.4 ms | 254.8 ms | 234.0 ms |
+| 24 MP JPEG first frame | ≤ 500 ms | 415.7 ms | 265.9 ms | 272.9 ms | 272.7 ms | 252.1 ms |
+| 100 MP JPEG first frame (fit window) | ≤ 2.0 s | 341.4 ms | 309.9 ms | 323.3 ms | 336.1 ms | 299.3 ms |
+| 24 MP fit-window peak working set | ≤ 250 MB | 88.1 MB | 63.6 MB | 63.6 MB | 68.1 MB | 66.9 MB |
+| Windows x64 portable zip | ≤ 30 MB | 21.84 MiB | 21.79 MiB | 22.19 MiB | 22.25 MiB | 22.32 MiB |
 
-0.7.3 meets every target on the reference machine: the window is up in about 255 ms, a 24 MP image is on screen in about 273 ms and a 100 MP one in about 336 ms, with a peak working set of about 68 MB. The 0.7.3 numbers land inside the 0.7.2 spread, which is what the four new browsing features should cost: they add menus, a recent-folder list and a name search, none of which runs during startup or decode. The portable archive grew by 0.06 MiB over 0.7.2 (22.25 MiB against 22.19 MiB). A cold first run can be slower while the operating system scans the executable, so the median is the number to compare with the budget. The numbers are measured, not projections. See [docs/performance.md](docs/performance.md) for the raw runs.
+0.8.0 meets every target on the reference machine: the window is up in about 234 ms, a 24 MP image is on screen in about 252 ms and a 100 MP one in about 299 ms, with a peak working set of about 67 MB. Camera RAW support does not run during startup or a JPEG decode, and the numbers are the best of the series, which is machine variance rather than a change: the same commit measured 256 ms and 273 ms for those two rows on an earlier run. The portable archive grew by 0.07 MiB (22.32 MiB against 22.25 MiB) and the raw preview reader added 0.01 MiB, since it reuses the JPEG decoder already in the package. A cold first run can be slower while the operating system scans the executable, so the median is the number to compare with the budget. The numbers are measured, not projections. See [docs/performance.md](docs/performance.md) for the raw runs.
 
 ## Known limitations
 

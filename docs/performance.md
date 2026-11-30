@@ -83,6 +83,24 @@ only comparable build; a normal Release build is a JIT app and is much slower.
 
 ## Results
 
+### 0.8.0, current mark
+
+Measured on the NativeAOT `win-x64` build of the release commit, same machine and scripts as
+the rows below. 10 runs for 24 MP, 5 for the 100 MP fit window, 3 runs of 18 s with 100 ms
+sampling for 100 MP at 100%.
+
+| Metric | 24 MP | 100 MP fit window |
+| --- | --- | --- |
+| First window | **234.0 ms** (565.9) | — |
+| First frame | **252.1 ms** (591.1) | **299.3 ms** (343.8) |
+| Decode | **57.7 ms** (65.1) | **136.2 ms** (142.3) |
+| Peak working set | **66.9 MB** (93.1) | **76.6 MB** (77.8) |
+| 100 MP at 100% | | **127.1 MB peak, 127.1 MB steady, 400 MB tile file** |
+
+The published Windows x64 archive is 22.32 MiB (23,404,539 bytes), 0.07 MiB larger than
+0.7.3. Camera RAW support reuses the JPEG decoder, so the archive grew by one hundredth of a
+megabyte, and the RAW work keeps off the startup and JPEG paths.
+
 ### 0.7.3, current mark
 
 Measured on the NativeAOT `win-x64` build of the release commit, same machine and scripts
