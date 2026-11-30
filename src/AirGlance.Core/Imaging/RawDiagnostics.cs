@@ -142,9 +142,10 @@ public static class RawDiagnostics
             var bitmap = ImageDecoder.DecodeFull(path);
             stopwatch.Stop();
             decoded = true;
+            var peakMegabytes = UsePeakWorkingSet();
             return string.Create(
                 CultureInfo.InvariantCulture,
-                $"decode: ok {bitmap.SourceWidth}x{bitmap.SourceHeight} in {stopwatch.Elapsed.TotalMilliseconds:0.0} ms (decoded {bitmap.Width}x{bitmap.Height})");
+                $"decode: ok {bitmap.SourceWidth}x{bitmap.SourceHeight} in {stopwatch.Elapsed.TotalMilliseconds:0.0} ms (decoded {bitmap.Width}x{bitmap.Height}, peak_ws {peakMegabytes:0.0} MB)");
         }
         catch (ImageLoadException exception)
         {
@@ -190,6 +191,19 @@ public static class RawDiagnostics
         catch (EndOfStreamException)
         {
             return false;
+        }
+    }
+
+    private static double UsePeakWorkingSet()
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            return process.PeakWorkingSet64 / (1024.0 * 1024.0);
+        }
+        catch
+        {
+            return 0;
         }
     }
 

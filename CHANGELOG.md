@@ -35,7 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CR2 and CR3, Nikon NEF, Sony ARW, Pentax DNG, Olympus ORF, Panasonic RW2 and Fujifilm
   RAF. Fit-window decodes take 93-216 ms; the previews the cameras wrote range from
   1616 x 1080 to 6048 x 4032. The evidence, and the eight defects the real files exposed,
-  are recorded in `docs/raw-validation.md`.
+  are recorded in `docs/raw-validation.md`. Two large bodies were added later: a 61 MP
+  Sony A7R IV embeds a 1616 x 1080 preview and a 102 MP Fujifilm GFX 100 embeds
+  4000 x 3000, so neither reaches the 32 MP cap and both report the preview size rather
+  than the sensor size. `--bench=raw` now prints the peak working set of the decode.
 
 ### Changed
 

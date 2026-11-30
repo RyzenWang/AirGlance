@@ -23,10 +23,19 @@ previews found, the preview chosen for a full view and a thumbnail, and the deco
 | `ORF_Olympus_E3.ORF` | scanned JPEG (no pointer) | 1600 × 1200 | ok | 117 ms |
 | `RW2_Panasonic_GF1.RW2` | scanned JPEG (no pointer) | 1920 × 1440 | ok | 126 ms |
 | `RAF_Fujifilm_X-E1.RAF` | RAF header, fields at 84/88 | 1920 × 1280 | ok | 93 ms |
+| `ARW_Sony_A7R4_61MP.ARW` | IFD, tags 513/514 | 1616 × 1080 | ok | 110 ms |
+| `RAF_Fujifilm_GFX100_102MP.RAF` | RAF header, fields at 84/88 | 4000 × 3000 | ok | 152 ms |
 
-Eight of eight open. The preview sizes are what the cameras embedded, not estimates: the
-A7M3, EOS 7D's embedded thumbnail and the X-E1 store reduced previews, while the CR3, NEF
-and DNG store full-resolution ones.
+Ten of ten open. The preview sizes are what the cameras embedded, not estimates: the
+A7M3, X-E1, A7R IV and GFX 100 store reduced previews, while the CR3, NEF and DNG store
+full-resolution ones.
+
+The two large-sensor files are the interesting case. A 61 megapixel A7R IV embeds a
+**1616 × 1080** preview and a 102 megapixel GFX 100 embeds **4000 × 3000**: on those
+bodies the viewer shows the camera's reduced preview, not the sensor resolution, so 100%
+looks softer than the file's sensor suggests. The metadata reports the preview size, so
+the info panel says 4000 × 3000 rather than 11648 × 8736. Neither file reaches the 32 MP
+cap, because neither embeds a full-resolution preview.
 
 ## What the real files changed
 
@@ -54,8 +63,21 @@ Each finding below came from a row of that table and is now covered by a test or
    and looks for the end marker only in the entropy-coded data.
 8. **Memory decoding crashed.** Decoding the selected preview through a scaled `SKCodec`
    over a managed stream killed the process on the CR2 file, while the same bytes decoded
-   fine as a file. The preview is written once to `%TEMP%/airglance-raw-preview` and decoded
-   through the ordinary JPEG path instead.
+   fine as a file. The preview is written once to `<cache directory>/raw-previews` and
+   decoded through the ordinary JPEG path instead; the settings window's "clear cache"
+   removes the directory and files older than a day are pruned at startup.
+
+## Size limits
+
+No file here exercises the 32 MP cap: the 61 and 102 megapixel bodies embed reduced previews
+(1616 × 1080 and 4000 × 3000), so the largest raster measured is 48 MB of BGRA and the peak
+working set stays at 115 MB. The cap is covered by `RawPreviewCacheTests` instead, which
+feeds it the GFX 100's sensor geometry (11648 × 8736) and checks that the result stays inside
+32 MP with the aspect ratio intact. Above the budget the preview is decoded at the largest
+scale that fits, the bitmap keeps the true source size with a scale below 1, and the info
+panel says the detail was capped, so a 11648 × 8736 preview would allocate about 128 MB
+instead of 435 MB. A body that embeds a full-resolution preview above 32 MP has not been
+tested yet.
 
 ## Repeating the check
 
