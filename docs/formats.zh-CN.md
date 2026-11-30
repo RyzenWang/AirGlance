@@ -210,6 +210,8 @@ XMP、IPTC、厂商注释以及 `eXIf` 之外的 PNG 文本块不会被读取。
 
 `orientation-6.png`、`animated.webp`、`icc-exif.webp`、`sample.bmp`、`sample.ico` 和 `bigtiff-lzw.tif` 由 `tools/make-extra-fixtures.py` 用 Pillow 的绘图调用生成，不含第三方内容。
 
+`clap.avif` 由 `tools/make-clap-avif.py` 从 `sample.avif` 生成：AV1 负载完全相同，只在 item property 容器里加了一个 clean-aperture 属性并作为必要属性关联，所以不需要编码器，可以逐字节重现。
+
 五个 RAW 夹具由 `tools/make-raw-fixtures.py` 按字节构造：TIFF 头、IFD 链、SubIFD、ISO-BMFF box、以及 TIFF 家族（CR2/NEF/ARW/DNG）使用的 CFA 桩，预览 JPEG 来自 Pillow。它们证明的是管线，证明不了任何具体相机的布局——那部分由 [raw-validation.md](raw-validation.md) 里的真实文件记录。
 
 ### TIFF 夹具

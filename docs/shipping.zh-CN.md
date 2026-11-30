@@ -4,7 +4,7 @@
 
 本文档是 AirGlance 0.7.0（2026-11-23）的发布流程。它涵盖打包脚本、NativeAOT 构建、签名方面的限制，以及用于 Microsoft Store 提交、WACK 和上架信息的 MSIX 包。
 
-0.7.0 版本是一个便携、未签名的桌面版本。它没有安装程序、更新程序、托盘图标或单实例转发。Windows x64 版本也已上架 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6)；仓库中不保存任何签名证书。
+0.7.0 版本是一个便携、未签名的桌面版本。它没有安装程序、更新程序或托盘图标。第二次启动会把它的路径转发给已经在运行的窗口，细节见[架构](architecture.md)说明。Windows x64 版本也已上架 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6)；仓库中不保存任何签名证书。
 
 ## 发布矩阵
 
@@ -95,6 +95,10 @@ macOS 或 Linux，在匹配的主机上：
 ```
 
 这些脚本会调用 `dotnet publish -c Release -r <rid> -p:PublishAot=true -p:StripSymbols=true -p:Version=<version>`。`pack.ps1` 还会移除所有残留的 PDB，并强制执行 30 MB 的 zip 大小上限。`pack.sh` 会在打包前移除 PDB、DBG 和 MDB 文件。
+
+`-Version` 默认取 `Directory.Build.props` 里的 `Version` 属性，那是应用版本的唯一来源。商店包版本是另一回事：`pack.ps1 -Msix` 从 `-MsixVersion` 取值，省略时取 `packaging/msix/AppxManifest.xml` 里 `Identity` 的版本。把应用版本当成包版本传进去，会得到一个被 Partner Center 以「版本倒退」为由拒绝的包，所以两者不能互换。
+
+原生 AVIF 解码器只在影响它的东西变化时才重新构建。`native/avif/build.ps1` 与 `build.sh` 会把 libavif 和 dav1d 的版本与哈希、asm 设置、两个 shim 源文件的哈希记录到 `native/avif/bin/<rid>/build-info.txt`，标记仍然匹配时直接跳过；`-Clean`（PowerShell）或 `--clean`（shell）强制重建。CI 会缓存 `native/avif/.cache` 与 `native/avif/bin`，所以标记匹配的那次运行在这一步只花不到一秒，而不是几分钟。
 
 ### Windows zip 内容
 
@@ -297,7 +301,7 @@ Microsoft Store 包版本与 GitHub tag 独立：上一个 Store 包为 `1.0.1.0
 
 上传到 Microsoft Store 的包不需要开发者签名。Store 认证通过后会用 Microsoft 的证书重新签名。本地开发证书只用于在测试机上安装和验证。
 
-Microsoft 的 [Store readiness checklist](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist) 明确说明 Store 分发不需要自己的代码签名证书。本地 WACK/安装测试可使用 subject 精确为 `CN=D87D6846-5A2B-4D82-BDB7-8E739EB3F35B` 的自签名证书，或在 Windows 11 使用 `Add-AppxPackage -AllowUnsigned`。自签名包不要对外分发。
+Microsoft 的 [Store readiness checklist](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist) 明确说明 Store 分发不需要自己的代码签名证书。也可参考[未签名 MSIX 的说明](https://learn.microsoft.com/en-us/answers/questions/3935727/i-have-an-unsigned-app-msix-file-it-has-been-submi)。本地 WACK/安装测试可使用 subject 精确为 `CN=D87D6846-5A2B-4D82-BDB7-8E739EB3F35B` 的自签名证书，或在 Windows 11 使用 `Add-AppxPackage -AllowUnsigned`。自签名包不要对外分发。
 
 ### WACK
 
@@ -354,9 +358,9 @@ Store 已上架；截图和隐私政策可在 Partner Center 继续修改。商�
 
 ## 无网络、无遥测
 
-AirGlance 不包含任何 HTTP 客户端、套接字、分析 SDK、崩溃上传或更新检查。设置和缩略图数据都是本地文件。唯一的外部跳转是显式点击 GitHub 项目链接或第三方声明链接，这会通过 shell 打开默认浏览器。那是用户操作，不是遥测。
+AirGlance 不包含任何 HTTP 客户端、网络套接字、分析 SDK、崩溃上传或更新检查。设置和缩略图数据都是本地文件。单实例转发是同一设置目录两次启动之间的本地命名管道，不属于网络访问。唯一的外部跳转是显式点击 GitHub 项目链接或第三方声明链接，这会通过 shell 打开默认浏览器。那是用户操作，不是遥测。
 
-这一声明已对照源码核查：`src/` 中没有 `HttpClient`、`WebRequest`、`Socket` 或遥测调用。添加功能时请保持这一点。即使不收集任何数据，仍然需要有一份 Store 隐私政策。
+这一声明已对照源码核查：`src/` 中没有 `HttpClient`、`WebRequest`、`Socket` 或遥测调用。`SingleInstance.cs` 里唯一的 `NamedPipeServerStream` 与 `NamedPipeClientStream` 配对是全部 IPC，它在同一用户档案的两次启动之间传递路径。添加功能时请保持这一点。即使不收集任何数据，仍然需要有一份 Store 隐私政策。
 
 ## SHA256SUMS.txt
 

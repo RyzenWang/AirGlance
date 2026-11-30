@@ -57,10 +57,12 @@ Consequences worth knowing:
   Panasonic RW2 is its own case: the preview is the value of private IFD0 tag 0x002e
   (offset in the value, length in the count) and the ISO is tag 0x0017, so both are read
   from IFD0 rather than from MakerNote.
-- A preview larger than the 32 MP raster budget (61 and 102 megapixel cameras) is
-  decoded at the largest scale that fits the budget instead of refusing the file. The
-  bitmap keeps the preview's true source size with a scale below 1, and the info panel
-  names the cap ("detail capped at 32 MP").
+- A preview larger than the 32 MP raster budget is decoded at the largest JPEG subset
+  that fits it, which is one half, instead of allocating 250-450 MB. The bitmap keeps the
+  preview's true source size with a scale below 1, and the info panel says the image was
+  decoded at half size for memory. The Nikon D810 sample (a 36.1 MP preview) measures
+  140 MB and 424 ms; asking for an arbitrary 0.94 scale instead peaked at 453 MB, because
+  the decoder bumped the request back to full resolution and then downscaled the raster.
 
 A file with an unsupported extension is refused even if its content happens to be a supported image. Format names shown in the info panel come from the codec when available and fall back to the extension. `SupportedFormats` hides `.avif` when the native AVIF decoder is not present, so a build without it never advertises a format it cannot open.
 

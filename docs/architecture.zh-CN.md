@@ -59,7 +59,7 @@ AirGlance.Core (net10.0, SkiaSharp + Svg.Skia)
 `src/AirGlance.Core/Imaging`
 
 - `ImageDecoder` 是位图解码路径。它使用 `FileShare.ReadWrite | FileShare.Delete` 打开文件，创建 `SKCodec`，读取 `SKCodec.EncodedOrigin`，并将报告的 EXIF 方向（1–8）应用到解码后的像素。对于预览，它向 `SKCodec.GetScaledDimensions` 请求一个屏幕尺寸的解码，然后如果最近的编解码器档位看起来会发虚，就把缩放提高一档或更多。像素被解码到一个 8 位 BGRA、预乘、使用 sRGB `SKImageInfo` 的缓冲区中；Skia 在该解码过程中会把内嵌的 ICC 配置文件转换为 sRGB。结果是带有源尺寸、解码缩放和 alpha 能力的 `DecodedBitmap`。AVIF 绕过 `SKCodec` 走 `LibAvifDecoder`：解第一帧为预乘 BGRA，应用 `irot`/`imir` 或 EXIF 方向，然后复用 PNG 忽略缩放时的同一套预览降采样。
-- SVG 文件使用单独的分支，把 `SKSvg` 图片渲染成相同形状的 `DecodedBitmap`。
+- SVG 文件绕过 `SKCodec`：`SvgGeometry` 读取固有尺寸，`SKSvg` 解析文档，然后把图像按请求的缩放绘制到透明的 BGRA 表面上。
 - TIFF 通过 LibTiff.NET 读取第一页，把 RGBA 光栅转换为 BGRA，应用 TIFF 方向标签，并把原始方向传给瓦片写入器。
 - `ImageDecoder.DecodeAnimation` 逐帧解码 GIF，按帧处置和混合规则合成到同一画布，并返回带每帧延迟的 `DecodedAnimation`。播放由查看器负责；解码器把总帧内存限制在 2400 万像素。
 - `DecodedBitmap` 携带像素缓冲区、stride、方向应用后的源宽/高、解码缩放和 `HasAlpha`。当缩放至少为 0.999 时，`IsFullResolution` 为 true。
