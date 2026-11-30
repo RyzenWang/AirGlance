@@ -3,6 +3,9 @@ name: Build
 on:
   push:
   pull_request:
+  # Manual runs exist so a suspected flake can be re-run several times on the same
+  # commit without an empty commit; the macOS headless suite was one.
+  workflow_dispatch:
 
 permissions:
   contents: read
