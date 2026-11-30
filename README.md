@@ -195,7 +195,7 @@ Measured on Windows 10 Pro 22H2 (19045), 2 × Intel Xeon E5-2697 v4 (16 cores), 
 
 These are limitations, not a promise list.
 
-- HEIC/HEIF and camera RAW are not supported, and they are named rather than hidden: opening a folder reports how many such files it skipped, and dropping one says which decoder is missing. AVIF is supported by the Windows x64/arm64, macOS x64/arm64 and Linux x64/arm64 builds; the Windows arm64 decoder is cross-compiled without x86 SIMD.
+- HEIC/HEIF is not supported, and it is named rather than hidden: opening a folder reports how many such files it skipped, and dropping one says which decoder is missing. Camera RAW opens through the camera's preview; a preview above 32 MP is decoded at half size for memory and the info panel says so. AVIF is supported by the Windows x64/arm64, macOS x64/arm64 and Linux x64/arm64 builds; the Windows arm64 decoder is cross-compiled without x86 SIMD.
 - AVIF shows the first frame only; animated AVIF is not played. AVIF cannot be written by Save copy.
 - Animated GIFs and animated WebP play; APNG remains a still image. Video is not supported.
 - TIFF shows the first page only. BigTIFF is supported and fixture-tested; some exotic compression variants remain outside the support contract; the managed LibTiff path covers stripped, tiled, pyramidal and planar files, including 8/16-bit RGB, CMYK, RGBA, float and palette data.

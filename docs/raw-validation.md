@@ -30,8 +30,10 @@ decode result. A folder argument prints one summary line per file instead.
 | `RAF_Fujifilm_X-E1.RAF` | RAF header, bytes 84/88 | 1920 × 1280 | ok | 93 ms |
 | `RAF_Fujifilm_GFX100_102MP.RAF` | RAF header, bytes 84/88 | 4000 × 3000 | ok | 152 ms |
 | `RAF_Fujifilm_X-H2_portrait.RAF` | RAF header + preview EXIF | 4416 × 2944 | ok (2944 × 4416) | 401 ms |
+| `NEF_Nikon_D810.nef` | SubIFD, tags 513/514 | 7360 × 4912 (36.1 MP) | ok (2456 × 3680, capped) | 424 ms |
+| `CR3_Canon_R8_MG_0039.CR3` | `PRVW` box | 6000 × 4000 | ok | 105 ms |
 
-Fourteen of fourteen open. The preview sizes are what the cameras embedded, not estimates:
+Sixteen of sixteen open. The preview sizes are what the cameras embedded, not estimates:
 Sony, Fujifilm and Panasonic store reduced previews, while the CR3, NEF and DNG store
 full-resolution ones.
 
@@ -118,22 +120,30 @@ That makes the A7R IV case explicit: the viewer shows 1616 × 1080 of a 9600 × 
 | `RAF_Fujifilm_X-E1.RAF` | FUJIFILM X-E1, XF18-55mmF2.8-4 R LM OIS, 1/30 s, f/8, ISO 3200, 55 mm |
 | `RAF_Fujifilm_GFX100_102MP.RAF` | FUJIFILM GFX 100, GF32-64mmF4 R LM WR, 1/25 s, f/9, ISO 100, 64 mm |
 | `RAF_Fujifilm_X-H2_portrait.RAF` | FUJIFILM X-H2, 23mmF1.4XM, 1/250 s, f/1.4, ISO 125, 23 mm; orientation 6 comes from the preview's APP1 |
+| `NEF_Nikon_D810.nef` | NIKON CORPORATION NIKON D810, 1/800 s, f/3.5, ISO 100, 50 mm, 2015-05-13 19:49:55 |
+| `CR3_Canon_R8_MG_0039.CR3` | Canon EOS R8, RF24-240mm F4-6.3 IS USM, 1/250 s, f/10, ISO 25600, 240 mm |
 
-All fourteen report a block. RAF comes from the preview's Exif APP1 segment, CR3 from
+All sixteen report a block. RAF comes from the preview's Exif APP1 segment, CR3 from
 `CMT1`/`CMT2`, Panasonic's ISO from a private tag, the rest from IFD0 and the Exif sub-IFD,
 and the reader seeks instead of loading the file.
 
 ## Size limits
 
-No file here exercises the 32 MP cap: the 61 and 102 megapixel bodies embed reduced previews
-(1616 × 1080 and 4000 × 3000), so the largest raster measured is 48 MB of BGRA and the peak
-working set stays at 115 MB. The cap is covered by `RawPreviewBudgetTests` instead, which
-feeds it the GFX 100's sensor geometry (11648 × 8736) and checks that the result stays inside
-32 MP with the aspect ratio intact. Above the budget the preview is decoded at the largest
-scale that fits, the bitmap keeps the true source size with a scale below 1, and the info
-panel says the detail was capped, so a 11648 × 8736 preview would allocate about 128 MB
-instead of 435 MB. A body that embeds a full-resolution preview above 32 MP has not been
-tested yet.
+The Nikon D810 is the first file that exercises the cap: its preview is 7360 × 4912
+(36.1 MP), above the 32 MP raster budget. The decoder takes the largest JPEG subset that
+fits, which is one half, so the view shows 2456 × 3680 (9 MP) and the peak working set is
+**140 MB** for a 424 ms decode. Two earlier attempts on the same file are recorded because
+both were wrong in an instructive way:
+
+- An arbitrary 0.94 scale (to land exactly on 32 MP) made the decoder bump the request back
+  to full resolution and then software-downscale the 36 MP raster: **453 MB and 2.3 s**,
+  worse than not capping at all.
+- Computing the limit from the stored size instead of the oriented size swapped the axes on
+  the portrait D810 and capped it at 14 MP instead of 32.
+
+The 61 and 102 megapixel bodies embed reduced previews, so they never reach the cap. Below
+the budget nothing changes: the R8's 24 MP preview still decodes at full size (6000 × 4000,
+170 MB).
 
 ## Repeating the check
 

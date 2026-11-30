@@ -30,22 +30,28 @@ public static partial class ImageDecoder
 
         var preview = RawPreviewScanner.Select(previews, maxWidth, maxHeight) ?? previews[0];
         var jpeg = ReadPreviewBytes(path, preview);
+        var orientation = RawPreviewScanner.ReadOrientation(path);
 
         // A 61 or 102 megapixel camera preview would need 250-400 MB as a full raster, so a
         // full-resolution request decodes at the largest scale that fits the same budget the
         // other formats use. The bitmap keeps the preview's true source size and reports a
         // scale below 1, and the metadata says the detail was capped.
+        // The budget has to be split across the axes the decoder will actually see, so the
+        // limit is computed from the oriented size; using the stored size swapped the axes
+        // and capped a 36 MP D810 preview at 14 MP instead of 32.
+        var (orientedWidth, orientedHeight) = orientation.OrientedSize(preview.Width, preview.Height);
         var (limitWidth, limitHeight) = maxWidth <= 0
-            ? ReducedDecodeLimit(preview.Width, preview.Height)
+            ? ReducedDecodeLimit(orientedWidth, orientedHeight)
             : (maxWidth, maxHeight);
 
         return DecodeJpegMemory(
             jpeg,
             path,
-            RawPreviewScanner.ReadOrientation(path),
+            orientation,
             limitWidth,
             limitHeight,
-            cancellationToken);
+            cancellationToken,
+            capped: limitWidth > 0 && maxWidth <= 0);
     }
 
     /// <summary>
@@ -59,7 +65,8 @@ public static partial class ImageDecoder
         ImageOrientation containerOrientation,
         int maxWidth,
         int maxHeight,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool capped = false)
     {
         using var data = SKData.CreateCopy(jpeg);
         using var codec = SKCodec.Create(data)
@@ -93,11 +100,12 @@ public static partial class ImageDecoder
         }
 
         var scaled = NormalizeScaled(codec.GetScaledDimensions((float)targetScale), codec.Info);
-        if (!fullResolution && targetScale < 1)
+        if (!fullResolution && targetScale < 1 && !capped)
         {
-            // A JPEG only decodes at its supported subsets (1/2, 1/4, 1/8), so the requested
-            // scale has to be bumped to one the codec will honour, exactly as the file path
-            // does.
+            // A JPEG only decodes at its supported subsets (1/2, 1/4, 1/8), so an ordinary
+            // fit request is bumped to one the codec will honour, exactly as the file path
+            // does. A capped request must not be bumped: bumping it back to full resolution
+            // and then software-downscaling is what peaked at 453 MB on the D810 sample.
             scaled = BumpToUsefulScale(codec, scaled, orientation, targetScale, orientedWidth, orientedHeight);
         }
 
@@ -167,10 +175,23 @@ public static partial class ImageDecoder
             return (0, 0);
         }
 
-        var scale = Math.Sqrt((double)FullRasterPixelBudget / ((long)width * height));
-        var limitWidth = Math.Max(1, (int)Math.Floor(width * scale));
-        var limitHeight = Math.Max(1, (int)Math.Floor(height * scale));
-        return (limitWidth, limitHeight);
+        // A clean halving, because a JPEG decoder only honours 1/2, 1/4 and 1/8 subsets:
+        // asking for an arbitrary 0.94 scale made the file path bump the request back to full
+        // resolution and then software-downscale the 36 MP raster, which peaked at 453 MB on
+        // the D810 sample - worse than not capping at all.
+        var targetWidth = width;
+        var targetHeight = height;
+        while ((long)targetWidth * targetHeight > FullRasterPixelBudget &&
+               targetWidth > 1 &&
+               targetHeight > 1)
+        {
+            targetWidth = Math.Max(1, targetWidth / 2);
+            targetHeight = Math.Max(1, targetHeight / 2);
+        }
+
+        return (targetWidth, targetHeight) == (width, height)
+            ? (0, 0)
+            : (targetWidth, targetHeight);
     }
 
     private static byte[] ReadPreviewBytes(string path, RawPreview preview)
@@ -224,7 +245,7 @@ public static partial class ImageDecoder
             FormatName = preview is null
                 ? extension + " (no camera preview)"
                 : preview.Value.PixelCount > FullRasterPixelBudget
-                    ? $"{extension} (camera preview, {previews.Count} embedded, detail capped at 32 MP)"
+                    ? $"{extension} (camera preview, {previews.Count} embedded, decoded at half size for memory)"
                     : $"{extension} (camera preview, {previews.Count} embedded)",
             FrameCount = 1,
             BitDepth = 8,
