@@ -42,9 +42,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The materialised camera previews moved from the system temp folder into the application
-  cache directory (`<cache>/raw-previews`). The settings window's "clear cache" now removes
-  them and its size report includes them, and files older than a day are pruned at startup.
+- Camera previews are decoded from memory through `SKCodec.Create(SKData)` instead of being
+  written to a temporary file first, so a RAW file leaves nothing on disk. The earlier
+  workaround existed because a scaled codec over a managed stream crashed on a Canon CR2
+  preview; `SKData` decodes the same bytes safely. The preview cache directory, its size
+  report, its pruning and its "clear cache" wiring are gone with it.
+- Filmstrip thumbnails decode on up to four workers instead of one. A camera RAW thumbnail
+  costs about 28 ms (the only preview a large body embeds is a multi-megabyte JPEG), so the
+  first eight thumbnails of a RAW folder take 77 ms instead of 287 ms, measured with
+  `--bench=scan`, which now prints `thumbnail_parallel_ms` next to `thumbnail_ms`.
 - A camera preview larger than the 32 MP raster budget (61 and 102 megapixel bodies) is
   decoded at the largest scale that fits it instead of allocating 250-400 MB for a full
   raster. The bitmap keeps the preview's true source size with a scale below 1 and the info

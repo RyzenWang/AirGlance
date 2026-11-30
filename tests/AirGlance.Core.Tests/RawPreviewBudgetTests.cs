@@ -1,26 +1,14 @@
-﻿using AirGlance.Core.Imaging;
-using AirGlance.Core.Storage;
+using AirGlance.Core.Imaging;
 using Xunit;
 
 namespace AirGlance.Core.Tests;
 
 /// <summary>
-/// The materialised camera previews are a cache like thumbnails: they live in the
-/// application cache directory, "clear cache" removes them, and a full-resolution decode
-/// never allocates more than the raster budget the other formats use.
+/// A full-resolution decode never allocates more than the raster budget the other formats
+/// use, and RAW decoding no longer materialises previews on disk.
 /// </summary>
-public sealed class RawPreviewCacheTests
+public sealed class RawPreviewBudgetTests
 {
-    [Fact]
-    public void Previews_live_inside_the_application_cache_directory()
-    {
-        Assert.StartsWith(
-            Path.GetFullPath(AppPaths.CacheDirectory) + Path.DirectorySeparatorChar,
-            Path.GetFullPath(ImageDecoder.PreviewCacheDirectory),
-            StringComparison.OrdinalIgnoreCase);
-        Assert.EndsWith("raw-previews", ImageDecoder.PreviewCacheDirectory, StringComparison.OrdinalIgnoreCase);
-    }
-
     [Fact]
     public void A_preview_inside_the_budget_keeps_full_resolution()
     {
@@ -49,23 +37,24 @@ public sealed class RawPreviewCacheTests
     }
 
     [Fact]
-    public void A_preview_cache_is_written_next_to_the_thumbnails()
+    public void Decoding_a_preview_keeps_nothing_on_disk()
     {
-        // Decoding a RAW fixture materialises its preview; the size report and the clear
-        // command both go through the same directory.
         var path = Path.Combine(FindAssetsDirectory(), "preview-two-of-them.dng");
-        var before = ImageDecoder.GetRawPreviewCacheSize();
+        var cache = AirGlance.Core.Storage.AppPaths.CacheDirectory;
+        var before = Directory.Exists(cache)
+            ? Directory.GetFiles(cache, "*.jpg", SearchOption.AllDirectories).Length
+            : 0;
 
-        _ = ImageDecoder.DecodeFull(path);
-        Assert.True(ImageDecoder.GetRawPreviewCacheSize() >= before);
+        var bitmap = ImageDecoder.DecodeFull(path);
 
-        var materialized = Directory.Exists(ImageDecoder.PreviewCacheDirectory)
-            ? Directory.GetFiles(ImageDecoder.PreviewCacheDirectory, "*.jpg")
-            : [];
-        Assert.Contains(materialized, file => file.Contains("preview-two-of-them", StringComparison.OrdinalIgnoreCase));
+        // The largest preview (640 x 427) rotated by orientation 6.
+        Assert.Equal(427, bitmap.Width);
+        Assert.Equal(640, bitmap.Height);
 
-        ImageDecoder.ClearRawPreviewCache();
-        Assert.Equal(0, ImageDecoder.GetRawPreviewCacheSize());
+        var after = Directory.Exists(cache)
+            ? Directory.GetFiles(cache, "*.jpg", SearchOption.AllDirectories).Length
+            : 0;
+        Assert.Equal(before, after);
     }
 
     private static string FindAssetsDirectory()

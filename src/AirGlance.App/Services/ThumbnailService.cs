@@ -8,12 +8,23 @@ using Avalonia.Threading;
 namespace AirGlance.App.Services;
 
 /// <summary>
-/// Generates filmstrip thumbnails on one background thread, in folder order. Failures
-/// are not retried. Disk-cached PNGs from earlier runs are used first.
+/// Generates filmstrip thumbnails on a small pool of background workers. A camera RAW
+/// thumbnail costs about 28 ms because the only preview a large body embeds is a multi
+/// megabyte JPEG, so decoding one at a time made a folder of RAW files feel slow; the work
+/// is independent per item, so it runs in parallel and each bitmap is handed to the UI
+/// thread as soon as it is ready. Failures are not retried, and disk-cached PNGs from
+/// earlier runs are used first.
 /// </summary>
 public sealed class ThumbnailService : IDisposable
 {
     private const int ThumbnailSize = 160;
+
+    /// <summary>
+    /// How many thumbnails decode at once. Half the cores keeps a quad-core machine at two
+    /// workers, and the ceiling stops a many-core machine from opening dozens of previews
+    /// at the same time.
+    /// </summary>
+    public static int MaxParallelDecodes => Math.Clamp(Environment.ProcessorCount / 2, 2, 4);
     private readonly ThumbnailCache _cache;
     private CancellationTokenSource? _cancellation;
     private bool _disposed;
@@ -41,51 +52,58 @@ public sealed class ThumbnailService : IDisposable
 
     private async Task RunAsync(List<ImageItemViewModel> items, CancellationToken cancellationToken)
     {
-        foreach (var item in items)
+        try
         {
-            if (cancellationToken.IsCancellationRequested)
-            {
-                return;
-            }
-
-            try
-            {
-                // Decoding the cached PNG into a bitmap used to happen inside the
-                // dispatcher callback, one decode per thumbnail on the UI thread.
-                // Avalonia's bitmap is an immutable decoded image with no dispatcher
-                // affinity, so it is built here and only handed over on the UI thread.
-                var bitmap = await Task.Run(() => LoadThumbnail(item.Path, cancellationToken), cancellationToken)
-                    .ConfigureAwait(false);
-                if (bitmap is null)
+            await Parallel.ForEachAsync(
+                items,
+                new ParallelOptions
                 {
-                    continue;
-                }
-
-                if (cancellationToken.IsCancellationRequested)
+                    MaxDegreeOfParallelism = MaxParallelDecodes,
+                    CancellationToken = cancellationToken
+                },
+                async (item, token) =>
                 {
-                    bitmap.Dispose();
-                    return;
-                }
-
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    if (cancellationToken.IsCancellationRequested)
+                    try
                     {
-                        bitmap.Dispose();
-                        return;
-                    }
+                        // Avalonia's bitmap is an immutable decoded image with no dispatcher
+                        // affinity, so it is built on a worker and only handed over on the
+                        // UI thread.
+                        var bitmap = LoadThumbnail(item.Path, token);
+                        if (bitmap is null)
+                        {
+                            return;
+                        }
 
-                    item.Thumbnail = bitmap;
+                        if (token.IsCancellationRequested)
+                        {
+                            bitmap.Dispose();
+                            return;
+                        }
+
+                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        {
+                            if (token.IsCancellationRequested)
+                            {
+                                bitmap.Dispose();
+                                return;
+                            }
+
+                            item.Thumbnail = bitmap;
+                        });
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch
+                    {
+                        await Dispatcher.UIThread.InvokeAsync(() => item.ThumbnailFailed = true);
+                    }
                 });
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch
-            {
-                await Dispatcher.UIThread.InvokeAsync(() => item.ThumbnailFailed = true);
-            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A new folder replaced this one.
         }
     }
 

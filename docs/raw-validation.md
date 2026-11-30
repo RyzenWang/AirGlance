@@ -63,9 +63,8 @@ Each finding below came from a row of that table and is now covered by a test or
    and looks for the end marker only in the entropy-coded data.
 8. **Memory decoding crashed.** Decoding the selected preview through a scaled `SKCodec`
    over a managed stream killed the process on the CR2 file, while the same bytes decoded
-   fine as a file. The preview is written once to `<cache directory>/raw-previews` and
-   decoded through the ordinary JPEG path instead; the settings window's "clear cache"
-   removes the directory and files older than a day are pruned at startup.
+   fine as a file. The byte range is now decoded straight from memory through
+   `SKCodec.Create(SKData)`, which is safe; nothing is written to disk.
 
 ## Size limits
 

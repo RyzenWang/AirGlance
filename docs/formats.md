@@ -34,12 +34,13 @@ Consequences worth knowing:
   decodes the camera's 160 x 120 thumbnail rather than a 24-megapixel JPEG.
 - Orientation comes from IFD0, unless the embedded JPEG carries its own EXIF orientation,
   in which case that one wins; applying both would rotate twice.
-- The chosen preview is written once to `<cache directory>/raw-previews` and decoded
-  through the ordinary JPEG path, then reused until its offset or length changes. Decoding
-  the same bytes from memory through a scaled `SKCodec` over a managed stream crashed the
-  process on that CR2 preview, and the file path is the one every other JPEG uses. The
-  directory is inside the application cache, so the settings window's "clear cache" removes
-  it and files older than a day are pruned at startup.
+- The chosen preview is decoded straight from memory: the byte range becomes an
+  `SKData`, and `SKCodec.Create(SKData)` drives the same scaling and downsampling the file
+  path uses. Decoding those bytes through a managed stream (`SKManagedStream`) killed the
+  process on the CR2 sample, and writing them to a temporary file first was the workaround
+  until the `SKData` route was tested; nothing is written to disk now. Preview discovery is
+  cached per file (length and timestamp) so the three decodes a single image can trigger do
+  not re-walk the container.
 - A preview larger than the 32 MP raster budget (61 and 102 megapixel cameras) is
   decoded at the largest scale that fits the budget instead of refusing the file. The
   bitmap keeps the preview's true source size with a scale below 1, and the info panel

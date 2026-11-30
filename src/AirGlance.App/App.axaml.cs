@@ -85,7 +85,6 @@ public partial class App : Application
 
         var services = new AppServices();
         TiledImageSource.CleanupStale(TimeSpan.FromDays(1));
-        ImageDecoder.CleanupRawPreviewCache(TimeSpan.FromDays(1));
         if (options.Benchmark != BenchmarkMode.None)
         {
             services.SaveSettingsOnDispose = false;
@@ -171,7 +170,19 @@ public partial class App : Application
             }
 
             thumbnail.Stop();
-            recorder.MarkScan(scan.Elapsed.TotalMilliseconds, thumbnail.Elapsed.TotalMilliseconds, files.Count);
+
+            var parallel = Stopwatch.StartNew();
+            Parallel.ForEach(
+                files.Take(8),
+                new ParallelOptions { MaxDegreeOfParallelism = ThumbnailService.MaxParallelDecodes },
+                file => _ = ImageDecoder.Decode(file, 160, 160));
+            parallel.Stop();
+
+            recorder.MarkScan(
+                scan.Elapsed.TotalMilliseconds,
+                thumbnail.Elapsed.TotalMilliseconds,
+                files.Count,
+                parallel.Elapsed.TotalMilliseconds);
         }
         catch (Exception exception)
         {

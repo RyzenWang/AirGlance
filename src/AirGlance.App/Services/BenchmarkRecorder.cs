@@ -75,7 +75,11 @@ public sealed class BenchmarkRecorder
         Finish(decoded ? 0 : 1);
     }
 
-    public void MarkScan(double scanMilliseconds, double thumbnailMilliseconds, int fileCount)
+    public void MarkScan(
+        double scanMilliseconds,
+        double thumbnailMilliseconds,
+        int fileCount,
+        double parallelThumbnailMilliseconds = 0)
     {
         if (_finished)
         {
@@ -88,6 +92,10 @@ public sealed class BenchmarkRecorder
 
         Console.Out.WriteLine($"scan_ms={scanMilliseconds.ToString("0.0", CultureInfo.InvariantCulture)}");
         Console.Out.WriteLine($"thumbnail_ms={thumbnailMilliseconds.ToString("0.0", CultureInfo.InvariantCulture)}");
+        if (parallelThumbnailMilliseconds > 0)
+        {
+            Console.Out.WriteLine($"thumbnail_parallel_ms={parallelThumbnailMilliseconds.ToString("0.0", CultureInfo.InvariantCulture)}");
+        }
         Console.Out.WriteLine($"total_ms={(scanMilliseconds + thumbnailMilliseconds).ToString("0.0", CultureInfo.InvariantCulture)}");
         Console.Out.WriteLine($"files={fileCount}");
         Console.Out.WriteLine($"peak_ws_mb={peakMegabytes.ToString("0.0", CultureInfo.InvariantCulture)}");

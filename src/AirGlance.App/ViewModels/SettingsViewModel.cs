@@ -163,7 +163,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void ClearCache()
     {
         _services.Thumbnails.Clear();
-        ImageDecoder.ClearRawPreviewCache();
         CacheSizeText = FormatCacheSize();
         CacheMessage = _services.Localization.T("L.CacheCleared");
         OnPropertyChanged(nameof(CacheSizeText));
@@ -171,8 +170,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private string FormatCacheSize()
     {
-        var bytes = _services.Thumbnails.GetSizeBytes() + ImageDecoder.GetRawPreviewCacheSize();
-        var megabytes = bytes / (1024.0 * 1024.0);
+        var megabytes = _services.Thumbnails.GetSizeBytes() / (1024.0 * 1024.0);
         return _services.Localization.Format(
             "L.CacheSizeFormat",
             megabytes.ToString("0.0", _services.Localization.Culture));

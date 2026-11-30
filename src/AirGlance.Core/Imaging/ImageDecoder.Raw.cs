@@ -6,23 +6,10 @@ namespace AirGlance.Core.Imaging;
 /// RAW support in AirGlance means "show the JPEG the camera embedded", never "develop the
 /// sensor data": the preview keeps the camera's white balance, tone curve and lens
 /// corrections, and the sensor image is not touched at all. The pixels are marked as a
-/// camera preview in the metadata so the interface can say so.
+/// camera preview in the metadata so the interface can say where an exported copy came from.
 /// </summary>
 public static partial class ImageDecoder
 {
-    /// <summary>
-    /// The preview is decoded through the ordinary JPEG path by materialising it once as a
-    /// file. Decoding the same bytes from memory crashed the process on a Canon CR2 preview
-    /// (a scaled SkiaSharp codec over a managed stream), and the file path is the one that
-    /// every JPEG in the project already exercises.
-    /// </summary>
-    /// <summary>
-    /// Where the materialised previews live: inside the application cache directory, so
-    /// "clear cache" and the startup prune handle them like thumbnails.
-    /// </summary>
-    public static string PreviewCacheDirectory =>
-        Path.Combine(AirGlance.Core.Storage.AppPaths.CacheDirectory, "raw-previews");
-
     private static DecodedBitmap DecodeRawPreview(
         string path,
         int maxWidth,
@@ -42,29 +29,131 @@ public static partial class ImageDecoder
         }
 
         var preview = RawPreviewScanner.Select(previews, maxWidth, maxHeight) ?? previews[0];
-        var jpegPath = MaterializePreview(path, preview);
+        var jpeg = ReadPreviewBytes(path, preview);
 
         // A 61 or 102 megapixel camera preview would need 250-400 MB as a full raster, so a
-        // full-resolution request decodes it at the largest scale that fits the same budget
-        // the other formats use. The bitmap keeps the preview's true source size and
-        // reports a scale below 1, which is how the viewer already describes a reduced
-        // decode; the metadata says the detail was capped.
+        // full-resolution request decodes at the largest scale that fits the same budget the
+        // other formats use. The bitmap keeps the preview's true source size and reports a
+        // scale below 1, and the metadata says the detail was capped.
         var (limitWidth, limitHeight) = maxWidth <= 0
             ? ReducedDecodeLimit(preview.Width, preview.Height)
             : (maxWidth, maxHeight);
-        var decoded = Decode(jpegPath, limitWidth, limitHeight, cancellationToken);
 
-        // The container's orientation applies to the preview as well, but only when the
-        // embedded JPEG does not already describe itself: applying both rotates twice.
-        var orientation = RawPreviewScanner.ReadOrientation(path);
-        if (orientation == ImageOrientation.TopLeft ||
-            ImageHeaderReader.Read(jpegPath).Exif.Orientation is >= 1 and <= 8)
+        return DecodeJpegMemory(
+            jpeg,
+            path,
+            RawPreviewScanner.ReadOrientation(path),
+            limitWidth,
+            limitHeight,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Decodes a JPEG held in memory. The bytes go through <see cref="SKData"/>, which is the
+    /// route that decodes the CR2 sample safely: the same decode through a managed stream
+    /// (<c>SKManagedStream</c>) killed the process.
+    /// </summary>
+    private static DecodedBitmap DecodeJpegMemory(
+        byte[] jpeg,
+        string path,
+        ImageOrientation containerOrientation,
+        int maxWidth,
+        int maxHeight,
+        CancellationToken cancellationToken)
+    {
+        using var data = SKData.CreateCopy(jpeg);
+        using var codec = SKCodec.Create(data)
+            ?? throw new ImageLoadException(
+                ImageLoadFailure.Corrupt,
+                "The embedded preview is not a JPEG SkiaSharp can read.",
+                path,
+                Path.GetExtension(path));
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // The preview describes itself when it carries an EXIF orientation (some CR3 and RAF
+        // bodies rely on that); the container's IFD0 orientation is the fallback. Applying
+        // both would rotate twice.
+        var orientation = GetOrientation(codec);
+        if (orientation == ImageOrientation.TopLeft)
         {
-            return decoded;
+            orientation = containerOrientation;
         }
 
-        var (width, height) = orientation.OrientedSize(decoded.SourceWidth, decoded.SourceHeight);
-        return ImageTransform.ApplyOrientation(decoded, orientation, width, height);
+        var (orientedWidth, orientedHeight) = orientation.OrientedSize(codec.Info.Width, codec.Info.Height);
+        var fullResolution = maxWidth <= 0 || maxHeight <= 0;
+        var targetScale = 1.0;
+
+        if (!fullResolution)
+        {
+            targetScale = Math.Min(
+                1.0,
+                Math.Min((double)maxWidth / orientedWidth, (double)maxHeight / orientedHeight));
+            targetScale = Math.Max(targetScale, 1.0 / 64.0);
+        }
+
+        var scaled = NormalizeScaled(codec.GetScaledDimensions((float)targetScale), codec.Info);
+        if (!fullResolution && targetScale < 1)
+        {
+            // A JPEG only decodes at its supported subsets (1/2, 1/4, 1/8), so the requested
+            // scale has to be bumped to one the codec will honour, exactly as the file path
+            // does.
+            scaled = BumpToUsefulScale(codec, scaled, orientation, targetScale, orientedWidth, orientedHeight);
+        }
+
+        var info = new SKImageInfo(
+            scaled.Width,
+            scaled.Height,
+            SKColorType.Bgra8888,
+            SKAlphaType.Premul,
+            SKColorSpace.CreateSrgb());
+
+        var pixels = GC.AllocateUninitializedArray<byte>(checked(scaled.Width * scaled.Height * 4));
+        SKCodecResult result;
+
+        unsafe
+        {
+            fixed (byte* destination = pixels)
+            {
+                result = codec.GetPixels(info, (IntPtr)destination);
+            }
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (result != SKCodecResult.Success)
+        {
+            throw new ImageLoadException(
+                ImageLoadFailure.Corrupt,
+                $"The embedded preview could not be decoded ({result}).",
+                path,
+                Path.GetExtension(path));
+        }
+
+        if (!fullResolution &&
+            targetScale < 0.99 &&
+            scaled.Width == codec.Info.Width &&
+            scaled.Height == codec.Info.Height &&
+            (scaled.Width > maxWidth || scaled.Height > maxHeight))
+        {
+            var targetWidth = Math.Max(1, (int)Math.Round(scaled.Width * targetScale));
+            var targetHeight = Math.Max(1, (int)Math.Round(scaled.Height * targetScale));
+            pixels = Downscale(pixels, scaled.Width, scaled.Height, targetWidth, targetHeight);
+            scaled = new SKSizeI(targetWidth, targetHeight);
+        }
+
+        var decoded = new DecodedBitmap(
+            scaled.Width,
+            scaled.Height,
+            pixels,
+            orientedWidth,
+            orientedHeight,
+            (orientation.SwapsAxes() ? scaled.Height : scaled.Width) / (double)orientedWidth)
+        {
+            HasAlpha = FormatMayHaveAlpha(codec.EncodedFormat)
+        };
+
+        return ImageTransform.ApplyOrientation(decoded, orientation, orientedWidth, orientedHeight);
     }
 
     /// <summary>
@@ -82,102 +171,6 @@ public static partial class ImageDecoder
         var limitWidth = Math.Max(1, (int)Math.Floor(width * scale));
         var limitHeight = Math.Max(1, (int)Math.Floor(height * scale));
         return (limitWidth, limitHeight);
-    }
-
-    private static string MaterializePreview(string sourcePath, RawPreview preview)
-    {
-        var directory = PreviewCacheDirectory;
-        var name = string.Concat(
-            Path.GetFileNameWithoutExtension(sourcePath),
-            "-", preview.Offset.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            "-", preview.Length.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ".jpg");
-        var target = Path.Combine(directory, SanitizeFileName(name));
-
-        try
-        {
-            if (File.Exists(target) && new FileInfo(target).Length == preview.Length)
-            {
-                return target;
-            }
-        }
-        catch (IOException)
-        {
-            // Fall through and write a fresh copy.
-        }
-
-        Directory.CreateDirectory(directory);
-        var bytes = ReadPreviewBytes(sourcePath, preview);
-        var temporary = target + ".tmp";
-        File.WriteAllBytes(temporary, bytes);
-        File.Move(temporary, target, overwrite: true);
-        return target;
-    }
-
-    private static string SanitizeFileName(string name)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        Span<char> buffer = stackalloc char[name.Length];
-        for (var index = 0; index < name.Length; index++)
-        {
-            buffer[index] = Array.IndexOf(invalid, name[index]) >= 0 ? '_' : name[index];
-        }
-
-        return new string(buffer);
-    }
-
-    /// <summary>Total size of the materialised previews, for the settings window.</summary>
-    public static long GetRawPreviewCacheSize()
-    {
-        try
-        {
-            var directory = PreviewCacheDirectory;
-            if (!Directory.Exists(directory))
-            {
-                return 0;
-            }
-
-            long total = 0;
-            foreach (var file in Directory.EnumerateFiles(directory, "*.jpg"))
-            {
-                total += new FileInfo(file).Length;
-            }
-
-            return total;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return 0;
-        }
-    }
-
-    /// <summary>Drops every materialised preview; called by "clear cache".</summary>
-    public static void ClearRawPreviewCache() => CleanupRawPreviewCache(TimeSpan.Zero);
-
-    /// <summary>Removes preview files left behind by earlier runs.</summary>
-    public static void CleanupRawPreviewCache(TimeSpan maxAge)
-    {
-        try
-        {
-            var directory = PreviewCacheDirectory;
-            if (!Directory.Exists(directory))
-            {
-                return;
-            }
-
-            var cutoff = maxAge <= TimeSpan.Zero ? DateTime.MaxValue : DateTime.UtcNow - maxAge;
-            foreach (var file in Directory.EnumerateFiles(directory, "*.jpg"))
-            {
-                if (maxAge <= TimeSpan.Zero || File.GetLastWriteTimeUtc(file) < cutoff)
-                {
-                    File.Delete(file);
-                }
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // A cache that cannot be pruned is not a reason to fail an open.
-        }
     }
 
     private static byte[] ReadPreviewBytes(string path, RawPreview preview)
