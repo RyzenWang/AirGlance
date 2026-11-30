@@ -146,4 +146,8 @@ RAW 画幅：当相机的预览明显小于传感器时，信息面板会写明�
 - 包内 `AirGlance.exe` 报告 `0.8.0+bea1adc`，`AppxManifest` 为 `1.0.5.0` / `x64` / `RyzenWang.AirGlance`
 - 14 个文件，**没有** `AppxSignature.p7x`，符合"未签名、由 Store 重签"的流程
 - 只解出 exe 单独运行不是受支持的布局：原生 payload（`airglance_avif.dll`、`libSkiaSharp.dll` 等）是独立文件
-- 本地没有 Windows App Certification Kit，WACK 结论以 `store.yml` 的 CI 报告为准
+- `store.yml`（[run 46384185436](https://github.com/RyzenWang/AirGlance/actions/runs/46384185436)）在
+  `windows-latest` 上重新构建了同名包并运行 WACK：appcert 完成测试，报告 `wack-AirGlance_1.0.5.0_x64.xml`
+  随 artifact `airglance-msix` 上传。未签名预检的签名类失败属预期，认证由 Store 完成
+- CI 构建的包是 23,090,231 字节，与本地这份 23,182,555 字节不同：同一提交、不同构建机的产物差异，两者都有效；
+  **提交时用本地这份**，其 SHA-256 已记录在上表
