@@ -74,7 +74,7 @@ A file is recognised by its extension. Ordinary raster formats decode with SkiaS
 | ICO | `.ico` | One image is selected from the icon by the codec. |
 | TIFF | `.tif`, `.tiff` | First page only. Common LZW, Deflate and JPEG-compressed TIFFs; orientation, alpha and 16-bit sources are handled. |
 | SVG | `.svg` | Static vector graphics, rasterized at the display size with Svg.Skia. CSS is rendered; JavaScript is not executed. |
-| Camera RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2` | Shows the JPEG preview the camera embedded, never a developed RAW: the sensor data is not decoded, so white balance, tone curve and lens corrections are the camera's. The preview's own size is reported, which is the full sensor size on most cameras but 1616 × 1080 or smaller on some. CR3 and RAF keep their preview outside the TIFF structure, so they open only if a preview is exposed the way TIFF containers do. |
+| Camera RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2` | Shows the JPEG preview the camera embedded, never a developed RAW: the sensor data is not decoded, so white balance, tone curve and lens corrections are the camera's. The preview's own size is reported, which is the full sensor size on most cameras but 1616 × 1080 or smaller on some. Verified against one real file per brand (Canon CR2, CR3; Nikon NEF; Sony ARW; Pentax DNG; Olympus ORF; Panasonic RW2; Fujifilm RAF): every one opens through its preview, at 93–216 ms for a fit-window decode. |
 
 Not supported:
 

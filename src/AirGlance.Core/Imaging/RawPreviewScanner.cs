@@ -3,16 +3,13 @@ using static AirGlance.Core.Imaging.TiffCodec;
 namespace AirGlance.Core.Imaging;
 
 /// <summary>
-/// Finds the camera's own JPEG previews inside a TIFF-based RAW container.
+/// Finds the camera's own JPEG previews inside a RAW container.
 /// <para>
-/// This scanner is deliberately separate from <see cref="TiffCodec"/> and the two TIFF
-/// decoders: it never decodes a pixel, so it cannot be confused by CFA photometric modes,
-/// 14-bit samples or vendor compression. It only walks the IFD chain (plus one level of
-/// SubIFDs) and reads the tags that point at a JPEG range.
-/// </para>
-/// <para>
-/// Formats whose preview sits outside a TIFF IFD — CR3 (ISO-BMFF boxes) and RAF (a private
-/// header) — are not covered here and report no previews.
+/// Three strategies run in order, cheapest first: the TIFF IFD chain (what DNG, CR2, NEF
+/// and ARW use, plus ORF and RW2 once their vendor magic is accepted), the fixed-layout
+/// headers (Fujifilm RAF, Canon CR3 boxes), and finally a bounded scan for the largest
+/// embedded JPEG when the container points at nothing. No strategy ever decodes sensor
+/// data, so CFA photometric modes and 14-bit samples cannot confuse it.
 /// </para>
 /// </summary>
 public static class RawPreviewScanner
@@ -23,15 +20,23 @@ public static class RawPreviewScanner
     /// <summary>A preview larger than this is treated as broken rather than read into memory.</summary>
     private const int MaxPreviewBytes = 96 * 1024 * 1024;
 
+    /// <summary>How much of the file the last-resort scan looks at.</summary>
+    private const int ScanWindowBytes = 8 * 1024 * 1024;
+
+    /// <summary>Below this a "preview" is a thumbnail nobody would call a preview.</summary>
+    private const int MinimumScannedEdge = 320;
+
     private const int TagImageWidth = 256;
     private const int TagImageLength = 257;
-    private const int TagCompression = 259;
     private const int TagStripOffsets = 273;
     private const int TagStripByteCounts = 279;
     private const int TagSubIfds = 330;
     private const int TagJpegOffset = 513;
     private const int TagJpegLength = 514;
     private const int TagOrientation = 274;
+
+    private const ushort OlympusMagic = 0x4F52;
+    private const ushort PanasonicMagic = 0x0055;
 
     private readonly record struct Header(bool BigTiff, bool Little, long FirstDirectory);
 
@@ -43,7 +48,6 @@ public static class RawPreviewScanner
         public List<long> SubIfds { get; } = [];
         public Entry? Width;
         public Entry? Height;
-        public Entry? Compression;
         public Entry? StripOffsets;
         public Entry? StripByteCounts;
         public Entry? JpegOffset;
@@ -53,11 +57,19 @@ public static class RawPreviewScanner
 
     /// <summary>
     /// Returns every JPEG preview in the file, largest first. An empty list means the file
-    /// has no preview this scanner can see, which is a normal outcome for CR3 and RAF.
+    /// exposes no preview this scanner can see.
     /// </summary>
     public static IReadOnlyList<RawPreview> FindPreviews(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        // The window decodes the same file as a thumbnail, a fit view and a full view, and
+        // the CR3 path reads megabytes to find its box, so the result is cached per file
+        // and invalidated by length and timestamp rather than by a watcher.
+        if (TryGetCached(path, out var cached))
+        {
+            return cached;
+        }
 
         var previews = new List<RawPreview>();
 
@@ -67,13 +79,154 @@ public static class RawPreviewScanner
             FileAccess.Read,
             FileShare.ReadWrite,
             bufferSize: 64 * 1024,
-            FileOptions.SequentialScan);
+            FileOptions.RandomAccess);
 
-        if (!TryReadHeader(stream, out var header))
+        if (TryReadHeader(stream, out var header))
         {
-            return previews;
+            CollectIfdPreviews(stream, header, previews);
+        }
+        else
+        {
+            CollectRafPreview(stream, previews);
+            CollectCr3Previews(stream, previews);
         }
 
+        if (previews.Count == 0)
+        {
+            CollectScannedJpegs(stream, previews);
+        }
+
+        previews = ValidatePreviews(stream, previews);
+        SortAndDedupe(previews);
+        Remember(path, previews);
+        return previews;
+    }
+
+    private static readonly Lock CacheGate = new();
+
+    private static readonly Dictionary<string, (long Length, DateTime Written, IReadOnlyList<RawPreview> Previews)> Cache = new(StringComparer.OrdinalIgnoreCase);
+
+    private const int CacheLimit = 16;
+
+    private static bool TryGetCached(string path, out IReadOnlyList<RawPreview> previews)
+    {
+        previews = [];
+        FileInfo file;
+        try
+        {
+            file = new FileInfo(path);
+            if (!file.Exists)
+            {
+                return false;
+            }
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+
+        lock (CacheGate)
+        {
+            if (Cache.TryGetValue(path, out var entry) &&
+                entry.Length == file.Length &&
+                entry.Written == file.LastWriteTimeUtc)
+            {
+                previews = entry.Previews;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void Remember(string path, IReadOnlyList<RawPreview> previews)
+    {
+        FileInfo file;
+        try
+        {
+            file = new FileInfo(path);
+        }
+        catch (IOException)
+        {
+            return;
+        }
+
+        lock (CacheGate)
+        {
+            if (Cache.Count >= CacheLimit)
+            {
+                Cache.Clear();
+            }
+
+            Cache[path] = (file.Length, file.LastWriteTimeUtc, previews);
+        }
+    }
+
+    /// <summary>
+    /// Picks the preview that fits a request. A thumbnail-sized request takes the smallest
+    /// preview that is close enough to it, a full-size request takes the largest, and a
+    /// request no preview can satisfy falls back to the smallest that exists rather than
+    /// decoding a 24-megapixel preview for a 160-pixel tile.
+    /// </summary>
+    public static RawPreview? Select(IReadOnlyList<RawPreview> previews, int maxWidth, int maxHeight)
+    {
+        ArgumentNullException.ThrowIfNull(previews);
+
+        if (previews.Count == 0)
+        {
+            return null;
+        }
+
+        var smallestFirst = previews.OrderBy(preview => preview.SizeHint).ToArray();
+
+        if (maxWidth <= 0 || maxHeight <= 0)
+        {
+            return smallestFirst[^1];
+        }
+
+        var requestArea = (long)maxWidth * maxHeight;
+
+        // 0.75 leaves room for a preview that is slightly smaller than the cell it fills
+        // (a 160 x 120 camera thumbnail in a 160 x 160 tile) without ever choosing a
+        // full-resolution preview for a tile.
+        var threshold = requestArea * 3 / 4;
+        foreach (var preview in smallestFirst)
+        {
+            if (preview.SizeHint >= threshold && preview.SizeHint > 0)
+            {
+                return preview;
+            }
+        }
+
+        return smallestFirst[0];
+    }
+
+    /// <summary>The IFD0 orientation, which applies to the preview as well as the sensor image.</summary>
+    public static ImageOrientation ReadOrientation(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        using var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite,
+            bufferSize: 16 * 1024,
+            FileOptions.RandomAccess);
+
+        if (!TryReadHeader(stream, out var header) ||
+            !TryReadDirectory(stream, header, header.FirstDirectory, out var directory) ||
+            directory.Orientation is not { } tag)
+        {
+            return ImageOrientation.TopLeft;
+        }
+
+        var value = (int)Math.Min(int.MaxValue, tag.Scalar);
+        return value is >= 1 and <= 8 ? (ImageOrientation)value : ImageOrientation.TopLeft;
+    }
+
+    private static void CollectIfdPreviews(Stream stream, in Header header, List<RawPreview> previews)
+    {
         var pending = new Queue<long>();
         var visited = new HashSet<long>();
         pending.Enqueue(header.FirstDirectory);
@@ -103,72 +256,6 @@ public static class RawPreviewScanner
                 pending.Enqueue(sub);
             }
         }
-
-        previews.Sort((left, right) => right.PixelCount.CompareTo(left.PixelCount));
-        return previews;
-    }
-
-    /// <summary>
-    /// Picks the preview that fits a request. A thumbnail-sized request takes the smallest
-    /// preview that is close enough to it, a full-size request takes the largest, and a
-    /// request no preview can satisfy falls back to the smallest that exists rather than
-    /// decoding a 24-megapixel preview for a 160-pixel tile.
-    /// </summary>
-    public static RawPreview? Select(IReadOnlyList<RawPreview> previews, int maxWidth, int maxHeight)
-    {
-        ArgumentNullException.ThrowIfNull(previews);
-
-        if (previews.Count == 0)
-        {
-            return null;
-        }
-
-        var smallestFirst = previews.OrderBy(preview => preview.PixelCount).ToArray();
-
-        if (maxWidth <= 0 || maxHeight <= 0)
-        {
-            return smallestFirst[^1];
-        }
-
-        var requestArea = (long)maxWidth * maxHeight;
-
-        // 0.75 leaves room for a preview that is slightly smaller than the cell it fills
-        // (a 160 x 120 camera thumbnail in a 160 x 160 tile) without ever choosing a
-        // full-resolution preview for a tile.
-        var threshold = requestArea * 3 / 4;
-        foreach (var preview in smallestFirst)
-        {
-            if (preview.PixelCount >= threshold && preview.PixelCount > 0)
-            {
-                return preview;
-            }
-        }
-
-        return smallestFirst[0];
-    }
-
-    /// <summary>The IFD0 orientation, which applies to the preview as well as the sensor image.</summary>
-    public static ImageOrientation ReadOrientation(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        using var stream = new FileStream(
-            path,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.ReadWrite,
-            bufferSize: 16 * 1024,
-            FileOptions.SequentialScan);
-
-        if (!TryReadHeader(stream, out var header) ||
-            !TryReadDirectory(stream, header, header.FirstDirectory, out var directory) ||
-            directory.Orientation is not { } tag)
-        {
-            return ImageOrientation.TopLeft;
-        }
-
-        var value = (int)Math.Min(int.MaxValue, tag.Scalar);
-        return value is >= 1 and <= 8 ? (ImageOrientation)value : ImageOrientation.TopLeft;
     }
 
     private static void AddPreview(
@@ -182,32 +269,16 @@ public static class RawPreviewScanner
 
         if (directory.JpegOffset is { } offset && directory.JpegLength is { } length)
         {
-            var start = (long)Math.Min(long.MaxValue, offset.Scalar);
-            var count = (long)Math.Min(long.MaxValue, length.Scalar);
-            if (start > 0 && count > 0 && count <= MaxPreviewBytes)
-            {
-                previews.Add(new RawPreview(
-                    start,
-                    (int)count,
-                    width,
-                    height,
-                    RawPreviewKind.JpegInterchange));
-            }
+            AddRange((long)offset.Scalar, (long)length.Scalar, width, height, RawPreviewKind.JpegInterchange);
         }
 
-        if (directory.Compression is not { } compression || compression.Scalar != 7)
+        if (directory.StripOffsets is null || directory.StripByteCounts is null)
         {
             return;
         }
 
-        if (directory.StripOffsets is not { } stripOffsets ||
-            directory.StripByteCounts is not { } stripCounts)
-        {
-            return;
-        }
-
-        var offsets = ReadLongs(stream, header, stripOffsets, limit: 8);
-        var counts = ReadLongs(stream, header, stripCounts, limit: 8);
+        var offsets = ReadLongs(stream, header, directory.StripOffsets.Value, limit: 8);
+        var counts = ReadLongs(stream, header, directory.StripByteCounts.Value, limit: 8);
         if (offsets.Count == 0 || offsets.Count != counts.Count)
         {
             return;
@@ -231,14 +302,463 @@ public static class RawPreviewScanner
             total += counts[index];
         }
 
-        if (total is > 0 and <= MaxPreviewBytes)
+        // Canon CR2 stores the full-size preview as a strip whose compression tag says
+        // "old-style JPEG" (6) rather than 7, so the bytes decide instead of the tag. They
+        // have to be a whole JPEG though: one CR2 sample stores its sensor data in a strip
+        // that begins with a JPEG header and is followed by raw bytes, and accepting that
+        // as a preview produced a 19 MB "JPEG" that crashed the decoder.
+        if (StartsWithJpeg(stream, offsets[0]) && EndsWithJpeg(stream, offsets[0], total))
         {
-            previews.Add(new RawPreview(
-                offsets[0],
-                (int)total,
-                width,
-                height,
-                RawPreviewKind.JpegStrip));
+            AddRange(offsets[0], total, width, height, RawPreviewKind.JpegStrip);
+        }
+
+        void AddRange(long start, long count, int width, int height, RawPreviewKind kind)
+        {
+            if (start <= 0 || count <= 0 || count > MaxPreviewBytes)
+            {
+                return;
+            }
+
+            previews.Add(new RawPreview(start, (int)count, width, height, kind));
+        }
+    }
+
+    /// <summary>Fujifilm RAF keeps the preview at a fixed offset in its private header.</summary>
+    private static void CollectRafPreview(Stream stream, List<RawPreview> previews)
+    {
+        Span<byte> header = stackalloc byte[16];
+        stream.Seek(0, SeekOrigin.Begin);
+        if (!TryReadExactly(stream, header) ||
+            !header[..8].SequenceEqual("FUJIFILM"u8))
+        {
+            return;
+        }
+
+        Span<byte> field = stackalloc byte[8];
+        stream.Seek(84, SeekOrigin.Begin);
+        if (!TryReadExactly(stream, field))
+        {
+            return;
+        }
+
+        var offset = ReadU32(field, little: false);
+        var length = ReadU32(field[4..], little: false);
+        if (offset == 0 || length == 0 || length > MaxPreviewBytes)
+        {
+            return;
+        }
+
+        if (StartsWithJpeg(stream, offset))
+        {
+            previews.Add(new RawPreview(offset, (int)length, 0, 0, RawPreviewKind.JpegInterchange));
+        }
+    }
+
+    /// <summary>Canon CR3 is ISO-BMFF: the preview sits in a <c>PRVW</c> or <c>THMB</c> box.</summary>
+    private static void CollectCr3Previews(Stream stream, List<RawPreview> previews)
+    {
+        Span<byte> box = stackalloc byte[16];
+        stream.Seek(0, SeekOrigin.Begin);
+        if (!TryReadExactly(stream, box[..12]) || box[4] != (byte)'f' || box[5] != (byte)'t')
+        {
+            return;
+        }
+
+        WalkBoxes(stream, 0, stream.Length, depth: 0, previews);
+    }
+
+    private static void WalkBoxes(Stream stream, long start, long end, int depth, List<RawPreview> previews)
+    {
+        if (depth > 6 || start < 0 || end - start < 8)
+        {
+            return;
+        }
+
+        var position = start;
+        Span<byte> header = stackalloc byte[16];
+
+        while (position + 8 <= end)
+        {
+            stream.Seek(position, SeekOrigin.Begin);
+            if (!TryReadExactly(stream, header[..8]))
+            {
+                return;
+            }
+
+            var size = (long)ReadU32(header, little: false);
+            var type = System.Text.Encoding.ASCII.GetString(header[4..8]);
+            var headerSize = 8L;
+
+            if (size == 1)
+            {
+                if (!TryReadExactly(stream, header[8..16]))
+                {
+                    return;
+                }
+
+                size = (long)ReadU64(header[8..], little: false);
+                headerSize = 16;
+            }
+
+            if (size == 0)
+            {
+                size = end - position;
+            }
+
+            if (size < headerSize || position + size > end)
+            {
+                return;
+            }
+
+            var payload = position + headerSize;
+            var payloadEnd = position + size;
+
+            if (type is "PRVW" or "THMB")
+            {
+                AddBoxPreview(stream, payload, payloadEnd, previews);
+            }
+            else if (type is "moov" or "uuid" or "trak" or "mdia" or "minf" or "stbl")
+            {
+                WalkBoxes(stream, payload, payloadEnd, depth + 1, previews);
+            }
+
+            position = payloadEnd;
+        }
+    }
+
+    private static void AddBoxPreview(Stream stream, long start, long end, List<RawPreview> previews)
+    {
+        // The payload starts with a short header before the JPEG, and its end may carry
+        // padding, so the JPEG is measured rather than assumed to run to the box edge.
+        var length = (int)Math.Min(end - start, 16 * 1024 * 1024);
+        if (length < 4)
+        {
+            return;
+        }
+
+        var buffer = new byte[length];
+        stream.Seek(start, SeekOrigin.Begin);
+        var read = stream.Read(buffer, 0, length);
+        if (read < 4)
+        {
+            return;
+        }
+
+        var span = buffer.AsSpan(0, read);
+        var soi = span.IndexOf(new byte[] { 0xFF, 0xD8, 0xFF });
+        if (soi < 0)
+        {
+            return;
+        }
+
+        var measured = MeasureJpegLength(span[soi..]);
+        if (measured <= 0)
+        {
+            return;
+        }
+
+        previews.Add(new RawPreview(
+            start + soi,
+            (int)measured,
+            0,
+            0,
+            RawPreviewKind.JpegInterchange));
+    }
+
+    /// <summary>
+    /// Last resort for containers that point at nothing (Olympus ORF and Panasonic RW2 in
+    /// the samples here): keep JPEG blobs in the first few megabytes that parse as a real
+    /// image at least 320 pixels on a side.
+    /// </summary>
+    private static void CollectScannedJpegs(Stream stream, List<RawPreview> previews)
+    {
+        var window = new byte[ScanWindowBytes];
+        stream.Seek(0, SeekOrigin.Begin);
+        var read = stream.Read(window, 0, window.Length);
+        if (read < 4)
+        {
+            return;
+        }
+
+        var span = window.AsSpan(0, read);
+        var position = 0;
+        while (position + 3 < span.Length)
+        {
+            var soi = span[position..].IndexOf(new byte[] { 0xFF, 0xD8, 0xFF });
+            if (soi < 0)
+            {
+                break;
+            }
+
+            var offset = position + soi;
+            var measured = MeasureJpegLength(span[offset..]);
+            if (measured <= 0)
+            {
+                position = offset + 3;
+                continue;
+            }
+
+            position = offset + (int)measured;
+            if (TryReadJpegHeader(span.Slice(offset, (int)measured), out var width, out var height, out var displayable) &&
+                displayable &&
+                Math.Min(width, height) >= MinimumScannedEdge)
+            {
+                previews.Add(new RawPreview(
+                    offset,
+                    (int)measured,
+                    width,
+                    height,
+                    RawPreviewKind.JpegInterchange));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Measures a JPEG the way a decoder would: walk the marker segments (which skips the
+    /// EXIF thumbnail an APP1 block carries) until the scan starts, then look for the end
+    /// marker in the entropy data. Searching for the end marker from the start instead cuts
+    /// the preview short at an embedded thumbnail's end, which made CR3 and ORF previews
+    /// decode as IncompleteInput.
+    /// </summary>
+    private static long MeasureJpegLength(ReadOnlySpan<byte> jpeg)
+    {
+        if (jpeg.Length < 4 || jpeg[0] != 0xFF || jpeg[1] != 0xD8)
+        {
+            return -1;
+        }
+
+        var index = 2;
+        while (index + 4 <= jpeg.Length)
+        {
+            if (jpeg[index] != 0xFF)
+            {
+                index++;
+                continue;
+            }
+
+            var marker = jpeg[index + 1];
+
+            if (marker == 0xD9)
+            {
+                return index + 2;
+            }
+
+            if (marker == 0xDA)
+            {
+                // Entropy-coded data follows, where FF is byte-stuffed, so the next end
+                // marker is the real end of the image.
+                var scan = index + 2;
+                while (scan + 1 < jpeg.Length)
+                {
+                    if (jpeg[scan] == 0xFF)
+                    {
+                        var next = jpeg[scan + 1];
+                        if (next == 0xD9)
+                        {
+                            return scan + 2;
+                        }
+
+                        if (next == 0x00 || next == 0xFF || (next >= 0xD0 && next <= 0xD7))
+                        {
+                            scan += 2;
+                            continue;
+                        }
+
+                        break;
+                    }
+
+                    scan++;
+                }
+
+                return -1;
+            }
+
+            if (marker is 0xD8 || (marker >= 0xD0 && marker <= 0xD7))
+            {
+                index += 2;
+                continue;
+            }
+
+            var segment = (jpeg[index + 2] << 8) | jpeg[index + 3];
+            if (segment < 2)
+            {
+                return -1;
+            }
+
+            index += 2 + segment;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// Validates each candidate against its JPEG header and fills in the size when the
+    /// container omitted it. The marker matters: Canon CR2 and Nikon NEF store the sensor
+    /// image as a <em>lossless</em> JPEG, which begins and ends like a JPEG and reports a
+    /// plausible size, but is raw data. Only baseline, extended and progressive frames are
+    /// displayable previews.
+    /// </summary>
+    private static List<RawPreview> ValidatePreviews(Stream stream, List<RawPreview> previews)
+    {
+        var kept = new List<RawPreview>(previews.Count);
+
+        foreach (var preview in previews)
+        {
+            var probe = new byte[(int)Math.Min(512 * 1024, preview.Length)];
+            stream.Seek(preview.Offset, SeekOrigin.Begin);
+            var read = stream.Read(probe, 0, probe.Length);
+            if (read <= 0)
+            {
+                continue;
+            }
+
+            var span = probe.AsSpan(0, read);
+            if (!TryReadJpegHeader(span, out var width, out var height, out var displayable) ||
+                !displayable)
+            {
+                continue;
+            }
+
+            kept.Add(preview.Width > 0 && preview.Height > 0
+                ? preview
+                : preview with { Width = width, Height = height });
+        }
+
+        return kept;
+    }
+
+    private static bool TryReadJpegHeader(
+        ReadOnlySpan<byte> jpeg,
+        out int width,
+        out int height,
+        out bool displayable)
+    {
+        width = 0;
+        height = 0;
+        displayable = false;
+
+        if (jpeg.Length < 4 || jpeg[0] != 0xFF || jpeg[1] != 0xD8)
+        {
+            return false;
+        }
+
+        var index = 2;
+        while (index + 4 <= jpeg.Length)
+        {
+            if (jpeg[index] != 0xFF)
+            {
+                index++;
+                continue;
+            }
+
+            var marker = jpeg[index + 1];
+
+            if (marker is >= 0xC0 and <= 0xCF &&
+                marker is not (0xC4 or 0xC8 or 0xCC))
+            {
+                if (index + 9 > jpeg.Length)
+                {
+                    return false;
+                }
+
+                height = (jpeg[index + 5] << 8) | jpeg[index + 6];
+                width = (jpeg[index + 7] << 8) | jpeg[index + 8];
+
+                // Baseline (C0), extended sequential (C1) and progressive (C2) are the
+                // frames a normal JPEG decoder handles; SOF3 and the arithmetic frames are
+                // raw data containers in a camera file.
+                displayable = marker is 0xC0 or 0xC1 or 0xC2;
+                return width > 0 && height > 0;
+            }
+
+            if (marker is 0xD8 or 0xD9 || (marker >= 0xD0 && marker <= 0xD7))
+            {
+                index += 2;
+                continue;
+            }
+
+            var segment = (jpeg[index + 2] << 8) | jpeg[index + 3];
+            if (segment < 2)
+            {
+                return false;
+            }
+
+            index += 2 + segment;
+        }
+
+        return false;
+    }
+
+    private static void SortAndDedupe(List<RawPreview> previews)
+    {
+        var seen = new HashSet<(long, int)>();
+        previews.RemoveAll(preview => !seen.Add((preview.Offset, preview.Length)));
+        previews.Sort((left, right) => right.SizeHint.CompareTo(left.SizeHint));
+    }
+
+    /// <summary>
+    /// True when the declared byte range finishes with an end marker, allowing for a little
+    /// padding. A strip that only starts like a JPEG is not a preview.
+    /// </summary>
+    private static bool EndsWithJpeg(Stream stream, long offset, long length)
+    {
+        if (offset <= 0 || length < 4)
+        {
+            return false;
+        }
+
+        const int window = 64;
+        var size = (int)Math.Min(window, length);
+        Span<byte> tail = stackalloc byte[window];
+        try
+        {
+            stream.Seek(offset + length - size, SeekOrigin.Begin);
+            if (stream.Read(tail[..size]) != size)
+            {
+                return false;
+            }
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+
+        var span = tail[..size];
+        if (size >= 2 && span[^2] == 0xFF && span[^1] == 0xD9)
+        {
+            return true;
+        }
+
+        for (var index = size - 2; index >= 0; index--)
+        {
+            if (span[index] == 0xFF && span[index + 1] == 0xD9)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool StartsWithJpeg(Stream stream, long offset)
+    {
+        if (offset <= 0)
+        {
+            return false;
+        }
+
+        Span<byte> probe = stackalloc byte[3];
+        try
+        {
+            var position = stream.Position;
+            stream.Seek(offset, SeekOrigin.Begin);
+            var read = stream.Read(probe);
+            stream.Seek(position, SeekOrigin.Begin);
+            return read == 3 && probe[0] == 0xFF && probe[1] == 0xD8 && probe[2] == 0xFF;
+        }
+        catch (IOException)
+        {
+            return false;
         }
     }
 
@@ -268,7 +788,6 @@ public static class RawPreviewScanner
             return values;
         }
 
-        stream.Seek(entry.DataOffset, SeekOrigin.Begin);
         Span<byte> buffer = stackalloc byte[8];
         for (var index = 0; index < entry.Count && index < limit; index++)
         {
@@ -276,16 +795,28 @@ public static class RawPreviewScanner
             switch (entry.Type)
             {
                 case 3:
-                    ReadExactly(stream, buffer[..2]);
+                    if (!TryReadExactly(stream, buffer[..2]))
+                    {
+                        return values;
+                    }
+
                     values.Add(ReadU16(buffer, header.Little));
                     break;
                 case 4:
-                    ReadExactly(stream, buffer[..4]);
+                    if (!TryReadExactly(stream, buffer[..4]))
+                    {
+                        return values;
+                    }
+
                     values.Add(ReadU32(buffer, header.Little));
                     break;
                 case 13:
                 case 16:
-                    ReadExactly(stream, buffer[..8]);
+                    if (!TryReadExactly(stream, buffer[..8]))
+                    {
+                        return values;
+                    }
+
                     values.Add((long)Math.Min(long.MaxValue, ReadU64(buffer, header.Little)));
                     break;
                 default:
@@ -302,7 +833,7 @@ public static class RawPreviewScanner
         header = default;
         stream.Seek(0, SeekOrigin.Begin);
         Span<byte> prefix = stackalloc byte[16];
-        if (stream.Read(prefix[..8]) < 8)
+        if (!TryReadExactly(stream, prefix[..8]))
         {
             return false;
         }
@@ -314,6 +845,15 @@ public static class RawPreviewScanner
         }
 
         var version = ReadU16(prefix[2..], little);
+
+        // Olympus ORF and Panasonic RW2 keep the TIFF layout but use their own magic
+        // number, so a viewer that only accepts 42 sees "not a TIFF container".
+        if (version == OlympusMagic || version == PanasonicMagic)
+        {
+            header = new Header(false, little, ReadU32(prefix[4..], little));
+            return header.FirstDirectory > 0;
+        }
+
         if (version == 42)
         {
             header = new Header(false, little, ReadU32(prefix[4..], little));
@@ -325,13 +865,12 @@ public static class RawPreviewScanner
             return false;
         }
 
-        if (stream.Read(prefix[8..16]) < 8)
+        if (!TryReadExactly(stream, prefix[8..16]))
         {
             return false;
         }
 
-        var first = ReadU64(prefix[8..], little);
-        header = new Header(true, little, (long)Math.Min(long.MaxValue, first));
+        header = new Header(true, little, (long)Math.Min(long.MaxValue, ReadU64(prefix[8..], little)));
         return true;
     }
 
@@ -350,7 +889,7 @@ public static class RawPreviewScanner
 
         stream.Seek(offset, SeekOrigin.Begin);
         Span<byte> scalar = stackalloc byte[8];
-        if (stream.Read(scalar[..countSize]) < countSize)
+        if (!TryReadExactly(stream, scalar[..countSize]))
         {
             return false;
         }
@@ -366,7 +905,7 @@ public static class RawPreviewScanner
         Span<byte> entry = stackalloc byte[20];
         for (ulong index = 0; index < count; index++)
         {
-            if (stream.Read(entry[..entrySize]) < entrySize)
+            if (!TryReadExactly(stream, entry[..entrySize]))
             {
                 return false;
             }
@@ -389,10 +928,10 @@ public static class RawPreviewScanner
                 ? ReadU64(entry[12..], header.Little)
                 : ReadU32(entry[8..], header.Little);
 
-            // Little-endian classic files store an inline SHORT in the low half of the
-            // value field, so the scalar read above is correct for every inline case.
-            var scalarValue = type is 3 && header.Little && !header.BigTiff && inline
-                ? (ulong)ReadU16(entry[8..], header.Little)
+            // An inline SHORT is stored in the first two bytes of the value field in both
+            // byte orders, so read those rather than the whole field.
+            var scalarValue = type == 3 && !header.BigTiff && inline
+                ? ReadU16(entry[8..], header.Little)
                 : value;
 
             var parsed = new Entry(type, (uint)Math.Min(uint.MaxValue, itemCount), scalarValue, dataOffset);
@@ -404,9 +943,6 @@ public static class RawPreviewScanner
                     break;
                 case TagImageLength:
                     directory.Height = parsed;
-                    break;
-                case TagCompression:
-                    directory.Compression = parsed;
                     break;
                 case TagStripOffsets:
                     directory.StripOffsets = parsed;
@@ -438,7 +974,7 @@ public static class RawPreviewScanner
         stream.Seek(nextOffset, SeekOrigin.Begin);
         if (header.BigTiff)
         {
-            if (stream.Read(scalar) < 8)
+            if (!TryReadExactly(stream, scalar))
             {
                 return true;
             }
@@ -447,7 +983,7 @@ public static class RawPreviewScanner
         }
         else
         {
-            if (stream.Read(scalar[..4]) < 4)
+            if (!TryReadExactly(stream, scalar[..4]))
             {
                 return true;
             }
@@ -456,6 +992,19 @@ public static class RawPreviewScanner
         }
 
         return true;
+    }
+
+    private static bool TryReadExactly(Stream stream, Span<byte> buffer)
+    {
+        try
+        {
+            ReadExactly(stream, buffer);
+            return true;
+        }
+        catch (EndOfStreamException)
+        {
+            return false;
+        }
     }
 
     private static int TypeSize(ushort type) => type switch

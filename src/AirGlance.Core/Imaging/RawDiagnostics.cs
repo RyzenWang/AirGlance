@@ -158,6 +158,28 @@ public static class RawDiagnostics
     }
 
 
+    private static string SniffContainer(Stream stream)
+    {
+        Span<byte> prefix = stackalloc byte[16];
+        stream.Seek(0, SeekOrigin.Begin);
+        if (!TryReadExactly(stream, prefix))
+        {
+            return "unreadable";
+        }
+
+        if (prefix[..8].SequenceEqual("FUJIFILM"u8))
+        {
+            return "Fujifilm RAF header";
+        }
+
+        if (prefix[4] == (byte)'f' && prefix[5] == (byte)'t' && prefix[6] == (byte)'y' && prefix[7] == (byte)'p')
+        {
+            return "ISO-BMFF boxes (CR3)";
+        }
+
+        return "not a TIFF container";
+    }
+
     private static bool TryReadExactly(Stream stream, Span<byte> buffer)
     {
         try
@@ -192,6 +214,13 @@ public static class RawDiagnostics
         }
 
         var version = ReadU16(prefix[2..], little);
+        if (version is 0x4F52 or 0x0055)
+        {
+            // Olympus ORF and Panasonic RW2 use the TIFF layout with their own magic.
+            header = new Header(false, little, ReadU32(prefix[4..], little));
+            return header.FirstDirectory > 0;
+        }
+
         if (version == 42)
         {
             header = new Header(false, little, ReadU32(prefix[4..], little));
@@ -232,6 +261,7 @@ public static class RawDiagnostics
 
             if (!TryReadHeader(stream, out var header))
             {
+                container = SniffContainer(stream);
                 return directories;
             }
 

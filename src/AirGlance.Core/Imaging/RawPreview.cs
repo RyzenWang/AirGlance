@@ -25,4 +25,11 @@ public readonly record struct RawPreview(
     RawPreviewKind Kind)
 {
     public long PixelCount => (long)Width * Height;
+
+    /// <summary>
+    /// A ranking key: the pixel count when the container states one, otherwise a byte
+    /// estimate, because several cameras (Sony, Panasonic) omit the size tags and only the
+    /// JPEG header knows how big the preview is.
+    /// </summary>
+    public long SizeHint => PixelCount > 0 ? PixelCount : (long)Length * 16;
 }

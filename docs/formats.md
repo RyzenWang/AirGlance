@@ -7,6 +7,38 @@ AirGlance uses two checks before an image reaches the screen:
 1. The file extension must be on the supported list (`SupportedFormats`). This decides whether the file appears in a folder listing and whether the command line or drop handler accepts it.
 2. Ordinary raster formats decode with SkiaSharp's `SKCodec`; TIFF uses LibTiff, SVG uses Svg.Skia, and AVIF uses a bundled libavif + dav1d decoder on Windows x64/arm64, macOS and Linux. A supported extension with unreadable content is reported as corrupt, not unsupported.
 
+### Camera RAW is a preview, not a development
+
+`RawPreviewScanner` tries three strategies, cheapest first:
+
+1. The TIFF IFD chain and one level of SubIFDs, for a `JPEGInterchangeFormat`/`Length`
+   pair (tags 513/514) or a strip that holds a whole JPEG. Canon CR2 stores its full-size
+   preview that way with a compression tag of 6 rather than 7, so the bytes decide.
+2. The container's own layout: the fixed header fields of a Fujifilm RAF, and the `PRVW`
+   and `THMB` boxes of a Canon CR3. Olympus ORF and Panasonic RW2 use the TIFF layout with
+   a non-standard magic number (0x4F52 and 0x0055) instead of 42.
+3. A bounded scan of the first 8 MB for the largest JPEG that parses as a displayable
+   frame of at least 320 pixels on a side, for containers that point at nothing.
+
+Consequences worth knowing:
+
+- The pixels are the camera's rendering (white balance, tone curve, sharpening, lens
+  corrections), not a neutral development, and the preview resolution is whatever the
+  camera wrote — full size on most bodies, 1616 x 1080 or smaller on some.
+- The frame type decides whether a candidate is a preview. CR2 and NEF store the sensor
+  image as a *lossless* JPEG (SOF3) that begins and ends like a normal JPEG and reports a
+  plausible size; only SOF0/SOF1/SOF2 frames are accepted, and the lossless ones are
+  discarded. Without that rule one CR2 sample selected its 19 MB sensor strip and crashed
+  the decoder.
+- Preview selection prefers the smallest preview that covers the request, so a filmstrip
+  decodes the camera's 160 x 120 thumbnail rather than a 24-megapixel JPEG.
+- Orientation comes from IFD0, unless the embedded JPEG carries its own EXIF orientation,
+  in which case that one wins; applying both would rotate twice.
+- The chosen preview is written once to `%TEMP%/airglance-raw-preview` and decoded through
+  the ordinary JPEG path, then reused until its offset or length changes. Decoding the
+  same bytes from memory through a scaled `SKCodec` over a managed stream crashed the
+  process on that CR2 preview, and the file path is the one every other JPEG uses.
+
 A file with an unsupported extension is refused even if its content happens to be a supported image. Format names shown in the info panel come from the codec when available and fall back to the extension. `SupportedFormats` hides `.avif` when the native AVIF decoder is not present, so a build without it never advertises a format it cannot open.
 
 ## Supported formats
@@ -22,6 +54,7 @@ A file with an unsupported extension is refused even if its content happens to b
 | ICO | `.ico` | One image selected by the codec | 1 | Carried through the BGRA decode path; not fixture-tested | Not read | Not read | No fixture |
 | TIFF | `.tif`, `.tiff` | First page, decoded to RGBA by LibTiff.NET; LZW, Deflate and JPEG-compressed fixtures | 1 (first page) | Preserved | Applied from the TIFF orientation tag | Tag read for the info panel; pixels are not colour-managed from TIFF ICC | `rgb-lzw.tif`, `alpha.tif`, `orientation-6.tif` |
 | SVG | `.svg` | Rasterized by Svg.Skia at the requested display size | 1 | Transparent background preserved | Not applicable | Not read | `vector.svg` |
+| Camera RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2` | The camera's embedded JPEG preview; three strategies (IFD chain, RAF header and CR3 boxes, then a bounded scan), sensor data never decoded | 1 | Whatever the preview carries | Applied once from IFD0 unless the preview carries its own EXIF | Not read (preview ICC is ignored) | `preview-two-of-them.dng`, `preview-in-subifd.nef`, `preview-missing.orf`, plus one real file per brand ([raw-validation.md](raw-validation.md)) |
 
 "Preserved" means the decoded buffer is BGRA with premultiplied alpha and the PNG/WebP encoders keep that alpha. GIF frames are composited into a transparent canvas before they reach the viewer; SVG is rendered to a transparent BGRA surface. A JPEG copy is first drawn onto white, so transparent pixels become white. See [alpha and bit depth](#alpha-and-bit-depth).
 
@@ -57,13 +90,12 @@ The native library is built by `native/avif/build.ps1` (Windows x64), `build-win
 | Format | v0.1 behavior |
 | --- | --- |
 | HEIC / HEIF | Not listed and not opened |
-| RAW (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and others) | Not listed and not opened |
 | Animated AVIF (AVIF sequences) | First frame is shown as a still image; no animation loop |
 | Animated WebP | Played frame by frame, like GIF |
 | APNG | First frame is shown as a still image; no animation loop |
 | Video (MP4, MOV, WebM, MKV and others) | Not listed and not opened |
 
-HEIC, HEIF and RAW are deliberately absent, not pending work. HEIC needs a native HEVC decoder that is not bundled; AVIF uses AV1 and is now bundled for Windows x64/arm64, macOS and Linux. Animated WebP is played; APNG is a supported container but the viewer only uses its first frame. Renaming an unsupported file to a supported extension does not help: the content check still fails and the file is reported as corrupt.
+HEIC and HEIF are deliberately absent, not pending work: HEIC needs a native HEVC decoder that is not bundled, and AVIF uses AV1 instead, which is bundled for Windows x64/arm64, macOS and Linux. Camera RAW is listed and opens through the camera's own JPEG preview; the sensor data is never developed. Animated WebP is played; APNG is a supported container but the viewer only uses its first frame. Renaming an unsupported file to a supported extension does not help: the content check still fails and the file is reported as corrupt.
 
 ## Exact behavior
 

@@ -18,18 +18,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   preview decoded, and it describes non-RAW files instead of failing, so it can be used as
   a paste-able diagnostic.
 - Camera RAW files open through the JPEG preview the camera embedded. `RawPreviewScanner`
-  walks the TIFF IFD chain and SubIFDs for the preview (tags 513/514 or a JPEG strip),
-  decodes it with the existing JPEG path and applies IFD0's orientation once, so no
-  demosaicing engine and no extra native library are involved and the package does not
-  grow. The preview is chosen for the request: a filmstrip tile takes the camera's small
-  thumbnail, a full view takes the largest preview.
+  finds it in the TIFF IFD chain or SubIFDs (tags 513/514 or a JPEG strip), in the fixed
+  header of a Fujifilm RAF or the boxes of a Canon CR3, and falls back to a bounded scan
+  for containers that point at nothing. The preview is decoded with the existing JPEG path
+  and IFD0's orientation is applied once, so no demosaicing engine and no extra native
+  library are involved and the package does not grow. The preview is chosen for the
+  request: a filmstrip tile takes the camera's small thumbnail, a full view takes the
+  largest preview.
 - The information panel names the source (`NEF (camera preview, 2 embedded)`) and reports
   the preview's own size rather than the sensor size. A container without a readable
-  preview reports that specifically instead of "unsupported format", which is what CR3
-  and RAF do until their own parsers exist.
+  preview reports that specifically instead of "unsupported format".
 - `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf` and `.rw2` join the supported
   extensions, so RAW folders no longer look empty. The "skipped files" notice now mentions
   only HEIC.
+- Every brand below opens through its preview, checked against one real file each: Canon
+  CR2 and CR3, Nikon NEF, Sony ARW, Pentax DNG, Olympus ORF, Panasonic RW2 and Fujifilm
+  RAF. Fit-window decodes take 93-216 ms; the previews the cameras wrote range from
+  1616 x 1080 to 6048 x 4032. The evidence, and the eight defects the real files exposed,
+  are recorded in `docs/raw-validation.md`.
+
+### Fixed
+
+- A CR2 file crashed the process when opened as a fit-window view. Two causes: the sensor
+  image is a *lossless* JPEG (SOF3) that starts and ends like a normal one, so the strip
+  scan accepted 19 MB of raw data as the preview; and decoding a selected preview from
+  memory through a scaled `SKCodec` over a managed stream killed the process outright.
+  Only SOF0/SOF1/SOF2 frames are accepted now, and the preview is written once to a cache
+  file and decoded through the ordinary JPEG path.
+- CR3 and ORF previews reported `IncompleteInput` because the length was measured by
+  searching for the end marker from the preview's start, which stopped at an embedded EXIF
+  thumbnail's end. The scanner walks the marker segments and looks for the end marker only
+  in the entropy-coded data.
+- Olympus ORF and Panasonic RW2 were reported as "not a TIFF container" (their magic number
+  is 0x4F52 and 0x0055), and Sony and Panasonic previews reported 0 x 0 because those
+  containers omit the size tags. Both are handled, with the size filled from the JPEG frame
+  header.
 
 ## [0.7.3] - 2026-11-30
 
