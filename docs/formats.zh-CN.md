@@ -11,41 +11,43 @@ AirGlance 在图像显示到屏幕之前会做两项检查：
 
 `RawPreviewScanner` 由便宜到贵尝试三种策略：
 
-1. **TIFF IFD 链**（含一层 SubIFD）：找 `JPEGInterchangeFormat`/`Length`（标签 513/514），
+1. TIFF 的 IFD 链以及一层 SubIFD，找 `JPEGInterchangeFormat`/`Length`（标签 513/514），
    或整条都装着一张 JPEG 的 strip。佳能 CR2 的全尺寸预览用的压缩标签是 6 而不是 7，
    所以由字节而不是标签决定。
-2. **容器自己的布局**：富士 RAF 的固定头字段，佳能 CR3 的 `PRVW` 与 `THMB` box，并辅以有界扫描——
-   佳能的 box 在不同机型上不一致（某张样本 6000 × 4000 的预览所在 box 没有 `PRVW` 标签），
-   而且 `uuid` box 以 16 字节标识符开头，必须先跳过才能读子 box。
-   奥林巴斯 ORF 和松下 RW2 仍是 TIFF 布局，但魔数是 0x4F52 与 0x0055，而不是 42。
-3. **有界扫描**：容器什么都没指向时，在前 8 MB 内保留能解析成可显示帧、短边至少 320 像素的最大 JPEG。
+2. 容器自己的布局：富士 RAF 的固定头字段，佳能 CR3 的 `PRVW` 与 `THMB` box，并辅以下面的
+   有界扫描——佳能的 box 在不同机型间并不统一（一张样本把 6000 x 4000 的预览放在没有
+   `PRVW` 标签的 box 里，而 `uuid` box 以 16 字节标识符开头，必须跳过才能读子 box）。
+   奥林巴斯 ORF 与松下 RW2 仍是 TIFF 布局，但魔数是 0x4F52 与 0x0055，而不是 42。
+3. 对什么都没指向的容器，在前 8 MB 内有界扫描，取能解析成可显示帧、短边至少 320 像素的
+   最大 JPEG。
 
 需要知道的后果：
 
-- 像素是相机的成片（白平衡、色调曲线、锐化、镜头校正），不是中性显影；预览分辨率由相机决定——
-  多数机型等于传感器尺寸，部分机型只有 1616 × 1080 或更小。
-- **帧类型决定它是不是预览**：CR2 与 NEF 把传感器数据存成*无损* JPEG（SOF3），起止标记和普通 JPEG
-  一样、还报告合理的尺寸；只有 SOF0/SOF1/SOF2 才算预览，无损的那些会被丢弃。在没有这条规则之前，
-  某张 CR2 样本会选中自己 19 MB 的传感器 strip 并让解码器崩溃。
-- 预览选择优先取"能覆盖请求的最小预览"，所以胶片条解的是相机那张 160 × 120 缩略图，
+- 像素是相机的成片（白平衡、色调曲线、锐化、镜头校正），不是中性显影；预览分辨率由相机
+  决定——多数机型等于传感器尺寸，部分机型只有 1616 x 1080 或更小。
+- **帧类型决定候选是不是预览**：CR2 与 NEF 把传感器数据存成*无损* JPEG（SOF3），起止标记
+  和普通 JPEG 一样、还报告合理的尺寸；只有 SOF0/SOF1/SOF2 才算预览，无损的那些会被丢弃。
+  没有这条规则时，一张 CR2 样本会选中自己 19 MB 的传感器 strip 并让解码器崩溃。
+- 预览选择优先取"能覆盖请求的最小预览"，所以胶片条解的是相机那张 160 x 120 缩略图，
   而不是一张 2400 万像素的 JPEG。
-- 方向从 IFD0 取；但若预览自身带 EXIF 方向，则以后者为准——两者都应用会转两次。
-- 选中的预览直接从内存解码：字节区间变成 `SKData`，由 `SKCodec.Create(SKData)` 驱动与文件路径相同的
-  缩放与降采样。用托管流（`SKManagedStream`）解码同样字节会在那张 CR2 上让进程崩溃；在验证 `SKData`
-  路线之前，临时方案是先写一份临时文件。**现在不写任何磁盘文件。** 预览发现结果按文件（长度与时间戳）
-  缓存，所以同一张图触发的三次解码不会重复遍历容器。
-- 当预览明显小于原始画幅时，信息面板会在预览尺寸旁给出「RAW 画幅」一行：9600 × 6376 的画幅配
-  1616 × 1080 的预览才值得显示，6080 × 4044 配 6048 × 4032 则不显示。CR2 把画幅尺寸放在佳能头里，
-  CR3/RAF/RW2 不在 IFD 里声明，因此这些容器不报告。
-- 相机、镜头、曝光时间、光圈、ISO、焦距、曝光补偿和拍摄时间来自 IFD0 与 Exif 子 IFD（标签 0x8769），
-  用定位读取，不会把 100 MB 的文件读进内存。富士 RAF 没有 IFD，但它的预览以 Exif APP1 段开头，用 JPEG 路径
-  同一个读取器解析。佳能 CR3 把同样的数据放在 `CMT1`（IFD0）和 `CMT2`（Exif IFD）box 里，两者的负载都是
-  自包含的 TIFF 块，因此也一并解析；竖拍 CR3 正是靠 `CMT1` 的方向才正过来。松下 RW2 是另一套：预览是私有
-  IFD0 标签 0x002e 的值（值是偏移、count 是长度），ISO 是标签 0x0017，两者都从 IFD0 读取。
-- **超过 32 MP 全光栅预算**的预览（6100 万、1 亿像素机型）不会拒绝打开，而是按能放进预算的最大比例
-  解码；位图保留预览的真实源尺寸、缩放比例小于 1，信息面板会写「detail capped at 32 MP」。
-
-即使文件内容恰好是受支持的图像，扩展名不受支持的文件也会被拒绝。信息面板中显示的格式名称优先取自编解码器，无法获取时回退到扩展名。没有原生 AVIF 解码器时，`SupportedFormats` 会隐藏 `.avif`，不会宣称支持一个打不开的格式。
+- 方向从 IFD0 取；若内嵌 JPEG 自带 EXIF 方向，则以后者为准，两者都应用会转两次。
+- 选中的预览直接从内存解码：字节区间变成 `SKData`，由 `SKCodec.Create(SKData)` 驱动与文件
+  路径相同的缩放与降采样。用托管流（`SKManagedStream`）解码同样字节会在那张 CR2 上让进程
+  崩溃，在验证 `SKData` 路线之前临时方案是先写一份临时文件；**现在不写任何磁盘文件。**
+  预览发现结果按文件（长度与时间戳）缓存，所以同一张图触发的三次解码不会重复遍历容器。
+- 当预览明显小于原始画幅时，信息面板会在预览尺寸旁给出「RAW 画幅」行：9600 x 6376 的画幅
+  配 1616 x 1080 的预览才显示，6080 x 4044 配 6048 x 4032 则不显示。CR2 把画幅尺寸放在
+  佳能头里，CR3/RAF/RW2 不在 IFD 里声明，因此这些容器不报告。
+- 相机、镜头、曝光时间、光圈、ISO、焦距、曝光补偿和拍摄时间来自 IFD0 与 Exif 子 IFD
+  （标签 0x8769），用定位读取，不会把 100 MB 的文件读进内存。富士 RAF 没有 IFD，但它的
+  预览以 Exif APP1 段开头，用 JPEG 路径同一个读取器解析。佳能 CR3 把同样的数据放在 `CMT1`
+  （IFD0）与 `CMT2`（Exif IFD）box 里，两者的负载都是自包含的 TIFF 块，也一并解析；
+  竖拍 CR3 正是靠 `CMT1` 的方向才正过来。松下 RW2 是另一套：预览是私有 IFD0 标签 0x002e
+  的值（值是偏移、count 是长度），ISO 是标签 0x0017，两者都从 IFD0 读取而不是 MakerNote。
+- **超过 32 MP 全光栅预算**的预览不会拒绝打开，而是按能放进预算的最大 JPEG 子集（二分之一）
+  解码，而不是分配 250–450 MB；位图保留预览的真实源尺寸、缩放比例小于 1，信息面板写明
+  「decoded at half size for memory」。尼康 D810 样本（36.1 MP 预览）实测 140 MB / 424 ms；
+  若改用任意 0.94 比例，解码器会把请求顶回全分辨率，峰值 453 MB。
 
 ## 支持的格式
 
@@ -60,6 +62,7 @@ AirGlance 在图像显示到屏幕之前会做两项检查：
 | ICO | `.ico` | 由编解码器选择的一幅图像 | 1 | 沿 BGRA 解码路径保留；未做测试夹具验证 | 未读取 | 未读取 | 无测试夹具 |
 | TIFF | `.tif`、`.tiff` | 第一页，由 LibTiff.NET 解码为 RGBA；测试覆盖 LZW、Deflate 和 JPEG 压缩 | 1（第一页） | 保留 | 从 TIFF 方向标签读取并应用 | 为信息面板读取标签；像素不做 TIFF ICC 色彩管理 | `rgb-lzw.tif`、`alpha.tif`、`orientation-6.tif` |
 | SVG | `.svg` | 由 Svg.Skia 按请求的显示尺寸光栅化 | 1 | 保留透明背景 | 不适用 | 未读取 | `vector.svg` |
+| 相机 RAW | `.dng`、`.cr2`、`.cr3`、`.nef`、`.arw`、`.raf`、`.orf`、`.rw2` | 相机内嵌的 JPEG 预览：三条策略（IFD 链、RAF 头与 CR3 box、最后是有界扫描），传感器数据从不解码 | 1 | 预览自身携带的内容 | 从 IFD0 应用一次，除非预览自带 EXIF 方向 | 不读取（忽略预览的 ICC） | `preview-two-of-them.dng`、`preview-in-subifd.nef`、`preview-in-box.cr3`、`preview-private-tag.rw2`、`preview-missing.orf`，另有每个品牌一张真实文件（见 [raw-validation.md](raw-validation.md)） |
 
 “保留”指解码后的缓冲区是带预乘 Alpha 的 BGRA，并且 PNG/WebP 编码器会保留该 Alpha。GIF 帧会先合成到透明画布再交给查看器；SVG 会渲染到透明的 BGRA 表面。JPEG 副本会先绘制到白色背景上，因此透明像素会变成白色。参见 [Alpha 与位深](#alpha-与位深)。
 
@@ -183,6 +186,7 @@ XMP、IPTC、厂商注释以及 `eXIf` 之外的 PNG 文本块不会被读取。
 | `alpha.avif` | 80 × 80 | `ImageDecoderTests.Avif_alpha_is_preserved` | AVIF Alpha 保留并预乘 |
 | `irot.avif` | 存储 12 × 34；显示 34 × 12 | `ImageDecoderTests.Avif_irot_is_applied_and_bit_depth_is_reported` | `irot` 方向和 10 位源报告 |
 | `icc-exif.avif` | 403 × 302 | `ImageDecoderTests.Avif_icc_and_exif_are_read` | AVIF ICC 描述和 EXIF 相机字段 |
+| `clap.avif` | 编码 1440 × 900；显示 1438 × 898 | `ImageDecoderTests.Avif_clean_aperture_crops_the_decoded_frame` | 完整解码后再应用 clean-aperture 属性 |
 | `animated.avif` | 150 × 150，5 帧 | `ImageDecoderTests.Avif_animation_uses_the_first_frame` | 动画 AVIF 只显示第一帧 |
 | `white-1x1.avif` | 1 × 1 | `ImageDecoderTests.Avif_one_pixel_image_decodes` | 最小 AVIF 尺寸 |
 | `corrupt.avif` | 100 字节（截断） | `ImageDecoderTests.Avif_corrupt_file_reports_corrupt` | 截断 AVIF 报告损坏 |
@@ -196,10 +200,17 @@ XMP、IPTC、厂商注释以及 `eXIf` 之外的 PNG 文本块不会被读取。
 | `bigtiff-lzw.tif` | 64 × 32 | `ImageDecoderTests.Bigtiff_decodes` | 使用 64 位偏移的 BigTIFF + LZW |
 | `profiles/DisplayP3.icc` | 480 字节 | 测试资产生成以及 `display-p3.*` | Display P3 配置文件测试夹具 |
 | `profiles/AdobeCompat.icc` | 374 字节 | 测试资产生成以及 `adobe-rgb.jpg` | 兼容 Adobe RGB 的配置文件测试夹具 |
+| `preview-two-of-them.dng` | 32 × 24 CFA + 640 × 427、160 × 160 两张预览 | `RawPreviewTests` | IFD 链、按请求选预览、方向只应用一次 |
+| `preview-in-subifd.nef` | 320 × 213，仅经 SubIFD 可达 | `RawPreviewTests` | SubIFD 递归与压缩 7 的 strip 预览 |
+| `preview-in-box.cr3` | 200 × 150，CMT1/CMT2 + PRVW | `RawCr3Tests` | ISO-BMFF box 遍历、CMT 元数据、CMT1 方向 |
+| `preview-private-tag.rw2` | 240 × 180，魔数 0x0055 | `RawPrivateTagTests` | 私有标签 0x002e 的预览与 0x0017 的 ISO |
+| `preview-missing.orf` | 无预览 | `RawPreviewTests` | 无预览时报告 `NoCameraPreview`，而不是损坏 |
 
 这两个 ICC 文件来自 saucecontrol/Compact-ICC-Profiles，采用 CC0 许可。它们只是测试夹具，不随应用一起分发。参见 [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md)。
 
 `orientation-6.png`、`animated.webp`、`icc-exif.webp`、`sample.bmp`、`sample.ico` 和 `bigtiff-lzw.tif` 由 `tools/make-extra-fixtures.py` 用 Pillow 的绘图调用生成，不含第三方内容。
+
+五个 RAW 夹具由 `tools/make-raw-fixtures.py` 按字节构造：TIFF 头、IFD 链、SubIFD、ISO-BMFF box、以及 TIFF 家族（CR2/NEF/ARW/DNG）使用的 CFA 桩，预览 JPEG 来自 Pillow。它们证明的是管线，证明不了任何具体相机的布局——那部分由 [raw-validation.md](raw-validation.md) 里的真实文件记录。
 
 ### TIFF 夹具
 
@@ -214,6 +225,7 @@ XMP、IPTC、厂商注释以及 `eXIf` 之外的 PNG 文本块不会被读取。
 | `int16-quadrants.tif`、`float16-quadrants.tif`、`float32-quadrants.tif` | 有符号 16 位样本，以及半精度/单精度浮点样本 |
 | `rgba-quadrants.tif`、`rgba16-quadrants.tif` | 8 位与 16 位 RGBA |
 | `subifd-levels.tif` | 优先使用降采样金字塔层，而不是全分辨率目录 |
+| `bigtiff-lzw.tif` | 使用 64 位偏移的 BigTIFF 与经典 TIFF 表现一致 |
 
 ## 覆盖缺口
 
@@ -229,6 +241,7 @@ XMP、IPTC、厂商注释以及 `eXIf` 之外的 PNG 文本块不会被读取。
 - CMYK JPEG、渐进式 JPEG 和超大 JPEG 没有单独测试。
 - 16 位 PNG 测试检查的是所报告的位深，而不是 8 位结果的精度。
 - 格式测试在 `build.yml` 中的每个主机上运行（Windows、Linux 和 macOS），但没有按操作系统分开的测试夹具或预期结果矩阵。
+- 相机 RAW 的夹具是合成的容器：IFD 链、SubIFD、CR3 的 box、RW2 的私有标签和无预览的负例都有覆盖，但没有真实相机文件入库，也没有逐机型的预期结果矩阵。八个品牌十六个真实文件的结果记录在 [raw-validation.md](raw-validation.md)，MIE 读取器覆盖 TIF 家族、RAF、CR3 与 RW2 的四种元数据来源，MakerNote 里的预览和 CR3/RAF 的 raw frame 尺寸仍未读取。
 - `tools/testdata/photo-100mp.jpg` 和 `photo-24mp.jpg` 是基准测试图像，不是格式测试夹具，并且被 gitignore 忽略。
 
 ## 运行格式测试
@@ -244,6 +257,12 @@ dotnet test tests/AirGlance.Core.Tests/AirGlance.Core.Tests.csproj -c Release --
 ```
 
 测试项目会把 `tests/Assets` 复制到各自的输出目录，因此测试夹具不需要单独的安装步骤。仓库没有捆绑 .NET SDK；请使用 `global.json` 中的 SDK 版本。
+
+只运行 RAW 相关测试：
+
+```text
+dotnet test tests/AirGlance.Core.Tests/AirGlance.Core.Tests.csproj -c Release --filter FullyQualifiedName~Raw
+```
 
 ## 相关文档
 
