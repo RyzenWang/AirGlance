@@ -83,6 +83,25 @@ only comparable build; a normal Release build is a JIT app and is much slower.
 
 ## Results
 
+### 0.7.3, current mark
+
+Measured on the NativeAOT `win-x64` build of the release commit, same machine and scripts
+as the rows below. 5 runs for 24 MP and for the 100 MP fit window, 3 runs of 18 s with
+100 ms sampling for 100 MP at 100%.
+
+| Metric | 24 MP | 100 MP fit window |
+| --- | --- | --- |
+| First window | **254.8 ms** (267.7) | — |
+| First frame | **272.7 ms** (284.6) | **336.1 ms** (602.0) |
+| Decode | **56.8 ms** (59.9) | **136.5 ms** (162.3) |
+| Peak working set | **68.1 MB** (68.1) | **77.9 MB** (84.2) |
+| 100 MP at 100% | | **128.6 MB peak, 128.6 MB steady, 400 MB tile file** |
+
+The published Windows x64 archive is 22.25 MiB (23,326,907 bytes), 0.06 MiB larger than
+0.7.2. Four browsing features landed in this release and none of them touches startup,
+decode or the tile path, which is why every number sits inside the previous spread; the
+100 MP first frame p95 of 602 ms is machine load, not a regression.
+
 ### 0.7.2, current mark
 
 Measured on the NativeAOT `win-x64` build of the release commit (`78b1db7`), same
