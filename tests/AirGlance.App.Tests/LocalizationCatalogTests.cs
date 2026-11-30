@@ -1,5 +1,9 @@
 using System.Text.RegularExpressions;
 using AirGlance.App.Services;
+using Avalonia;
+using Avalonia.Headless.XUnit;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using Xunit;
 
 namespace AirGlance.App.Tests;
@@ -12,7 +16,7 @@ namespace AirGlance.App.Tests;
 /// </summary>
 public sealed partial class LocalizationCatalogTests
 {
-    [Fact]
+    [AvaloniaFact]
     public void Every_key_has_both_languages_and_the_same_placeholders()
     {
         var failures = new List<string>();
@@ -47,7 +51,7 @@ public sealed partial class LocalizationCatalogTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(LocalizationService.English, "Previous image")]
     [InlineData(LocalizationService.ChineseSimplified, "上一张")]
     public void Keys_resolve_in_both_languages(string language, string expected)
@@ -58,7 +62,7 @@ public sealed partial class LocalizationCatalogTests
         Assert.Equal(expected, localization.T("L.PreviousImage"));
     }
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(LocalizationService.English)]
     [InlineData(LocalizationService.ChineseSimplified)]
     public void Every_key_resolves_and_never_falls_back_to_itself(string language)
@@ -73,7 +77,7 @@ public sealed partial class LocalizationCatalogTests
         Assert.Empty(missing);
     }
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(LocalizationService.English)]
     [InlineData(LocalizationService.ChineseSimplified)]
     public void Format_substitutes_every_placeholder(string language)
@@ -100,7 +104,38 @@ public sealed partial class LocalizationCatalogTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
+    public void Applying_from_a_background_thread_is_marshalled_to_the_ui_thread()
+    {
+        using var localization = new LocalizationService();
+        localization.Apply(LocalizationService.English);
+
+        // The merged dictionary is Avalonia state, so a caller on another thread must not
+        // reach it. This used to throw VerifyAccess on macOS and leave the headless
+        // dispatcher unusable for the next test.
+        var failure = Record.Exception(
+            () => Task.Run(() => localization.Apply(LocalizationService.ChineseSimplified)).Wait());
+        Assert.Null(failure);
+
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("上一张", localization.T("L.PreviousImage"));
+        Assert.True(Application.Current!.TryGetResource("L.PreviousImage", ThemeVariant.Default, out var resource));
+        Assert.Equal("上一张", resource as string);
+    }
+
+    [AvaloniaFact]
+    public void Disposing_from_a_background_thread_does_not_throw()
+    {
+        var localization = new LocalizationService();
+        localization.Apply(LocalizationService.English);
+
+        var failure = Record.Exception(() => Task.Run(localization.Dispose).Wait());
+
+        Assert.Null(failure);
+    }
+
+    [AvaloniaFact]
     public void An_unknown_key_falls_back_to_the_key()
     {
         using var localization = new LocalizationService();

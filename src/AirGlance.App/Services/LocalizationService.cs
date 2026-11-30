@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia;
+using Avalonia.Threading;
 using Avalonia.Controls;
 
 namespace AirGlance.App.Services;
@@ -446,21 +447,28 @@ public sealed class LocalizationService : IDisposable
         var changed = !string.Equals(Language, normalized, StringComparison.Ordinal) || _dictionary is null;
         Language = normalized;
 
+        // The merged dictionary is Avalonia state, so it may only be touched from the UI
+        // thread. A caller on another thread (a headless test that builds the service
+        // directly, for example) gets the update posted instead of an
+        // InvalidOperationException inside Avalonia's VerifyAccess. That exception used to
+        // escape on macOS and leave the headless dispatcher in a broken state, which then
+        // failed the next Avalonia test with "Call from invalid thread" or PushFrame.
         if (Application.Current is { } application)
         {
-            var dictionary = new ResourceDictionary();
-            foreach (var pair in Catalog)
+            if (Dispatcher.UIThread.CheckAccess())
             {
-                dictionary[pair.Key] = IsChinese ? pair.Value.Zh : pair.Value.En;
+                ApplyDictionary(application);
             }
-
-            if (_dictionary is not null)
+            else
             {
-                application.Resources.MergedDictionaries.Remove(_dictionary);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (Application.Current is { } current)
+                    {
+                        ApplyDictionary(current);
+                    }
+                });
             }
-
-            application.Resources.MergedDictionaries.Add(dictionary);
-            _dictionary = dictionary;
         }
 
         if (changed)
@@ -482,11 +490,41 @@ public sealed class LocalizationService : IDisposable
 
     public void Dispose()
     {
-        if (_dictionary is not null && Application.Current is { } application)
+        if (_dictionary is { } dictionary && Application.Current is { } application)
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                application.Resources.MergedDictionaries.Remove(dictionary);
+            }
+            else
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (Application.Current is { } current)
+                    {
+                        current.Resources.MergedDictionaries.Remove(dictionary);
+                    }
+                });
+            }
+        }
+
+        _dictionary = null;
+    }
+
+    private void ApplyDictionary(Application application)
+    {
+        var dictionary = new ResourceDictionary();
+        foreach (var pair in Catalog)
+        {
+            dictionary[pair.Key] = IsChinese ? pair.Value.Zh : pair.Value.En;
+        }
+
+        if (_dictionary is not null)
         {
             application.Resources.MergedDictionaries.Remove(_dictionary);
         }
 
-        _dictionary = null;
+        application.Resources.MergedDictionaries.Add(dictionary);
+        _dictionary = dictionary;
     }
 }

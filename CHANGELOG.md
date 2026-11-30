@@ -69,12 +69,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   f-number, ISO, focal length, exposure bias and capture time. TIFF-family containers are
   read from IFD0 plus the Exif sub-IFD with seeks, so a 100 MB file is never loaded;
   Fujifilm RAF has no IFD but its preview's Exif APP1 segment is parsed by the same reader
-  the JPEG path uses. Canon CR3 keeps its metadata in ISO-BMFF boxes and reports none yet,
-  and Panasonic RW2 keeps ISO in its MakerNote. Nine of the ten real samples report a full
+  the JPEG path uses. Canon CR3 keeps the same data in CMT1/CMT2 boxes and Panasonic RW2
+  keeps its ISO in a private IFD0 tag; both are read. All sixteen real samples report a full
   block, recorded in `docs/raw-validation.md`.
 
 ### Fixed
 
+- The macOS CI flake is fixed rather than retried. `LocalizationService.Apply` and `Dispose`
+  touched `Application.Current.Resources.MergedDictionaries` from the calling thread, and the
+  localization tests are plain `[Fact]`s, so they reached Avalonia from an xunit worker
+  thread: `InvalidOperationException: Call from invalid thread` inside the headless session,
+  which then failed the next Avalonia test with a `PushFrame` `PlatformNotSupportedException`.
+  Seen three times, always on macOS. The tests run on the headless UI thread now and the
+  service posts the dictionary update when it is called from elsewhere; two regression tests
+  apply and dispose from a background thread.
 - A CR2 file crashed the process when opened as a fit-window view. Two causes: the sensor
   image is a *lossless* JPEG (SOF3) that starts and ends like a normal one, so the strip
   scan accepted 19 MB of raw data as the preview; and decoding a selected preview from
