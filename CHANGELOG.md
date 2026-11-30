@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-11-30
+
 ### Added
 
 - A folder can be ordered by modification date, file size or file type as well as by
@@ -21,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fit height joins the zoom presets on key `3`, and a new "keep zoom when switching
   images" setting preserves an explicit zoom or manual factor across navigation instead
   of refitting every image.
+
+### Performance
+
+- Re-measured on the 0.7.3 NativeAOT build, same machine and scripts as the 0.7.2 series:
+  254.8 ms first window, 272.7 ms for a 24 MP first frame, 56.8 ms decode and 68.1 MB peak
+  working set (medians of five runs). The new shortcuts and menus do not sit on the startup
+  path, and the numbers are inside the 0.7.2 spread.
 
 ## [0.7.2] - 2026-11-27
 
@@ -582,6 +591,7 @@ First public release. AirGlance opens one folder at a time and shows one image a
 - PNG `eXIf` orientation is read for the information panel but is not applied to the displayed pixels. JPEG EXIF orientation is applied.
 - Windows MSIX packages require a real publisher certificate. The manifest publisher placeholder `CN=AirWorks` must be replaced with the Partner Center publisher before Store submission.
 
+[0.7.3]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.3
 [0.7.2]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.2
 [0.7.1]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.1
 [0.7.0]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.0

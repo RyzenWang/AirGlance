@@ -14,7 +14,7 @@
   <a href="https://github.com/RyzenWang/AirGlance/releases/latest">Latest releases</a>
 </p>
 
-AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a folder, shows one image, and lets you step through the rest without tabs, libraries or a workspace. Version 0.7.2 is the current build and the latest public binary release. It is deliberately small.
+AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a folder, shows one image, and lets you step through the rest without tabs, libraries or a workspace. Version 0.7.3 is the current build and the latest public binary release. It is deliberately small.
 
 > **Windows:** the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) build is the recommended install and updates through the Store. The Store listing can trail the GitHub release; portable archives for Windows, macOS and Linux remain on [GitHub Releases](https://github.com/RyzenWang/AirGlance/releases/latest).
 
@@ -91,7 +91,7 @@ AirGlance uses SkiaSharp for ordinary raster formats, LibTiff for TIFF, Svg.Skia
 
 ## Install
 
-Windows users should install from the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); portable archives for all platforms are on the [v0.7.2 GitHub release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.2). The Store listing can trail the GitHub release.
+Windows users should install from the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); portable archives for all platforms are on the [v0.7.2 GitHub release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.3). The Store listing can trail the GitHub release.
 
 ### Microsoft Store (Windows)
 
@@ -100,7 +100,7 @@ Windows users should install from the [Microsoft Store](https://apps.microsoft.c
 
 ### Windows portable
 
-1. Download `AirGlance-0.7.2-win-x64.zip` (or `win-arm64`).
+1. Download `AirGlance-0.7.3-win-x64.zip` (or `win-arm64`).
 2. Unzip it anywhere and run `AirGlance.exe`.
 
 The Windows portable build is not code-signed, so SmartScreen warns the first time. Choose **More info → Run anyway**. The executable is a NativeAOT build; it does not need a .NET runtime installed.
@@ -108,7 +108,7 @@ The Windows portable build is not code-signed, so SmartScreen warns the first ti
 ### macOS
 
 1. Download `AirGlance-0.7.2-osx-arm64.zip` or `-osx-x64.zip`.
-2. Unzip `AirGlance.app`, then right-click the app and choose **Open** the first time. Gatekeeper will keep blocking a normal double-click until the app is notarised, which 0.7.2 is not.
+2. Unzip `AirGlance.app`, then right-click the app and choose **Open** the first time. Gatekeeper will keep blocking a normal double-click until the app is notarised, which 0.7.3 is not.
 
 ### Linux
 
@@ -125,14 +125,14 @@ The release publishes six archives. Runtime verification is narrower than that:
 
 | Platform | Archive | NativeAOT binary actually run |
 | --- | --- | --- |
-| Windows x64 | `win-x64.zip` | **Verified** — the 0.7.2 local AOT build launched and displayed an image |
+| Windows x64 | `win-x64.zip` | **Verified** — the 0.7.3 local AOT build launched and displayed an image |
 | Linux x64 | `linux-x64.tar.gz` | **Verified** by the maintainer against 0.1.1 |
 | Windows arm64 | `win-arm64.zip` | Unverified |
 | macOS arm64 | `osx-arm64.zip` | Unverified |
 | macOS x64 | `osx-x64.zip` | Unverified |
 | Linux arm64 | `linux-arm64.tar.gz` | Unverified |
 
-"Verified" means the AOT binary was launched and displayed an image. The Windows x64 entry refers to the 0.7.2 local AOT build; the previously published 0.5.0 archive was smoke-tested with JPEG, TIFF, SVG and GIF files; the Linux x64 entry was verified against 0.1.1 by the maintainer. The other archives are produced by CI but have not been run on their platform. Clipboard image copy was verified on Windows x64 with PNG and JPEG files; copy-path and Windows display scaling above 100% are still unverified. See [shipping](docs/shipping.md).
+"Verified" means the AOT binary was launched and displayed an image. The Windows x64 entry refers to the 0.7.3 local AOT build; the previously published 0.5.0 archive was smoke-tested with JPEG, TIFF, SVG and GIF files; the Linux x64 entry was verified against 0.1.1 by the maintainer. The other archives are produced by CI but have not been run on their platform. Clipboard image copy was verified on Windows x64 with PNG and JPEG files; copy-path and Windows display scaling above 100% are still unverified. See [shipping](docs/shipping.md).
 
 The Windows x64 build is also distributed through the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); the Store listing can trail the GitHub release, and Store updates are handled by Windows.
 
