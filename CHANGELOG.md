@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-30
+
 ### Added
 
 - The save-copy dialog names a camera-preview source (`Source: camera preview 427 × 640. The
@@ -97,6 +99,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is 0x4F52 and 0x0055), and Sony and Panasonic previews reported 0 x 0 because those
   containers omit the size tags. Both are handled, with the size filled from the JPEG frame
   header.
+
+### Performance
+
+- Measured on the 0.8.0 NativeAOT `win-x64` build of the release commit, same machine and
+  scripts as the 0.7.3 series. 24 MP JPEG: 234.0 ms first window, 252.1 ms first frame,
+  57.7 ms decode, 66.9 MB peak working set (medians of 10 runs). 100 MP fit window: 299.3 ms
+  first frame, 76.6 MB peak (5 runs). 100 MP at 100%: 127.1 MB peak and steady, 400 MB tile
+  file (3 runs). The RAW work does not touch the startup path or the JPEG decode path, and
+  every number is inside the previous series.
+- Filmstrip thumbnails decode on up to four workers. A camera RAW thumbnail costs about 28 ms
+  because a large body's only embedded preview is a multi-megabyte JPEG, so the first eight
+  thumbnails of a RAW folder take 77 ms instead of 287 ms, measured with `--bench=scan`.
 
 ## [0.7.3] - 2026-11-30
 
@@ -682,6 +696,7 @@ First public release. AirGlance opens one folder at a time and shows one image a
 - PNG `eXIf` orientation is read for the information panel but is not applied to the displayed pixels. JPEG EXIF orientation is applied.
 - Windows MSIX packages require a real publisher certificate. The manifest publisher placeholder `CN=AirWorks` must be replaced with the Partner Center publisher before Store submission.
 
+[0.8.0]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.0
 [0.7.3]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.3
 [0.7.2]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.2
 [0.7.1]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.7.1
