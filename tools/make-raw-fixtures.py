@@ -221,12 +221,11 @@ def exif_directory(prefix: str) -> list[Entry]:
     )
 
 
-def build(
-    path: Path,
+def render_tiff(
     directories: list[list[Entry]],
     blobs: dict[str, bytes],
     next_index: list[int | None] | None = None,
-) -> None:
+) -> bytes:
     """next_index overrides the IFD0 -> IFD1 -> ... chain, so a SubIFD can be reachable
     only through tag 330, which is how real RAW containers lay it out."""
     endian = "<"
@@ -281,8 +280,60 @@ def build(
         out += payload
         out += b"\x00" * (((len(payload) + 3) & ~3) - len(payload))
 
-    path.write_bytes(bytes(out))
-    print(f"wrote {path.relative_to(ROOT)} ({len(out):,} bytes)")
+    return bytes(out)
+
+
+def build(path: Path, directories: list[list[Entry]], blobs: dict[str, bytes],
+          next_index: list[int | None] | None = None) -> None:
+    data = render_tiff(directories, blobs, next_index)
+    path.write_bytes(data)
+    print(f"wrote {path.relative_to(ROOT)} ({len(data):,} bytes)")
+
+
+def box(box_type: bytes, payload: bytes) -> bytes:
+    return struct.pack(">I", len(payload) + 8) + box_type + payload
+
+
+def make_cr3(preview: bytes, width: int, height: int) -> bytes:
+    # CMT1 is IFD0 (make, model, orientation, capture time); CMT2 is the Exif IFD. Canon
+    # stores both as complete little-endian TIFF blobs inside ISO-BMFF boxes.
+    cmt1 = render_tiff(
+        [
+            sorted(
+                [
+                    Entry(TAG_MAKE, ASCII, TextValue("cr3-make")),
+                    Entry(TAG_MODEL, ASCII, TextValue("cr3-model")),
+                    Entry(TAG_DATE_TIME, ASCII, TextValue("cr3-taken")),
+                    Entry(TAG_ORIENTATION, SHORT, 6),
+                ],
+                key=lambda entry: entry.tag,
+            )
+        ],
+        {
+            "cr3-make": b"Canon\x00",
+            "cr3-model": b"Canon EOS Synthetic\x00",
+            "cr3-taken": b"2026:11:30 10:00:00\x00",
+        },
+        next_index=[None],
+    )
+    cmt2 = render_tiff(
+        [exif_directory("cr3")],
+        {
+            "cr3-exposure": struct.pack("<II", 1, 125),
+            "cr3-fnumber": struct.pack("<II", 40, 10),
+            "cr3-focal": struct.pack("<II", 85, 1),
+            "cr3-lens": b"Test 85mm F1.4\x00",
+            "cr3-taken": b"2026:11:30 10:00:00\x00",
+        },
+        next_index=[None],
+    )
+
+    guid = bytes(range(16))
+    metadata = box(b"uuid", guid + box(b"CMT1", cmt1) + box(b"CMT2", cmt2))
+    # PRVW payload: four bytes the format ignores, then the JPEG.
+    preview_box = box(b"PRVW", b"\x00\x00\x00\x00" + preview)
+    ftyp = box(b"ftyp", b"crx \x00\x00\x00\x01crx isom")
+    return ftyp + box(b"moov", metadata + box(b"uuid", guid + preview_box))
 
 
 def main() -> None:
@@ -330,7 +381,13 @@ def main() -> None:
         next_index=[None, None],
     )
 
-    # 3. A RAW with no preview at all: the viewer must say so instead of reporting damage.
+    # 3. A CR3: ISO-BMFF boxes instead of a TIFF header, with the metadata in CMT1/CMT2
+    # and the preview in a PRVW box.
+    cr3 = make_cr3(jpeg(200, 150, seed=17), 200, 150)
+    (ASSETS / "preview-in-box.cr3").write_bytes(cr3)
+    print(f"wrote {(ASSETS / 'preview-in-box.cr3').relative_to(ROOT)} ({len(cr3):,} bytes)")
+
+    # 4. A RAW with no preview at all: the viewer must say so instead of reporting damage.
     build(
         ASSETS / "preview-missing.orf",
         [cfa_directory(32, 24, orientation=6)],

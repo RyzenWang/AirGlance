@@ -15,8 +15,11 @@ AirGlance uses two checks before an image reaches the screen:
    pair (tags 513/514) or a strip that holds a whole JPEG. Canon CR2 stores its full-size
    preview that way with a compression tag of 6 rather than 7, so the bytes decide.
 2. The container's own layout: the fixed header fields of a Fujifilm RAF, and the `PRVW`
-   and `THMB` boxes of a Canon CR3. Olympus ORF and Panasonic RW2 use the TIFF layout with
-   a non-standard magic number (0x4F52 and 0x0055) instead of 42.
+   and `THMB` boxes of a Canon CR3, supplemented by the bounded scan below because Canon's
+   boxes are not uniform between bodies (one sample keeps its 6000 x 4000 preview in a box
+   with no `PRVW` tag, and a `uuid` box starts with a 16 byte identifier that has to be
+   skipped before its children). Olympus ORF and Panasonic RW2 use the TIFF layout with a
+   non-standard magic number (0x4F52 and 0x0055) instead of 42.
 3. A bounded scan of the first 8 MB for the largest JPEG that parses as a displayable
    frame of at least 320 pixels on a side, for containers that point at nothing.
 
@@ -48,9 +51,10 @@ Consequences worth knowing:
 - Camera, lens, exposure time, f-number, ISO, focal length, exposure bias and the capture
   time come from IFD0 plus the Exif sub-IFD (tag 0x8769), read with seeks so a 100 MB file
   is never loaded. Fujifilm RAF has no IFD, but its preview starts with an Exif APP1
-  segment, which the same reader the JPEG path uses parses. Canon CR3 stores metadata in
-  ISO-BMFF boxes rather than an IFD or an APP1, so it reports no EXIF yet, and Panasonic
-  RW2 keeps ISO in its MakerNote.
+  segment, which the same reader the JPEG path uses parses. Canon CR3 keeps the same data in
+  `CMT1` (IFD0) and `CMT2` (Exif IFD) boxes whose payloads are self-contained TIFF blobs, so
+  those are parsed too; the `CMT1` orientation is what turns a portrait CR3 upright.
+  Panasonic RW2 keeps ISO in its MakerNote, which is not read.
 - A preview larger than the 32 MP raster budget (61 and 102 megapixel cameras) is
   decoded at the largest scale that fits the budget instead of refusing the file. The
   bitmap keeps the preview's true source size with a scale below 1, and the info panel

@@ -39,7 +39,17 @@ public static class RawExifReader
         }
 
         var container = ReadContainer(path);
-        return container.IsEmpty ? ReadPreview(path) : container;
+        if (!container.IsEmpty)
+        {
+            return container;
+        }
+
+        if (RawCr3Reader.TryReadFile(path, out var cr3, out _))
+        {
+            return cr3;
+        }
+
+        return ReadPreview(path);
     }
 
     /// <summary>The container's IFD0 and Exif sub-IFD. Empty for RAF and CR3.</summary>

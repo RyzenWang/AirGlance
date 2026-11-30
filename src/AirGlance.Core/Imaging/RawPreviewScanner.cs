@@ -95,6 +95,14 @@ public static class RawPreviewScanner
         {
             CollectRafPreview(stream, previews);
             CollectCr3Previews(stream, previews);
+
+            if (previews.Count > 0 && RawCr3Reader.IsCr3(stream))
+            {
+                // Canon's CR3 layout differs between bodies: one sample keeps its 6000 x 4000
+                // JPEG in a box with no PRVW tag sixteen bytes after the PRVW box ends. The
+                // box walk finds the smaller previews, so a bounded scan is merged in.
+                CollectScannedJpegs(stream, previews, ScanWindowBytes, minimumEdge: 640);
+            }
         }
 
         if (previews.Count == 0)
@@ -294,8 +302,15 @@ public static class RawPreviewScanner
             bufferSize: 16 * 1024,
             FileOptions.RandomAccess);
 
-        if (!TryReadHeader(stream, out var header) ||
-            !TryReadDirectory(stream, header, header.FirstDirectory, out var directory) ||
+        if (!TryReadHeader(stream, out var header))
+        {
+            // CR3 is ISO-BMFF: its orientation lives in the CMT1 box, not an IFD.
+            return RawCr3Reader.TryReadFile(path, out _, out var cr3Orientation)
+                ? cr3Orientation
+                : ImageOrientation.TopLeft;
+        }
+
+        if (!TryReadDirectory(stream, header, header.FirstDirectory, out var directory) ||
             directory.Orientation is not { } tag)
         {
             return ImageOrientation.TopLeft;
@@ -485,9 +500,21 @@ public static class RawPreviewScanner
                 size = end - position;
             }
 
-            if (size < headerSize || position + size > end)
+            if (size < headerSize)
             {
                 return;
+            }
+
+            if (position + size > end)
+            {
+                // Canon's preview container ends a few bytes short of the child it holds;
+                // a small overrun is padding, not a broken box, so clamp instead of stopping.
+                if (position + size - end > 16)
+                {
+                    return;
+                }
+
+                size = end - position;
             }
 
             var payload = position + headerSize;
@@ -499,11 +526,60 @@ public static class RawPreviewScanner
             }
             else if (type is "moov" or "uuid" or "trak" or "mdia" or "minf" or "stbl")
             {
-                WalkBoxes(stream, payload, payloadEnd, depth + 1, previews);
+                // A uuid box starts with a 16 byte identifier, and Canon puts the preview
+                // container another 12 bytes in (a version, a count and the child size),
+                // while an XMP uuid has no boxes at all. Try the two known child offsets and
+                // descend into whichever forms a plausible box header.
+                if (type != "uuid")
+                {
+                    WalkBoxes(stream, payload, payloadEnd, depth + 1, previews);
+                }
+                else
+                {
+                    foreach (var candidate in (long[])[payload + 16, payload + 20, payload + 24, payload + 28])
+                    {
+                        if (LooksLikeBox(stream, candidate, payloadEnd))
+                        {
+                            WalkBoxes(stream, candidate, payloadEnd, depth + 1, previews);
+                            break;
+                        }
+                    }
+                }
             }
 
             position = payloadEnd;
         }
+    }
+
+    private static bool LooksLikeBox(Stream stream, long start, long end)
+    {
+        if (start < 0 || end - start < 8)
+        {
+            return false;
+        }
+
+        Span<byte> header = stackalloc byte[8];
+        stream.Seek(start, SeekOrigin.Begin);
+        if (stream.Read(header) < 8)
+        {
+            return false;
+        }
+
+        var size = (long)ReadU32(header, little: false);
+        if (size < 8 || start + size > end + 16)
+        {
+            return false;
+        }
+
+        for (var index = 4; index < 8; index++)
+        {
+            if (header[index] < 0x20 || header[index] > 0x7E)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static void AddBoxPreview(Stream stream, long start, long end, List<RawPreview> previews)
@@ -550,9 +626,13 @@ public static class RawPreviewScanner
     /// the samples here): keep JPEG blobs in the first few megabytes that parse as a real
     /// image at least 320 pixels on a side.
     /// </summary>
-    private static void CollectScannedJpegs(Stream stream, List<RawPreview> previews)
+    private static void CollectScannedJpegs(
+        Stream stream,
+        List<RawPreview> previews,
+        int windowBytes = ScanWindowBytes,
+        int minimumEdge = MinimumScannedEdge)
     {
-        var window = new byte[ScanWindowBytes];
+        var window = new byte[windowBytes];
         stream.Seek(0, SeekOrigin.Begin);
         var read = stream.Read(window, 0, window.Length);
         if (read < 4)
@@ -579,9 +659,12 @@ public static class RawPreviewScanner
             }
 
             position = offset + (int)measured;
+            // Sensor data can start with a JPEG header and report an absurd frame; anything
+            // larger than 200 megapixels is raw bytes, not a preview.
             if (TryReadJpegHeader(span.Slice(offset, (int)measured), out var width, out var height, out var displayable) &&
                 displayable &&
-                Math.Min(width, height) >= MinimumScannedEdge)
+                Math.Min(width, height) >= minimumEdge &&
+                (long)width * height <= 200_000_000)
             {
                 previews.Add(new RawPreview(
                     offset,
