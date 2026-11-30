@@ -37,6 +37,8 @@ public static class RawPreviewScanner
     private const int TagJpegOffset = 513;
     private const int TagJpegLength = 514;
     private const int TagOrientation = 274;
+    private const int TagPrivateJpeg = 0x002E;
+    private const int TagPanasonicIso = 0x0017;
 
     private const ushort OlympusMagic = 0x4F52;
     private const ushort PanasonicMagic = 0x0055;
@@ -59,6 +61,8 @@ public static class RawPreviewScanner
         public Entry? JpegOffset;
         public Entry? JpegLength;
         public Entry? Orientation;
+        public Entry? PrivateJpeg;
+        public Entry? PanasonicIso;
     }
 
     /// <summary>
@@ -365,6 +369,22 @@ public static class RawPreviewScanner
         if (directory.JpegOffset is { } offset && directory.JpegLength is { } length)
         {
             AddRange((long)offset.Scalar, (long)length.Scalar, width, height, RawPreviewKind.JpegInterchange);
+        }
+
+        // Panasonic RW2 stores the preview as a private tag whose value is the byte offset
+        // and whose count is the length, so it never reaches the tags 513/514 path.
+        if (directory.PrivateJpeg is { } privateJpeg &&
+            privateJpeg.Count > 0 &&
+            privateJpeg.Scalar > 0 &&
+            StartsWithJpeg(stream, (long)privateJpeg.Scalar) &&
+            EndsWithJpeg(stream, (long)privateJpeg.Scalar, privateJpeg.Count))
+        {
+            AddRange(
+                (long)privateJpeg.Scalar,
+                privateJpeg.Count,
+                width,
+                height,
+                RawPreviewKind.JpegInterchange);
         }
 
         if (directory.StripOffsets is null || directory.StripByteCounts is null)
@@ -1130,6 +1150,12 @@ public static class RawPreviewScanner
                     break;
                 case TagOrientation:
                     directory.Orientation = parsed;
+                    break;
+                case TagPrivateJpeg:
+                    directory.PrivateJpeg = parsed;
+                    break;
+                case TagPanasonicIso:
+                    directory.PanasonicIso = parsed;
                     break;
                 case TagSubIfds:
                     foreach (var sub in ReadLongs(stream, header, parsed, limit: 4))

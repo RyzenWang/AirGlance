@@ -54,7 +54,9 @@ Consequences worth knowing:
   segment, which the same reader the JPEG path uses parses. Canon CR3 keeps the same data in
   `CMT1` (IFD0) and `CMT2` (Exif IFD) boxes whose payloads are self-contained TIFF blobs, so
   those are parsed too; the `CMT1` orientation is what turns a portrait CR3 upright.
-  Panasonic RW2 keeps ISO in its MakerNote, which is not read.
+  Panasonic RW2 is its own case: the preview is the value of private IFD0 tag 0x002e
+  (offset in the value, length in the count) and the ISO is tag 0x0017, so both are read
+  from IFD0 rather than from MakerNote.
 - A preview larger than the 32 MP raster budget (61 and 102 megapixel cameras) is
   decoded at the largest scale that fits the budget instead of refusing the file. The
   bitmap keeps the preview's true source size with a scale below 1, and the info panel

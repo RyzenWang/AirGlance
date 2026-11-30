@@ -24,6 +24,8 @@ public static class RawExifReader
     private const ushort TagFocalLength = 0x920A;
     private const ushort TagLensModel = 0xA434;
 
+    private const ushort TagPanasonicIso = 0x0017;
+
     private const ushort OlympusMagic = 0x4F52;
     private const ushort PanasonicMagic = 0x0055;
 
@@ -65,7 +67,7 @@ public static class RawExifReader
                 bufferSize: 16 * 1024,
                 FileOptions.RandomAccess);
 
-            if (!TryReadHeader(stream, out var little, out var firstIfd))
+            if (!TryReadHeader(stream, out var little, out var firstIfd, out var magic))
             {
                 return ExifDetails.Empty;
             }
@@ -92,9 +94,7 @@ public static class RawExifReader
                 LensModel = ReadAscii(stream, little, exif, TagLensModel),
                 ExposureSeconds = ReadRational(stream, little, exif, TagExposureTime, signed: false),
                 FNumber = ReadRational(stream, little, exif, TagFNumber, signed: false),
-                Iso = ReadScalar(stream, little, exif, TagIso) is { } iso and > 0 and < 4_000_000
-                    ? (int)iso
-                    : null,
+                Iso = ReadIso(stream, little, exif, ifd0, magic),
                 FocalLengthMillimeters = ReadRational(stream, little, exif, TagFocalLength, signed: false),
                 ExposureBias = ReadRational(stream, little, exif, TagExposureBias, signed: true),
                 TakenAtRaw = takenAtRaw,
@@ -348,10 +348,28 @@ public static class RawExifReader
         _ => 1
     };
 
-    private static bool TryReadHeader(Stream stream, out bool little, out long firstIfd)
+    private static int? ReadIso(
+        Stream stream,
+        bool little,
+        Dictionary<ushort, Entry> exif,
+        Dictionary<ushort, Entry> ifd0,
+        ushort magic)
+    {
+        var iso = ReadScalar(stream, little, exif, TagIso) ?? ReadScalar(stream, little, ifd0, TagIso);
+        if (iso is not (> 0 and < 4_000_000))
+        {
+            // Panasonic writes the ISO into its own private IFD0 tag, not the Exif IFD.
+            iso = magic == PanasonicMagic ? ReadScalar(stream, little, ifd0, TagPanasonicIso) : null;
+        }
+
+        return iso is > 0 and < 4_000_000 ? (int)iso.Value : null;
+    }
+
+    private static bool TryReadHeader(Stream stream, out bool little, out long firstIfd, out ushort magic)
     {
         little = false;
         firstIfd = 0;
+        magic = 0;
 
         Span<byte> prefix = stackalloc byte[8];
         stream.Seek(0, SeekOrigin.Begin);
@@ -366,7 +384,7 @@ public static class RawExifReader
             return false;
         }
 
-        var magic = ReadU16(prefix[2..], little);
+        magic = ReadU16(prefix[2..], little);
         if (magic is not (42 or 43 or OlympusMagic or PanasonicMagic))
         {
             return false;

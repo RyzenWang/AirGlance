@@ -64,6 +64,12 @@ class TextValue:
         self.name = name
 
 
+class BytesValue:
+    # UNDEFINED bytes, used for Panasonic's private JPEG tag.
+    def __init__(self, name: str):
+        self.name = name
+
+
 class RationalValue:
     # An unsigned rational, the type EXIF uses for exposure time and f-number.
     def __init__(self, name: str):
@@ -88,7 +94,7 @@ class Entry:
         return 2 if self.field_type == SHORT else 4
 
     def count(self, blobs: dict[str, bytes]) -> int:
-        if isinstance(self.value, TextValue):
+        if isinstance(self.value, (TextValue, BytesValue)):
             return len(blobs[self.value.name])
         return 1
 
@@ -187,6 +193,8 @@ def strip_directory(width: int, height: int, blob: str) -> list[Entry]:
     )
 
 
+TAG_PRIVATE_JPEG = 0x002E
+TAG_PANASONIC_ISO = 0x0017
 TAG_EXIF_IFD = 0x8769
 TAG_MAKE = 0x010F
 TAG_MODEL = 0x0110
@@ -225,6 +233,7 @@ def render_tiff(
     directories: list[list[Entry]],
     blobs: dict[str, bytes],
     next_index: list[int | None] | None = None,
+    magic: int = 42,
 ) -> bytes:
     """next_index overrides the IFD0 -> IFD1 -> ... chain, so a SubIFD can be reachable
     only through tag 330, which is how real RAW containers lay it out."""
@@ -245,7 +254,7 @@ def render_tiff(
         position += (len(payload) + 3) & ~3
 
     def value_bytes(entry: Entry) -> bytes:
-        if isinstance(entry.value, (TextValue, RationalValue)):
+        if isinstance(entry.value, (TextValue, BytesValue, RationalValue)):
             return struct.pack(endian + "I", blob_offset[entry.value.name])
         if isinstance(entry.value, BlobOffset):
             return struct.pack(endian + "I", blob_offset[entry.value.name])
@@ -258,7 +267,7 @@ def render_tiff(
         return struct.pack(endian + "I", entry.value)
 
     out = bytearray()
-    out += b"II" + struct.pack(endian + "H", 42) + struct.pack(endian + "I", offsets[0])
+    out += b"II" + struct.pack(endian + "H", magic) + struct.pack(endian + "I", offsets[0])
 
     for index, directory in enumerate(directories):
         assert len(out) == offsets[index], (len(out), offsets[index])
@@ -284,8 +293,8 @@ def render_tiff(
 
 
 def build(path: Path, directories: list[list[Entry]], blobs: dict[str, bytes],
-          next_index: list[int | None] | None = None) -> None:
-    data = render_tiff(directories, blobs, next_index)
+          next_index: list[int | None] | None = None, magic: int = 42) -> None:
+    data = render_tiff(directories, blobs, next_index, magic)
     path.write_bytes(data)
     print(f"wrote {path.relative_to(ROOT)} ({len(data):,} bytes)")
 
@@ -387,7 +396,32 @@ def main() -> None:
     (ASSETS / "preview-in-box.cr3").write_bytes(cr3)
     print(f"wrote {(ASSETS / 'preview-in-box.cr3').relative_to(ROOT)} ({len(cr3):,} bytes)")
 
-    # 4. A RAW with no preview at all: the viewer must say so instead of reporting damage.
+    # 4. A Panasonic RW2: magic 0x0055, the preview in a private IFD0 tag (0x002e) and the
+    # ISO in another (0x0017), which is how the real GF1 sample stores them.
+    rw2_preview = jpeg(240, 180, seed=23)
+    build(
+        ASSETS / "preview-private-tag.rw2",
+        [
+            sorted(
+                [
+                    Entry(TAG_PANASONIC_ISO, SHORT, 100),
+                    Entry(TAG_PRIVATE_JPEG, 7, BytesValue("rw2-preview")),
+                    Entry(TAG_MAKE, ASCII, TextValue("rw2-make")),
+                    Entry(TAG_MODEL, ASCII, TextValue("rw2-model")),
+                ],
+                key=lambda entry: entry.tag,
+            )
+        ],
+        {
+            "rw2-preview": rw2_preview,
+            "rw2-make": b"Panasonic\x00",
+            "rw2-model": b"DMC-Synthetic\x00",
+        },
+        next_index=[None],
+        magic=0x0055,
+    )
+
+    # 5. A RAW with no preview at all: the viewer must say so instead of reporting damage.
     build(
         ASSETS / "preview-missing.orf",
         [cfa_directory(32, 24, orientation=6)],
