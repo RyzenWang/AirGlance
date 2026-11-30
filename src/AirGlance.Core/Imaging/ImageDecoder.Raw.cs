@@ -206,6 +206,7 @@ public static partial class ImageDecoder
         var width = preview?.Width ?? 0;
         var height = preview?.Height ?? 0;
         var (displayWidth, displayHeight) = orientation.OrientedSize(width, height);
+        var (frameWidth, frameHeight) = RawPreviewScanner.FindRawFrame(path);
         var file = new FileInfo(path);
         var extension = Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
 
@@ -228,6 +229,8 @@ public static partial class ImageDecoder
             FrameCount = 1,
             BitDepth = 8,
             IsCameraPreview = preview is not null,
+            RawFrameWidth = frameWidth,
+            RawFrameHeight = frameHeight,
             Exif = RawExifReader.Read(path)
         };
     }

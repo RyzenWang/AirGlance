@@ -41,6 +41,10 @@ Consequences worth knowing:
   until the `SKData` route was tested; nothing is written to disk now. Preview discovery is
   cached per file (length and timestamp) so the three decodes a single image can trigger do
   not re-walk the container.
+- The raw frame the preview was reduced from is shown next to the preview size when it
+  explains something: a 9600 x 6376 frame for a 1616 x 1080 preview earns a "Raw frame" row,
+  a 6080 x 4044 frame for a 6048 x 4032 preview does not. CR2 keeps the frame dimensions in
+  the Canon header and CR3/RAF/RW2 do not state them in an IFD, so those report none.
 - Camera, lens, exposure time, f-number, ISO, focal length, exposure bias and the capture
   time come from IFD0 plus the Exif sub-IFD (tag 0x8769), read with seeks so a 100 MB file
   is never loaded. Fujifilm RAF has no IFD, but its preview starts with an Exif APP1

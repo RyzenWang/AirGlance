@@ -2085,6 +2085,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new(localization.T("L.InfoFormat"), metadata.FormatName),
             new(localization.T("L.InfoBitDepth"), localization.Format("L.BitDepthFormat", metadata.BitDepth), isMono: true)
         };
+        if (metadata.HasLargerRawFrame)
+        {
+            imageRows.Add(new InfoRow(
+                localization.T("L.InfoRawFrame"),
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    "{0} \u00D7 {1}",
+                    metadata.RawFrameWidth,
+                    metadata.RawFrameHeight),
+                isMono: true));
+        }
         if (metadata.IsAnimated)
         {
             imageRows.Add(new InfoRow(

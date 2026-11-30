@@ -55,10 +55,20 @@ public sealed partial class DualCanvasView
         AddInfoSection(_infoContent, _services.Localization.T("L.SectionFile"),
             (_services.Localization.T("L.InfoPath"), metadata.FilePath),
             (_services.Localization.T("L.InfoSize"), FormatBytes(metadata.FileSizeBytes)));
-        AddInfoSection(_infoContent, _services.Localization.T("L.SectionImage"),
+        var imageRows = new List<(string, string)>
+        {
             (_services.Localization.T("L.InfoDimensions"), $"{metadata.DisplayWidth} × {metadata.DisplayHeight}"),
             (_services.Localization.T("L.InfoFormat"), metadata.FormatName),
-            (_services.Localization.T("L.InfoBitDepth"), metadata.BitDepth.ToString(CultureInfo.InvariantCulture)));
+            (_services.Localization.T("L.InfoBitDepth"), metadata.BitDepth.ToString(CultureInfo.InvariantCulture))
+        };
+        if (metadata.HasLargerRawFrame)
+        {
+            imageRows.Add((
+                _services.Localization.T("L.InfoRawFrame"),
+                $"{metadata.RawFrameWidth} × {metadata.RawFrameHeight}"));
+        }
+
+        AddInfoSection(_infoContent, _services.Localization.T("L.SectionImage"), [.. imageRows]);
         AddInfoSection(_infoContent, _services.Localization.T("L.SectionColor"),
             (_services.Localization.T("L.InfoColorSpace"), metadata.ColorSpaceDisplay));
     }

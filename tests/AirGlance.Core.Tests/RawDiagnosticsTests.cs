@@ -54,6 +54,29 @@ public sealed class RawDiagnosticsTests
     }
 
     [Fact]
+    public void The_report_and_the_summary_state_the_raw_frame()
+    {
+        var report = RawDiagnostics.Report(Asset("preview-two-of-them.dng"));
+
+        // The synthetic CFA is 32 x 24, smaller than the preview, so it is still reported
+        // but would not be shown next to the preview size in the info panel.
+        Assert.Contains("frame: 32 x 24", report, StringComparison.Ordinal);
+
+        var summary = RawDiagnostics.Summary(Asset("preview-two-of-them.dng"));
+        Assert.Contains("preview=640x427", summary, StringComparison.Ordinal);
+        Assert.Contains("frame=32x24", summary, StringComparison.Ordinal);
+        Assert.Contains("decoded 427x640", summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_summary_reports_a_file_without_a_preview_as_failed()
+    {
+        var summary = RawDiagnostics.Summary(Asset("preview-missing.orf"));
+
+        Assert.Contains("failed: NoCameraPreview", summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_supported_and_a_broken_file_both_produce_a_report()
     {
         Assert.True(RawDiagnostics.TryReport(Asset("preview-in-subifd.nef"), out var nef));

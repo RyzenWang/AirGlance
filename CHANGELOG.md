@@ -58,6 +58,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The information panel shows the raw frame next to the preview size when the difference
+  explains the softness: the A7R IV previews 1616 x 1080 of a 9600 x 6376 frame and the
+  E-3 previews 1600 x 1200 of a 3720 x 2800 frame, while a 1 % difference (D3X, Q-S1) stays
+  hidden because it means nothing. CR2 keeps the frame size in the Canon header and
+  CR3/RAF/RW2 do not state it in an IFD, so those report none.
+- `--bench=raw <folder>` prints one line per RAW file (up to 24): preview size, raw frame and
+  decode time. The single-file report also gained the `frame:` and `exif:` lines.
 - Camera RAW files report their EXIF in the information panel: camera, lens, exposure time,
   f-number, ISO, focal length, exposure bias and capture time. TIFF-family containers are
   read from IFD0 plus the Exif sub-IFD with seeks, so a 100 MB file is never loaded;

@@ -28,6 +28,9 @@ public static class RawPreviewScanner
 
     private const int TagImageWidth = 256;
     private const int TagImageLength = 257;
+    private const int TagBitsPerSample = 258;
+    private const int TagPhotometric = 262;
+    private const int TagSamplesPerPixel = 277;
     private const int TagStripOffsets = 273;
     private const int TagStripByteCounts = 279;
     private const int TagSubIfds = 330;
@@ -48,6 +51,9 @@ public static class RawPreviewScanner
         public List<long> SubIfds { get; } = [];
         public Entry? Width;
         public Entry? Height;
+        public Entry? Bits;
+        public Entry? Photometric;
+        public Entry? Samples;
         public Entry? StripOffsets;
         public Entry? StripByteCounts;
         public Entry? JpegOffset;
@@ -199,6 +205,80 @@ public static class RawPreviewScanner
         }
 
         return smallestFirst[0];
+    }
+
+    /// <summary>
+    /// The largest raw frame in the file: a CFA image, or a single-sample image deep enough
+    /// to be sensor data. Zero when the container does not state it (CR2 keeps it in the
+    /// Canon header, and CR3/RAF are not TIFF at all). This is what the information panel
+    /// compares with the preview size, so "why does this look soft" has an answer.
+    /// </summary>
+    public static (int Width, int Height) FindRawFrame(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        var best = (Width: 0, Height: 0);
+        long bestArea = 0;
+
+        using var stream = new FileStream(
+            path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 16 * 1024, FileOptions.RandomAccess);
+
+        if (!TryReadHeader(stream, out var header))
+        {
+            return best;
+        }
+
+        var pending = new Queue<long>();
+        var visited = new HashSet<long>();
+        pending.Enqueue(header.FirstDirectory);
+
+        while (pending.Count > 0 && visited.Count < MaxDirectories)
+        {
+            var offset = pending.Dequeue();
+            if (offset <= 0 || !visited.Add(offset) || !TryReadDirectory(stream, header, offset, out var directory))
+            {
+                continue;
+            }
+
+            if (directory.Next > 0)
+            {
+                pending.Enqueue(directory.Next);
+            }
+
+            foreach (var sub in directory.SubIfds)
+            {
+                pending.Enqueue(sub);
+            }
+
+            var width = ToDimension(directory.Width);
+            var height = ToDimension(directory.Height);
+            if (width <= 0 || height <= 0 || !LooksLikeSensorData(directory))
+            {
+                continue;
+            }
+
+            var area = (long)width * height;
+            if (area > bestArea)
+            {
+                bestArea = area;
+                best = (width, height);
+            }
+        }
+
+        return best;
+    }
+
+    private static bool LooksLikeSensorData(Directory directory)
+    {
+        var photometric = directory.Photometric is { } photo ? (int)photo.Scalar : -1;
+        if (photometric == 32803)
+        {
+            return true;
+        }
+
+        var samples = directory.Samples is { } spp ? (int)spp.Scalar : 0;
+        var bits = directory.Bits is { } depth ? (int)depth.Scalar : 0;
+        return samples == 1 && bits >= 10;
     }
 
     /// <summary>The IFD0 orientation, which applies to the preview as well as the sensor image.</summary>
@@ -943,6 +1023,15 @@ public static class RawPreviewScanner
                     break;
                 case TagImageLength:
                     directory.Height = parsed;
+                    break;
+                case TagBitsPerSample:
+                    directory.Bits = parsed;
+                    break;
+                case TagPhotometric:
+                    directory.Photometric = parsed;
+                    break;
+                case TagSamplesPerPixel:
+                    directory.Samples = parsed;
                     break;
                 case TagStripOffsets:
                     directory.StripOffsets = parsed;

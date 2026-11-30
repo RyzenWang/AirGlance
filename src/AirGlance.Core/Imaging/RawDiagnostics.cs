@@ -32,6 +32,7 @@ public static class RawDiagnostics
         text.AppendLine(DescribeFile(path));
         text.AppendLine(DescribeDirectories(path));
         text.AppendLine(DescribePreviews(path));
+        text.AppendLine(DescribeFrame(path));
         text.AppendLine(DescribeExif(path));
         text.AppendLine(decode);
         report = text.ToString().TrimEnd();
@@ -132,6 +133,56 @@ public static class RawDiagnostics
 
         static string Describe(RawPreview? preview) =>
             preview is { } value ? $"{value.Width}x{value.Height} {value.Kind}" : "none";
+    }
+
+    /// <summary>One line per file, for a folder: the preview, the frame and the decode.</summary>
+    public static string Summary(string path)
+    {
+        try
+        {
+            var previews = RawPreviewScanner.FindPreviews(path);
+            var preview = previews.Count > 0 ? previews[0] : (RawPreview?)null;
+            var (frameWidth, frameHeight) = RawPreviewScanner.FindRawFrame(path);
+            var stopwatch = Stopwatch.StartNew();
+            var decoded = ImageDecoder.DecodeFull(path);
+            stopwatch.Stop();
+            var previewText = preview is { } value ? $"{value.Width}x{value.Height}" : "none";
+            var frameText = frameWidth > 0 ? $"{frameWidth}x{frameHeight}" : "-";
+            return string.Create(
+                CultureInfo.InvariantCulture,
+                $"{Path.GetFileName(path),-32} preview={previewText,-11} frame={frameText,-11} decoded {decoded.SourceWidth}x{decoded.SourceHeight} in {stopwatch.Elapsed.TotalMilliseconds:0.0} ms");
+        }
+        catch (ImageLoadException exception)
+        {
+            return $"{Path.GetFileName(path),-32} failed: {exception.Failure}";
+        }
+        catch (Exception exception)
+        {
+            return $"{Path.GetFileName(path),-32} failed: {exception.GetType().Name}";
+        }
+    }
+
+    private static string DescribeFrame(string path)
+    {
+        try
+        {
+            var (width, height) = RawPreviewScanner.FindRawFrame(path);
+            if (width <= 0 || height <= 0)
+            {
+                return "frame: not stated by the container";
+            }
+
+            var previews = RawPreviewScanner.FindPreviews(path);
+            var preview = previews.Count > 0 ? previews[0] : (RawPreview?)null;
+            var comparison = preview is { } value
+                ? $" (preview {value.Width}x{value.Height})"
+                : string.Empty;
+            return string.Create(CultureInfo.InvariantCulture, $"frame: {width} x {height}{comparison}");
+        }
+        catch (Exception exception)
+        {
+            return $"frame: failed ({exception.GetType().Name})";
+        }
     }
 
     private static string DescribeExif(string path)

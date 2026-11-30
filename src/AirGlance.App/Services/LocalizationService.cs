@@ -83,6 +83,7 @@ public sealed class LocalizationService : IDisposable
             ["L.InfoSize"] = ("Size", "文件大小"),
             ["L.InfoModified"] = ("Modified", "修改时间"),
             ["L.InfoDimensions"] = ("Dimensions", "尺寸"),
+            ["L.InfoRawFrame"] = ("Raw frame", "RAW 画幅"),
             ["L.InfoFormat"] = ("Format", "格式"),
             ["L.InfoBitDepth"] = ("Bit depth", "位深"),
             ["L.InfoFrames"] = ("Frames", "帧数"),

@@ -71,6 +71,22 @@ Each finding below came from a row of that table and is now covered by a test or
    fine as a file. The byte range is now decoded straight from memory through
    `SKCodec.Create(SKData)`, which is safe; nothing is written to disk.
 
+## Raw frame
+
+The information panel compares the preview size with the raw frame the camera states:
+
+| File | Raw frame | Preview | Row shown |
+| --- | --- | --- | --- |
+| `ARW_Sony_A7R4_61MP.ARW` | 9600 × 6376 | 1616 × 1080 | yes |
+| `ORF_Olympus_E3.ORF` | 3720 × 2800 | 1600 × 1200 | yes |
+| `NEF_Nikon_D3X.NEF` | 6080 × 4044 | 6048 × 4032 | no (1 % difference is noise) |
+| `DNG_Pentax_Q-S1.DNG` | 4064 × 3000 | 4000 × 3000 | no |
+| `CR2_Canon_EOS_7D.CR2` | not stated (Canon header) | 5184 × 3456 | no |
+| `CR3_Canon_IMG_0482.CR3`, `RAF_*.RAF`, `RW2_Panasonic_GF1.RW2` | not stated | see table above | no |
+
+That makes the A7R IV case explicit: the viewer shows 1616 × 1080 of a 9600 × 6376 frame, so
+100 % is the camera's preview, not the sensor, and the info panel now says so.
+
 ## EXIF
 
 The information panel gets the camera data from the container, and every TIFF-family file
@@ -108,7 +124,11 @@ tested yet.
 
 ```text
 AirGlance.exe --bench=raw path\to\file.CR2
+AirGlance.exe --bench=raw path\to\folder
 ```
+
+The second form prints one line per RAW file in the folder (up to 24): preview size, raw
+frame and decode time, which is how the tables above were produced.
 
 The command exits 0 when the file decodes and 1 when it does not, and prints a report that
 is safe to attach to a bug report. Add a real file per brand to the list above whenever one

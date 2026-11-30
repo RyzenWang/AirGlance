@@ -203,15 +203,20 @@ public partial class App : Application
 
             if (Directory.Exists(path))
             {
-                var raw = FolderScanner.EnumerateImages(path)
-                    .FirstOrDefault(file => SupportedFormats.IsRaw(file));
-                if (raw is null)
+                var raws = FolderScanner.EnumerateImages(path)
+                    .Where(file => SupportedFormats.IsRaw(file))
+                    .Take(24)
+                    .ToArray();
+                if (raws.Length == 0)
                 {
                     recorder.Fail("no RAW file in folder");
                     return;
                 }
 
-                path = raw;
+                var lines = raws.Select(RawDiagnostics.Summary).ToList();
+                var allDecoded = lines.All(line => !line.Contains("failed:", StringComparison.Ordinal));
+                recorder.MarkRaw(string.Join(Environment.NewLine, lines), allDecoded);
+                return;
             }
 
             var decoded = RawDiagnostics.TryReport(path, out var report);

@@ -31,6 +31,22 @@ public sealed class ImageMetadata
     /// </summary>
     public bool IsCameraPreview { get; init; }
 
+    /// <summary>
+    /// The raw frame the preview was reduced from, when the container states it. Zero for
+    /// CR2, CR3, RAF and RW2, which keep it somewhere this reader does not look.
+    /// </summary>
+    public int RawFrameWidth { get; init; }
+
+    public int RawFrameHeight { get; init; }
+
+    /// <summary>
+    /// True when the raw frame is wide enough to be worth showing next to the preview size:
+    /// a 6080 x 4044 frame for a 6048 x 4032 preview is noise, a 9600 x 6376 frame for a
+    /// 1616 x 1080 preview explains why the view looks soft.
+    /// </summary>
+    public bool HasLargerRawFrame =>
+        RawFrameWidth >= 1.2 * Math.Max(1, RawWidth) && RawFrameHeight >= 1.2 * Math.Max(1, RawHeight);
+
     /// <summary>Number of frames in an animated GIF; 1 for still images.</summary>
     public int FrameCount { get; init; } = 1;
 
