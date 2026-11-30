@@ -1,5 +1,6 @@
 using AirGlance.App.Services;
 using AirGlance.Core.Files;
+using AirGlance.Core.Imaging;
 using AirGlance.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -162,6 +163,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void ClearCache()
     {
         _services.Thumbnails.Clear();
+        ImageDecoder.ClearRawPreviewCache();
         CacheSizeText = FormatCacheSize();
         CacheMessage = _services.Localization.T("L.CacheCleared");
         OnPropertyChanged(nameof(CacheSizeText));
@@ -169,7 +171,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private string FormatCacheSize()
     {
-        var megabytes = _services.Thumbnails.GetSizeBytes() / (1024.0 * 1024.0);
+        var bytes = _services.Thumbnails.GetSizeBytes() + ImageDecoder.GetRawPreviewCacheSize();
+        var megabytes = bytes / (1024.0 * 1024.0);
         return _services.Localization.Format(
             "L.CacheSizeFormat",
             megabytes.ToString("0.0", _services.Localization.Culture));

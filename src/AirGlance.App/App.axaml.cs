@@ -85,6 +85,7 @@ public partial class App : Application
 
         var services = new AppServices();
         TiledImageSource.CleanupStale(TimeSpan.FromDays(1));
+        ImageDecoder.CleanupRawPreviewCache(TimeSpan.FromDays(1));
         if (options.Benchmark != BenchmarkMode.None)
         {
             services.SaveSettingsOnDispose = false;

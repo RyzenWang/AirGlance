@@ -37,6 +37,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   1616 x 1080 to 6048 x 4032. The evidence, and the eight defects the real files exposed,
   are recorded in `docs/raw-validation.md`.
 
+### Changed
+
+- The materialised camera previews moved from the system temp folder into the application
+  cache directory (`<cache>/raw-previews`). The settings window's "clear cache" now removes
+  them and its size report includes them, and files older than a day are pruned at startup.
+- A camera preview larger than the 32 MP raster budget (61 and 102 megapixel bodies) is
+  decoded at the largest scale that fits it instead of allocating 250-400 MB for a full
+  raster. The bitmap keeps the preview's true source size with a scale below 1 and the info
+  panel names the cap.
+
 ### Fixed
 
 - A CR2 file crashed the process when opened as a fit-window view. Two causes: the sensor

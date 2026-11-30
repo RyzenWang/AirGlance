@@ -34,10 +34,16 @@ Consequences worth knowing:
   decodes the camera's 160 x 120 thumbnail rather than a 24-megapixel JPEG.
 - Orientation comes from IFD0, unless the embedded JPEG carries its own EXIF orientation,
   in which case that one wins; applying both would rotate twice.
-- The chosen preview is written once to `%TEMP%/airglance-raw-preview` and decoded through
-  the ordinary JPEG path, then reused until its offset or length changes. Decoding the
-  same bytes from memory through a scaled `SKCodec` over a managed stream crashed the
-  process on that CR2 preview, and the file path is the one every other JPEG uses.
+- The chosen preview is written once to `<cache directory>/raw-previews` and decoded
+  through the ordinary JPEG path, then reused until its offset or length changes. Decoding
+  the same bytes from memory through a scaled `SKCodec` over a managed stream crashed the
+  process on that CR2 preview, and the file path is the one every other JPEG uses. The
+  directory is inside the application cache, so the settings window's "clear cache" removes
+  it and files older than a day are pruned at startup.
+- A preview larger than the 32 MP raster budget (61 and 102 megapixel cameras) is
+  decoded at the largest scale that fits the budget instead of refusing the file. The
+  bitmap keeps the preview's true source size with a scale below 1, and the info panel
+  names the cap ("detail capped at 32 MP").
 
 A file with an unsupported extension is refused even if its content happens to be a supported image. Format names shown in the info panel come from the codec when available and fall back to the extension. `SupportedFormats` hides `.avif` when the native AVIF decoder is not present, so a build without it never advertises a format it cannot open.
 

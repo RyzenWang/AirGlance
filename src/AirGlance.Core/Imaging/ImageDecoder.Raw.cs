@@ -16,8 +16,12 @@ public static partial class ImageDecoder
     /// (a scaled SkiaSharp codec over a managed stream), and the file path is the one that
     /// every JPEG in the project already exercises.
     /// </summary>
-    private static string PreviewCacheDirectory =>
-        Path.Combine(Path.GetTempPath(), "airglance-raw-preview");
+    /// <summary>
+    /// Where the materialised previews live: inside the application cache directory, so
+    /// "clear cache" and the startup prune handle them like thumbnails.
+    /// </summary>
+    public static string PreviewCacheDirectory =>
+        Path.Combine(AirGlance.Core.Storage.AppPaths.CacheDirectory, "raw-previews");
 
     private static DecodedBitmap DecodeRawPreview(
         string path,
@@ -39,7 +43,16 @@ public static partial class ImageDecoder
 
         var preview = RawPreviewScanner.Select(previews, maxWidth, maxHeight) ?? previews[0];
         var jpegPath = MaterializePreview(path, preview);
-        var decoded = Decode(jpegPath, maxWidth, maxHeight, cancellationToken);
+
+        // A 61 or 102 megapixel camera preview would need 250-400 MB as a full raster, so a
+        // full-resolution request decodes it at the largest scale that fits the same budget
+        // the other formats use. The bitmap keeps the preview's true source size and
+        // reports a scale below 1, which is how the viewer already describes a reduced
+        // decode; the metadata says the detail was capped.
+        var (limitWidth, limitHeight) = maxWidth <= 0
+            ? ReducedDecodeLimit(preview.Width, preview.Height)
+            : (maxWidth, maxHeight);
+        var decoded = Decode(jpegPath, limitWidth, limitHeight, cancellationToken);
 
         // The container's orientation applies to the preview as well, but only when the
         // embedded JPEG does not already describe itself: applying both rotates twice.
@@ -52,6 +65,23 @@ public static partial class ImageDecoder
 
         var (width, height) = orientation.OrientedSize(decoded.SourceWidth, decoded.SourceHeight);
         return ImageTransform.ApplyOrientation(decoded, orientation, width, height);
+    }
+
+    /// <summary>
+    /// The widest decode that fits <see cref="FullRasterPixelBudget"/>. Returns (0, 0) when
+    /// the preview already fits, which makes the caller pass a full-resolution request.
+    /// </summary>
+    public static (int Width, int Height) ReducedDecodeLimit(int width, int height)
+    {
+        if (width <= 0 || height <= 0 || (long)width * height <= FullRasterPixelBudget)
+        {
+            return (0, 0);
+        }
+
+        var scale = Math.Sqrt((double)FullRasterPixelBudget / ((long)width * height));
+        var limitWidth = Math.Max(1, (int)Math.Floor(width * scale));
+        var limitHeight = Math.Max(1, (int)Math.Floor(height * scale));
+        return (limitWidth, limitHeight);
     }
 
     private static string MaterializePreview(string sourcePath, RawPreview preview)
@@ -96,6 +126,34 @@ public static partial class ImageDecoder
         return new string(buffer);
     }
 
+    /// <summary>Total size of the materialised previews, for the settings window.</summary>
+    public static long GetRawPreviewCacheSize()
+    {
+        try
+        {
+            var directory = PreviewCacheDirectory;
+            if (!Directory.Exists(directory))
+            {
+                return 0;
+            }
+
+            long total = 0;
+            foreach (var file in Directory.EnumerateFiles(directory, "*.jpg"))
+            {
+                total += new FileInfo(file).Length;
+            }
+
+            return total;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>Drops every materialised preview; called by "clear cache".</summary>
+    public static void ClearRawPreviewCache() => CleanupRawPreviewCache(TimeSpan.Zero);
+
     /// <summary>Removes preview files left behind by earlier runs.</summary>
     public static void CleanupRawPreviewCache(TimeSpan maxAge)
     {
@@ -107,10 +165,10 @@ public static partial class ImageDecoder
                 return;
             }
 
-            var cutoff = DateTime.UtcNow - maxAge;
+            var cutoff = maxAge <= TimeSpan.Zero ? DateTime.MaxValue : DateTime.UtcNow - maxAge;
             foreach (var file in Directory.EnumerateFiles(directory, "*.jpg"))
             {
-                if (File.GetLastWriteTimeUtc(file) < cutoff)
+                if (maxAge <= TimeSpan.Zero || File.GetLastWriteTimeUtc(file) < cutoff)
                 {
                     File.Delete(file);
                 }
@@ -171,7 +229,9 @@ public static partial class ImageDecoder
             Orientation = orientation,
             FormatName = preview is null
                 ? extension + " (no camera preview)"
-                : $"{extension} (camera preview, {previews.Count} embedded)",
+                : preview.Value.PixelCount > FullRasterPixelBudget
+                    ? $"{extension} (camera preview, {previews.Count} embedded, detail capped at 32 MP)"
+                    : $"{extension} (camera preview, {previews.Count} embedded)",
             FrameCount = 1,
             BitDepth = 8,
             IsCameraPreview = preview is not null
