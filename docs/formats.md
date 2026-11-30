@@ -288,6 +288,6 @@ dotnet test tests/AirGlance.Core.Tests/AirGlance.Core.Tests.csproj -c Release --
 ## Related documents
 
 - [Architecture](architecture.md)
-- [Shipping AirGlance 0.7.0](shipping.md)
+- [Shipping AirGlance](shipping.md)
 - [Changelog](../CHANGELOG.md)
 - [README](../README.md)

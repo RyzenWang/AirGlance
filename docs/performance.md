@@ -101,7 +101,7 @@ The published Windows x64 archive is 22.32 MiB (23,404,539 bytes), 0.07 MiB larg
 0.7.3. Camera RAW support reuses the JPEG decoder, so the archive grew by one hundredth of a
 megabyte, and the RAW work keeps off the startup and JPEG paths.
 
-### 0.7.3, current mark
+### 0.7.3 series
 
 Measured on the NativeAOT `win-x64` build of the release commit, same machine and scripts
 as the rows below. 5 runs for 24 MP and for the 100 MP fit window, 3 runs of 18 s with
@@ -120,7 +120,7 @@ The published Windows x64 archive is 22.25 MiB (23,326,907 bytes), 0.06 MiB larg
 decode or the tile path, which is why every number sits inside the previous spread; the
 100 MP first frame p95 of 602 ms is machine load, not a regression.
 
-### 0.7.2, current mark
+### 0.7.2 series
 
 Measured on the NativeAOT `win-x64` build of the release commit (`78b1db7`), same
 machine and scripts as the rows below. 10 runs for 24 MP, 5 for 100 MP fit window,
@@ -139,7 +139,7 @@ commit measured 249.3 ms and 265.1 ms on its first run with the dependency bump,
 decode did not move at all, so the 2-4 % difference from the 0.7.1 medians is the
 machine rather than the code. See "Streamed tiles" below for the 478 → 128 MB change
 that this release ships.
-### 0.7.1, current mark
+### 0.7.1 series
 
 10 runs for 24 MP and 5 for 100 MP, published `v0.7.1` Windows x64 build, median
 (p95 in brackets).

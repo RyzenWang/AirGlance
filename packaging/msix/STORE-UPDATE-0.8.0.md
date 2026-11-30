@@ -4,12 +4,12 @@
 
 | 项目 | 值 |
 | --- | --- |
-| 应用版本 | `0.8.0`（`ProductVersion 0.8.0+bea1adc`） |
+| 应用版本 | `0.8.0`（`ProductVersion 0.8.0+56c0873`） |
 | Store 包版本 | `1.0.5.0`（上次 Store 包为 `1.0.4.0`，应用 0.7.2） |
 | 架构 | `x64` |
 | 文件 | `artifacts/AirGlance_1.0.5.0_x64.msix` |
-| 大小 | 22.11 MiB（23,182,555 字节） |
-| SHA-256 | `02597C95A473852C3015E6FC9C642F72AF224BBC1A93CE904CC4628D62A39DA3` |
+| 大小 | 22.11 MiB（23,182,572 字节） |
+| SHA-256 | `3091403C43732AE5EA7B169FB1E908D64A55C0F6AE9E7EE8ED9D0CC6F408C7D4` |
 | 签名 | **未签名**；Microsoft Store 认证通过后由 Store 重新签名 |
 
 包内确认包含（14 个文件）：
@@ -21,9 +21,12 @@
 - `AppxManifest.xml` 版本 `1.0.5.0`、架构 `x64`、包标识 `RyzenWang.AirGlance`、publisher identity 未变
   （`CN=D87D6846-5A2B-4D82-BDB7-8E739EB3F35B`），`.avif` 文件关联仍在
 
-关于 `bea1adc`：打包时的 HEAD 比 tag `v0.8.0`（`4280a31`）晚四个提交，`git diff --stat v0.8.0..bea1adc`
-只涉及 `README.md`、`README.zh-CN.md`、四个 `docs/` 文件和一个测试文件——**`src/`、`native/`、`packaging/`
-零改动，代码与 tag 完全一致**，差异只是 AOT 二进制里嵌入的提交号。
+关于 `56c0873`：打包时的 HEAD 比 tag `v0.8.0`（`4280a31`）晚若干提交，这些提交只改文档、测试与
+`THIRD-PARTY-NOTICES.md`——**`src/` 与 `native/` 零改动，代码与 tag 完全一致**，差异只是 AOT 二进制里嵌入的提交号。
+
+这份包是在修正 `THIRD-PARTY-NOTICES.md` 之后重建的：包内的声明文件原先还写着 Avalonia 11.3.22、SkiaSharp 4.150.1、
+Svg.Skia/ShimSkiaSharp 5.2.3，而实际依赖是 11.3.23 / 4.157.0 / 5.2.4。现在包内声明与实际一致
+（可从解包后的 `THIRD-PARTY-NOTICES.md` 核对）。上一份包（23,182,555 字节，SHA-256 `02597C95…A39DA3`）作废。
 
 ## Store 列表用的「此版本新增功能」
 
@@ -145,6 +148,8 @@ RAW 画幅：当相机的预览明显小于传感器时，信息面板会写明�
 
 - 包内 `AirGlance.exe` 报告 `0.8.0+bea1adc`，`AppxManifest` 为 `1.0.5.0` / `x64` / `RyzenWang.AirGlance`
 - 14 个文件，**没有** `AppxSignature.p7x`，符合"未签名、由 Store 重签"的流程
+- 包内 `THIRD-PARTY-NOTICES.md` 与实际依赖一致：Avalonia 11.3.23、SkiaSharp 4.157.0、Svg.Skia 5.2.4、
+  ShimSkiaSharp 5.2.4
 - 只解出 exe 单独运行不是受支持的布局：原生 payload（`airglance_avif.dll`、`libSkiaSharp.dll` 等）是独立文件
 - `store.yml`（[run 46384185436](https://github.com/RyzenWang/AirGlance/actions/runs/46384185436)）在
   `windows-latest` 上重新构建了同名包并运行 WACK：appcert 完成测试，报告 `wack-AirGlance_1.0.5.0_x64.xml`

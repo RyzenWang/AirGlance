@@ -1,10 +1,10 @@
-# 发布 AirGlance 0.7.0
+# 交付 AirGlance
 
 [English](shipping.md) · **简体中文**
 
-本文档是 AirGlance 0.7.0（2026-11-23）的发布流程。它涵盖打包脚本、NativeAOT 构建、签名方面的限制，以及用于 Microsoft Store 提交、WACK 和上架信息的 MSIX 包。
+本文档是 AirGlance 的发布流程。它涵盖打包脚本、NativeAOT 构建、签名方面的限制，以及用于 Microsoft Store 提交、WACK 和上架信息的 MSIX 包。下面的流程以 0.7.0（2026-11-23）为例，所以命令与产物名带的是那个版本号；当前版本是 0.8.0（2026-11-30），步骤没有变化。
 
-0.7.0 版本是一个便携、未签名的桌面版本。它没有安装程序、更新程序或托盘图标。第二次启动会把它的路径转发给已经在运行的窗口，细节见[架构](architecture.md)说明。Windows x64 版本也已上架 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6)；仓库中不保存任何签名证书。
+每个版本都是一个便携、未签名的桌面版本。它没有安装程序、更新程序或托盘图标。第二次启动会把它的路径转发给已经在运行的窗口，细节见[架构](architecture.md)说明。Windows x64 版本也已上架 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6)；仓库中不保存任何签名证书。
 
 ## 发布矩阵
 
@@ -19,20 +19,20 @@
 | Windows x64 MSIX | `AirGlance_1.0.2.0_x64.msix` | 仓库中无 | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
 | Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | 仓库中无 | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
 
-归档文件名使用三段式产品版本 `0.7.0`。MSIX 文件名使用四段式包版本 `1.0.2.0`。`win-x64`、`win-arm64`、`osx-x64`、`osx-arm64`、`linux-x64` 和 `linux-arm64` 是 .NET 的运行时标识符。
+上表是 0.7.0 的快照。归档文件名使用三段式产品版本，MSIX 文件名使用四段式包版本，所以当前版本的文件是 `AirGlance-0.8.0-*.zip` 与 `AirGlance_1.0.5.0_x64.msix`。`win-x64`、`win-arm64`、`osx-x64`、`osx-arm64`、`linux-x64` 和 `linux-arm64` 是 .NET 的运行时标识符。
 
-> **当前提交（0.8.0）：** Store 包为 `AirGlance_1.0.5.0_x64.msix`；下面描述的仍是 0.7.0 的发布流程，当前的上传说明见 [packaging/msix/STORE-UPDATE-0.8.0.md](../packaging/msix/STORE-UPDATE-0.8.0.md)。
+> **当前提交（0.8.0）：** Store 包为 `AirGlance_1.0.5.0_x64.msix`；下面的流程以 0.7.0 为例，当前的上传说明见 [packaging/msix/STORE-UPDATE-0.8.0.md](../packaging/msix/STORE-UPDATE-0.8.0.md)。
 
 发布工作流只发布六个便携归档：Windows 的 x64/arm64 zip、macOS 的 x64/arm64 zip 和 Linux 的 x64/arm64 tar.gz。它会拒绝 MSIX 文件，因此 Store 包绝不会出现在公开的 GitHub 发布中。MSIX 文件由 `store.yml` 构建，用于 Store 审核和 Partner Center。
 
 ## 运行时验证状态
 
-发布矩阵关注的是产物，而非运行时覆盖情况。v0.7.0 的状态如下：
+发布矩阵关注的是产物，而非运行时覆盖情况。v0.8.0 的状态如下：
 
 | 目标平台 | 产物已构建 | AOT 二进制已运行 |
 | --- | --- | --- |
-| Windows x64 | 是 | **是** — 已启动 0.7.0 本地 AOT 构建并渲染 JPEG 首帧 |
-| Linux x64 | 是 | **是** — 由维护者在本仓库 CI 之外对照 0.1.1 验证 |
+| Windows x64 | 是 | **是** — 已启动 0.8.0 本地 AOT 构建并渲染 JPEG 首帧 |
+| Linux x64 | 是 | **是** — 由维护者在本仓库 CI 之外对照 0.8.0 验证 |
 | Windows arm64 | 是 | 未验证 |
 | macOS arm64 | 是 | 未验证 |
 | macOS x64 | 是 | 未验证 |
@@ -59,7 +59,7 @@ macOS 和 arm64 归档仍然会发布，因为它们在测试中有用；但在�
   - Windows x64：CMake 和 Ninja（来自 Visual Studio）、Python 3 + Meson 1.7.2（`python -m pip install --user meson==1.7.2`）以及 NASM。`native/avif/build.ps1` 会下载并校验 libavif 1.4.2 / dav1d 1.5.5，构建 `airglance_avif.dll`；`pack.ps1` 自动调用。
   - macOS/Linux：CMake、Ninja、Meson、C 编译器，x64 还需要 NASM。`native/avif/build.sh` 构建 `libairglance_avif.dylib` 或 `libairglance_avif.so`；`pack.sh` 自动调用。
   - Windows arm64：LLVM（clang、lld-link、llvm-ar）和支持 ARM64 库的 Windows SDK。`native/avif/build-win-arm64.ps1` 在 x64 主机上交叉构建 `airglance_avif.dll`；不带 x86 SIMD，未记录硬件运行结果。
-- `Directory.Packages.props` 中的包版本。SkiaSharp 4.150.1 和 Avalonia 11.3.22 共用一套本机资产依赖图；不要把其中任何一个替换为 3.x 的 SkiaSharp 包。
+- `Directory.Packages.props` 中的包版本。SkiaSharp 4.157.0 和 Avalonia 11.3.23 共用一套本机资产依赖图；不要把其中任何一个替换为 3.x 的 SkiaSharp 包。
 - 用于 Store 打包：带有 `MakeAppx.exe`、`signtool.exe` 和 Windows App Certification Kit 的 Windows 10/11 SDK。
 - 用于手动冒烟测试的显示器。构建和打包步骤是无头的，但启动应用不是。Linux 冒烟测试需要 X11/Wayland 或 Xvfb。
 - 代码签名身份不在仓库中。没有签入任何 `.pfx`、Developer ID 身份、公证凭据或 Store 证书。

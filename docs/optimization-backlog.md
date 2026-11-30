@@ -1,7 +1,7 @@
 # Optimization backlog
 
 A maintainer working document, not a user-facing promise list. It records what is
-left to improve after 0.7.0, why each item matters, and how to tell when it is
+left to improve after 0.8.0, why each item matters, and how to tell when it is
 done. It is deliberately single-language: identifiers, comments and every other
 technical document in `docs/` are English.
 

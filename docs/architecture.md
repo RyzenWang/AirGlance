@@ -2,22 +2,22 @@
 
 **English** · [简体中文](architecture.zh-CN.md)
 
-AirGlance 0.7.0 is a desktop image viewer. It opens one folder at a time and displays one image at a time. The code is split into a UI-free core library and an Avalonia application.
+AirGlance 0.8.0 is a desktop image viewer. It opens one folder at a time and displays one image at a time. The code is split into a UI-free core library and an Avalonia application.
 
 ## Stack
 
 | Component | Version | Use |
 | --- | --- | --- |
 | .NET | 10 | Runtime and build target for both projects |
-| Avalonia | 11.3.22 | App windows, input, rendering, dialogs |
+| Avalonia | 11.3.23 | App windows, input, rendering, dialogs |
 | CommunityToolkit.Mvvm | 8.4.2 | Observable view models and commands |
-| SkiaSharp | 4.150.1 | Image decoding and encoding |
-| Svg.Skia | 5.2.3 | SVG parsing and rasterization |
+| SkiaSharp | 4.157.0 | Image decoding and encoding |
+| Svg.Skia | 5.2.4 | SVG parsing and rasterization |
 | BitMiracle.LibTiff.NET | 2.4.660 | TIFF first-page decoding |
 | libavif + dav1d | 1.4.2 / 1.5.5 | AVIF decoding on Windows x64/arm64, macOS and Linux through a bundled native shim |
 | NativeAOT | .NET 10 | Release publishing on Windows, macOS and Linux |
 
-The SkiaSharp 3.x line is superseded. 4.150.1 is the version that unifies with Avalonia 11.3.22's native asset graph on Windows, macOS and Linux. All projects use the versions from `Directory.Packages.props`; do not mix a 3.x SkiaSharp package into the graph.
+The SkiaSharp 3.x line is superseded. 4.157.0 is the version that unifies with Avalonia 11.3.23's native asset graph on Windows, macOS and Linux. All projects use the versions from `Directory.Packages.props`; do not mix a 3.x SkiaSharp package into the graph.
 
 `AirGlance.App` enables `AvaloniaUseCompiledBindingsByDefault`. Every data-bound XAML file declares `x:DataType`, so binding errors are build errors instead of runtime warnings. Settings use a source-generated `JsonSerializerContext`; there is no reflection-based JSON.
 
@@ -296,7 +296,7 @@ dotnet test AirGlance.sln -c Release
 ## Related documents
 
 - [Format support matrix](formats.md)
-- [Shipping AirGlance 0.7.0](shipping.md)
+- [Shipping AirGlance](shipping.md)
 - [Third-party notices](../THIRD-PARTY-NOTICES.md)
 - [Changelog](../CHANGELOG.md)
 - [README](../README.md)

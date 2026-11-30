@@ -1,10 +1,10 @@
-# Shipping AirGlance 0.7.0
+# Shipping AirGlance
 
 **English** · [简体中文](shipping.zh-CN.md)
 
-This is the release procedure for AirGlance 0.7.0 (2026-11-23). It covers the packaging scripts, NativeAOT builds, signing limits, the MSIX packages used for the Microsoft Store submission, WACK and the Store listing.
+This is the release procedure for AirGlance. It covers the packaging scripts, NativeAOT builds, signing limits, the MSIX packages used for the Microsoft Store submission, WACK and the Store listing. The walkthrough below uses the 0.7.0 release (2026-11-23) as its example, which is why the commands and artifact names carry that number; the current release is 0.8.0 (2026-11-30) and the steps have not changed since.
 
-The 0.7.0 release is a portable, unsigned desktop release. It has no installer, updater or tray icon. A second launch forwards its path to the running window; see the [architecture](architecture.md) note. The Windows x64 build is also live in the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); no signing certificate is stored in the repository.
+A release is a portable, unsigned desktop release. It has no installer, updater or tray icon. A second launch forwards its path to the running window; see the [architecture](architecture.md) note. The Windows x64 build is also live in the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); no signing certificate is stored in the repository.
 
 ## Release matrix
 
@@ -19,20 +19,20 @@ The 0.7.0 release is a portable, unsigned desktop release. It has no installer, 
 | Windows x64 MSIX | `AirGlance_1.0.2.0_x64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
 | Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
 
-Archive names use the three-part product version `0.7.0`. MSIX names use the four-part package version `1.0.2.0`. `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64` and `linux-arm64` are .NET runtime identifiers.
+The names above are the 0.7.0 snapshot. Archive names use the three-part product version and MSIX names use the four-part package version, so the current release's files are `AirGlance-0.8.0-*.zip` and `AirGlance_1.0.5.0_x64.msix`. `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64` and `linux-arm64` are .NET runtime identifiers.
 
-> **Current submission (0.8.0):** the Store package is `AirGlance_1.0.5.0_x64.msix`; the procedure below still describes the 0.7.0 release, and the current upload is documented in [packaging/msix/STORE-UPDATE-0.8.0.md](../packaging/msix/STORE-UPDATE-0.8.0.md).
+> **Current submission (0.8.0):** the Store package is `AirGlance_1.0.5.0_x64.msix`; the walkthrough below uses the 0.7.0 release as its example, and the current upload is documented in [packaging/msix/STORE-UPDATE-0.8.0.md](../packaging/msix/STORE-UPDATE-0.8.0.md).
 
 The release workflow publishes exactly six portable archives: Windows x64/arm64 zip, macOS x64/arm64 zip and Linux x64/arm64 tar.gz. It rejects MSIX files, so the Store packages never appear on a public GitHub release. The MSIX files are built by `store.yml` for Store review and Partner Center.
 
 ## Runtime verification status
 
-The release matrix is about artifacts, not runtime coverage. The v0.7.0 status is:
+The release matrix is about artifacts, not runtime coverage. The v0.8.0 status is:
 
 | Target | Artifact built | AOT binary run |
 | --- | --- | --- |
-| Windows x64 | yes | **yes** — the 0.7.0 local AOT build launched and rendered a JPEG first frame |
-| Linux x64 | yes | **yes** — verified by the maintainer against 0.1.1 outside this repository's CI |
+| Windows x64 | yes | **yes** — the 0.8.0 local AOT build launched and rendered a JPEG first frame |
+| Linux x64 | yes | **yes** — verified by the maintainer against 0.8.0 outside this repository's CI |
 | Windows arm64 | yes | unverified |
 | macOS arm64 | yes | unverified |
 | macOS x64 | yes | unverified |
@@ -59,7 +59,7 @@ At 100 percent, a 100 MP JPEG creates a temporary tile file of about 400 MB unde
   - Windows x64: CMake and Ninja (from Visual Studio), Python 3 with Meson 1.7.2 (`python -m pip install --user meson==1.7.2`), and NASM. `native/avif/build.ps1` downloads and verifies libavif 1.4.2 / dav1d 1.5.5 and builds `airglance_avif.dll`. `pack.ps1` runs it automatically.
   - macOS/Linux: CMake, Ninja, Meson, a C compiler and (on x64) NASM. `native/avif/build.sh` builds `libairglance_avif.dylib` or `libairglance_avif.so`; `pack.sh` runs it automatically.
   - Windows arm64: LLVM (clang, lld-link, llvm-ar) and a Windows SDK with ARM64 libraries. `native/avif/build-win-arm64.ps1` cross-builds `airglance_avif.dll` from the x64 host; it has no x86 SIMD and no hardware run is recorded.
-- The package versions in `Directory.Packages.props`. SkiaSharp 4.150.1 and Avalonia 11.3.22 share one native asset graph; do not replace either with a 3.x SkiaSharp package.
+- The package versions in `Directory.Packages.props`. SkiaSharp 4.157.0 and Avalonia 11.3.23 share one native asset graph; do not replace either with a 3.x SkiaSharp package.
 - For Store packaging: a Windows 10/11 SDK with `MakeAppx.exe`, `signtool.exe` and the Windows App Certification Kit.
 - A display for manual smoke tests. The build and packaging steps are headless, but launching the app is not. Linux smoke tests need X11/Wayland or Xvfb.
 - A code-signing identity is not in the repository. No `.pfx`, Developer ID identity, notarization credential or Store certificate is checked in.

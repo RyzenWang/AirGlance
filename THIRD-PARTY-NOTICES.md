@@ -8,11 +8,11 @@ AirGlance uses the components below. Full license texts are available at the lin
 
 | Component | Version | License | Project and license |
 | --- | --- | --- | --- |
-| Avalonia | 11.3.22 | MIT | [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia), [licence.md](https://github.com/AvaloniaUI/Avalonia/blob/master/licence.md) |
-| Avalonia.Fonts.Inter (Inter font) | 11.3.22 | SIL Open Font License 1.1 | [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia), [rsms/inter](https://github.com/rsms/inter), [OFL.txt](https://github.com/rsms/inter/blob/master/LICENSE.txt) |
-| SkiaSharp | 4.150.1 | MIT | [mono/SkiaSharp](https://github.com/mono/SkiaSharp), [LICENSE.md](https://github.com/mono/SkiaSharp/blob/main/LICENSE.md) |
-| Svg.Skia (and Svg.Model, Svg.Custom, Svg.Animation, Svg.SceneGraph) | 5.2.3 | MIT | [wieslawsoltes/Svg.Skia](https://github.com/wieslawsoltes/Svg.Skia), [LICENSE](https://github.com/wieslawsoltes/Svg.Skia/blob/main/LICENSE) |
-| ShimSkiaSharp | 5.2.3 | MIT | [wieslawsoltes/Svg.Skia](https://github.com/wieslawsoltes/Svg.Skia), [LICENSE](https://github.com/wieslawsoltes/Svg.Skia/blob/main/LICENSE) |
+| Avalonia | 11.3.23 | MIT | [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia), [licence.md](https://github.com/AvaloniaUI/Avalonia/blob/master/licence.md) |
+| Avalonia.Fonts.Inter (Inter font) | 11.3.23 | SIL Open Font License 1.1 | [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia), [rsms/inter](https://github.com/rsms/inter), [OFL.txt](https://github.com/rsms/inter/blob/master/LICENSE.txt) |
+| SkiaSharp | 4.157.0 | MIT | [mono/SkiaSharp](https://github.com/mono/SkiaSharp), [LICENSE.md](https://github.com/mono/SkiaSharp/blob/main/LICENSE.md) |
+| Svg.Skia (and Svg.Model, Svg.Custom, Svg.Animation, Svg.SceneGraph) | 5.2.4 | MIT | [wieslawsoltes/Svg.Skia](https://github.com/wieslawsoltes/Svg.Skia), [LICENSE](https://github.com/wieslawsoltes/Svg.Skia/blob/main/LICENSE) |
+| ShimSkiaSharp | 5.2.4 | MIT | [wieslawsoltes/Svg.Skia](https://github.com/wieslawsoltes/Svg.Skia), [LICENSE](https://github.com/wieslawsoltes/Svg.Skia/blob/main/LICENSE) |
 | BitMiracle.LibTiff.NET | 2.4.660 | BSD-3-Clause | [BitMiracle/libtiff.net](https://github.com/BitMiracle/libtiff.net), [LICENSE](https://bitmiracle.github.io/libtiff.net/help/articles/license.html) |
 | libavif | 1.4.2 | BSD-2-Clause | [AOMediaCodec/libavif](https://github.com/AOMediaCodec/libavif), [LICENSE](https://github.com/AOMediaCodec/libavif/blob/main/LICENSE) |
 | dav1d | 1.5.5 | BSD-2-Clause | [videolan/dav1d](https://code.videolan.org/videolan/dav1d), [COPYING](https://code.videolan.org/videolan/dav1d/-/blob/master/COPYING) |
@@ -60,7 +60,7 @@ These packages are used by the test projects and are not part of the application
 | Component | Version | License | Project and license |
 | --- | --- | --- | --- |
 | xUnit | 2.9.3 | Apache-2.0 | [xunit/xunit](https://github.com/xunit/xunit), [LICENSE](https://github.com/xunit/xunit/blob/main/LICENSE) |
-| Avalonia.Headless | 11.3.22 | MIT | [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia), [licence.md](https://github.com/AvaloniaUI/Avalonia/blob/master/licence.md) |
+| Avalonia.Headless | 11.3.23 | MIT | [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia), [licence.md](https://github.com/AvaloniaUI/Avalonia/blob/master/licence.md) |
 
 The test projects also use `xunit.runner.visualstudio` and the Microsoft test SDK. They are test harness packages and are not distributed with AirGlance.
 

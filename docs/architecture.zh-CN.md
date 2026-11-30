@@ -2,22 +2,22 @@
 
 [English](architecture.md) · **简体中文**
 
-AirGlance 0.7.0 是一款桌面图像查看器。它一次打开一个文件夹，并一次显示一张图像。代码拆分为一个不依赖 UI 的核心库和一个 Avalonia 应用程序。
+AirGlance 0.8.0 是一款桌面图像查看器。它一次打开一个文件夹，并一次显示一张图像。代码拆分为一个不依赖 UI 的核心库和一个 Avalonia 应用程序。
 
 ## 技术栈
 
 | 组件 | 版本 | 用途 |
 | --- | --- | --- |
 | .NET | 10 | 两个项目的运行时和构建目标 |
-| Avalonia | 11.3.22 | 应用窗口、输入、渲染、对话框 |
+| Avalonia | 11.3.23 | 应用窗口、输入、渲染、对话框 |
 | CommunityToolkit.Mvvm | 8.4.2 | 可观察视图模型和命令 |
-| SkiaSharp | 4.150.1 | 图像解码与编码 |
-| Svg.Skia | 5.2.3 | SVG 解析与光栅化 |
+| SkiaSharp | 4.157.0 | 图像解码与编码 |
+| Svg.Skia | 5.2.4 | SVG 解析与光栅化 |
 | BitMiracle.LibTiff.NET | 2.4.660 | TIFF 第一页解码 |
 | libavif + dav1d | 1.4.2 / 1.5.5 | Windows x64/arm64、macOS 和 Linux 上通过随包原生 shim 解码 AVIF |
 | NativeAOT | .NET 10 | 在 Windows、macOS 和 Linux 上的发布 |
 
-SkiaSharp 3.x 系列已被取代。4.150.1 是能够在 Windows、macOS 和 Linux 上与 Avalonia 11.3.22 的原生资产图统一的版本。所有项目都使用 `Directory.Packages.props` 中的版本；不要把 3.x 的 SkiaSharp 包混入该依赖图。
+SkiaSharp 3.x 系列已被取代。4.157.0 是能够在 Windows、macOS 和 Linux 上与 Avalonia 11.3.23 的原生资产图统一的版本。所有项目都使用 `Directory.Packages.props` 中的版本；不要把 3.x 的 SkiaSharp 包混入该依赖图。
 
 `AirGlance.App` 启用了 `AvaloniaUseCompiledBindingsByDefault`。每个数据绑定的 XAML 文件都声明 `x:DataType`，因此绑定错误会变成生成错误，而不是运行时警告。设置使用源生成的 `JsonSerializerContext`；没有基于反射的 JSON。
 
@@ -299,7 +299,7 @@ dotnet test AirGlance.sln -c Release
 ## 相关文档
 
 - [格式支持矩阵](formats.zh-CN.md)
-- [交付 AirGlance 0.7.0](shipping.zh-CN.md)
+- [交付 AirGlance](shipping.zh-CN.md)
 - [第三方声明](../THIRD-PARTY-NOTICES.md)
 - [变更日志](../CHANGELOG.md)
 - [README](../README.zh-CN.md)
