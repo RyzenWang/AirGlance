@@ -177,7 +177,8 @@ public static partial class ImageDecoder
                 ? extension + " (no camera preview)"
                 : $"{extension} (camera preview, {previews.Count} embedded)",
             FrameCount = 1,
-            BitDepth = 8
+            BitDepth = 8,
+            IsCameraPreview = preview is not null
         };
     }
 }

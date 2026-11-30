@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The save-copy dialog names a camera-preview source (`Source: camera preview 427 × 640. The
+  copy contains the JPEG the camera stored, not a developed RAW.`) instead of leaving the
+  provenance to the info panel.
+- `--bench=raw <file>` prints what a RAW container holds: every TIFF directory with its
+  size, compression and orientation, the previews the scanner can see, the preview chosen
+  for a full view and a thumbnail, and whether the decode succeeded. It exits 1 when no
+  preview decoded, and it describes non-RAW files instead of failing, so it can be used as
+  a paste-able diagnostic.
 - Camera RAW files open through the JPEG preview the camera embedded. `RawPreviewScanner`
   walks the TIFF IFD chain and SubIFDs for the preview (tags 513/514 or a JPEG strip),
   decodes it with the existing JPEG path and applies IFD0's orientation once, so no

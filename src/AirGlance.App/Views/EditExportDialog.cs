@@ -46,7 +46,8 @@ internal sealed class EditExportDialog : Window
         int cropWidth,
         int cropHeight,
         EditExportOptions defaults,
-        Func<EditExportOptions, string, Task<string>> export)
+        Func<EditExportOptions, string, Task<string>> export,
+        string? sourceNote = null)
     {
         _services = services;
         _sourcePath = sourcePath;
@@ -125,7 +126,17 @@ internal sealed class EditExportDialog : Window
                     Foreground = Res("Coral")
                 },
                 title,
-                subtitle
+                subtitle,
+                new TextBlock
+                {
+                    Text = sourceNote ?? string.Empty,
+                    IsVisible = !string.IsNullOrWhiteSpace(sourceNote),
+                    FontSize = 11.5,
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 520,
+                    Foreground = Res("Coral"),
+                    Margin = new Thickness(0, 6, 0, 0)
+                }
             }
         };
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };

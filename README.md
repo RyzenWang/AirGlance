@@ -266,10 +266,11 @@ AirGlance [options] [file or folder]
       --bench=startup   Measure first window, first frame and memory, then exit
       --bench=decode    Measure a fit-window decode, then exit
       --bench=scan      Measure folder enumeration and first thumbnails, then exit
+      --bench=raw       Describe a RAW container (directories, previews, decode), then exit
   --                    Treat every following argument as a path
 ```
 
-A folder opens its first supported image. The first displayable path wins; other arguments are ignored. `--bench=startup` prints `first_window_ms`, `first_frame_ms`, `decode_ms`, `image_mp` and `peak_ws_mb` to standard output.
+A folder opens its first supported image. The first displayable path wins; other arguments are ignored. `--bench=startup` prints `first_window_ms`, `first_frame_ms`, `decode_ms`, `image_mp` and `peak_ws_mb` to standard output. `--bench=raw` prints a RAW container's directories, the previews found inside it, the preview chosen for a full view and for a thumbnail, and whether the decode succeeded; the exit code is 1 when no preview decoded, so it can be used in a script.
 
 ## Privacy
 

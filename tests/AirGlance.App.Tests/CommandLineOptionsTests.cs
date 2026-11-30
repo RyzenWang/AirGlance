@@ -44,6 +44,19 @@ public sealed class CommandLineOptionsTests : IDisposable
         Assert.Empty(options.UnknownOptions);
     }
 
+    [Fact]
+    public void The_raw_benchmark_mode_is_recognised()
+    {
+        // The path has to exist: an unusable path is still accepted as the target so the
+        // window can explain it, but a benchmark needs a real file to describe.
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "preview-two-of-them.dng");
+        var options = CommandLineOptions.Parse(["--bench=raw", path]);
+
+        Assert.Equal(BenchmarkMode.Raw, options.Benchmark);
+        Assert.Equal(path, options.TargetPath);
+        Assert.Empty(options.UnknownOptions);
+    }
+
     [Theory]
     [InlineData("-h")]
     [InlineData("--help")]

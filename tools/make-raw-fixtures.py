@@ -151,7 +151,14 @@ def strip_directory(width: int, height: int, blob: str) -> list[Entry]:
     )
 
 
-def build(path: Path, directories: list[list[Entry]], blobs: dict[str, bytes]) -> None:
+def build(
+    path: Path,
+    directories: list[list[Entry]],
+    blobs: dict[str, bytes],
+    next_index: list[int | None] | None = None,
+) -> None:
+    """next_index overrides the IFD0 -> IFD1 -> ... chain, so a SubIFD can be reachable
+    only through tag 330, which is how real RAW containers lay it out."""
     endian = "<"
     header_size = 8
 
@@ -189,7 +196,11 @@ def build(path: Path, directories: list[list[Entry]], blobs: dict[str, bytes]) -
             out += struct.pack(endian + "HH", entry.tag, entry.field_type)
             out += struct.pack(endian + "I", entry.count)
             out += value_bytes(entry)
-        next_offset = offsets[index + 1] if index + 1 < len(offsets) else 0
+        if next_index is None:
+            next_offset = offsets[index + 1] if index + 1 < len(offsets) else 0
+        else:
+            link = next_index[index]
+            next_offset = offsets[link] if link is not None else 0
         out += struct.pack(endian + "I", next_offset)
 
     out += b"\x00" * (data_start - len(out))
@@ -233,6 +244,8 @@ def main() -> None:
             "cfa": cfa,
             "preview": jpeg(320, 213, seed=11),
         },
+        # The preview is reachable only through the SubIFD tag, as in a real NEF.
+        next_index=[None, None],
     )
 
     # 3. A RAW with no preview at all: the viewer must say so instead of reporting damage.

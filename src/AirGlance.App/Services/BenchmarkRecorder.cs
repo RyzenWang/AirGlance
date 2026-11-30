@@ -60,6 +60,21 @@ public sealed class BenchmarkRecorder
         Finish(0);
     }
 
+    /// <summary>Prints a diagnostics report verbatim; the exit code says whether it decoded.</summary>
+    public void MarkRaw(string report, bool decoded)
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        // Finish owns the _finished flag and the shutdown call; setting it here first made
+        // the shutdown a no-op and left the process in the message loop with no window.
+        Console.Out.WriteLine(report);
+        Console.Out.Flush();
+        Finish(decoded ? 0 : 1);
+    }
+
     public void MarkScan(double scanMilliseconds, double thumbnailMilliseconds, int fileCount)
     {
         if (_finished)

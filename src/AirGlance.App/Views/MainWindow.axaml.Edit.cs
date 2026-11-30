@@ -254,7 +254,8 @@ public partial class MainWindow
             cropWidth,
             cropHeight,
             defaults,
-            (options, target) => _viewModel.ExportEditedAsync(target, options, CancellationToken.None));
+            (options, target) => _viewModel.ExportEditedAsync(target, options, CancellationToken.None),
+            sourceNote: _viewModel.CameraPreviewNote);
 
         _exportScrim = new Border
         {

@@ -25,6 +25,12 @@ public sealed class ImageMetadata
 
     public required string FormatName { get; init; }
 
+    /// <summary>
+    /// True when the pixels are the JPEG preview a camera stored in a RAW container rather
+    /// than a developed image, so the interface can say where an exported copy came from.
+    /// </summary>
+    public bool IsCameraPreview { get; init; }
+
     /// <summary>Number of frames in an animated GIF; 1 for still images.</summary>
     public int FrameCount { get; init; } = 1;
 

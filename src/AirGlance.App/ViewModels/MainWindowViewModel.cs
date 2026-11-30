@@ -208,6 +208,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public ImageMetadata? Metadata => _metadata;
 
+    /// <summary>
+    /// The export dialog shows this when the pixels are a camera preview, so a saved copy
+    /// is never mistaken for a developed RAW.
+    /// </summary>
+    public string? CameraPreviewNote => _metadata is { IsCameraPreview: true } metadata
+        ? _services.Localization.Format(
+            "L.ExportCameraPreviewNote",
+            metadata.DisplayWidth,
+            metadata.DisplayHeight)
+        : null;
+
     public EditTransform CurrentEdit => _edit;
 
     public double LastDecodeMilliseconds { get; private set; }

@@ -35,6 +35,9 @@ public sealed class LocalizationService : IDisposable
 
             ["L.CantOpenTitle"] = ("Can't open this file", "打不开这张图"),
             ["L.ErrorUnsupportedFormat"] = ("Unsupported format ({0}).", "格式不支持（{0}）。"),
+            ["L.ExportCameraPreviewNote"] = (
+                "Source: camera preview {0} × {1}. The copy contains the JPEG the camera stored, not a developed RAW.",
+                "来源：相机预览 {0} × {1}。另存的文件是相机内嵌的 JPEG，不是显影后的 RAW。"),
             ["L.ErrorRawNoPreview"] = (
                 "This RAW file has no camera preview AirGlance can read. CR3 and RAF store their preview outside the TIFF structure; a real RAW engine is not included.",
                 "这个 RAW 文件里没有可以读取的相机预览。CR3 和 RAF 的预览不在 TIFF 结构里；本程序不包含真正的 RAW 显影引擎。"),
@@ -401,6 +404,7 @@ public sealed class LocalizationService : IDisposable
                 "      --bench=startup   Measure the first frame, then exit\n" +
                 "      --bench=decode    Measure a fit-window decode, then exit\n" +
                 "      --bench=scan      Measure folder enumeration and first thumbnails\n" +
+                "      --bench=raw       Describe a RAW container and its previews\n" +
                 "  --                    Treat the rest as paths\n\n" +
                 "A folder opens its first image. Arrow keys then step through the folder.",
                 "用法：AirGlance [选项] [文件或文件夹]\n\n" +
@@ -409,6 +413,7 @@ public sealed class LocalizationService : IDisposable
                 "      --bench=startup   测量首帧后退出\n" +
                 "      --bench=decode    测量适应窗口解码后退出\n" +
                 "      --bench=scan      测量文件夹枚举和首屏缩略图\n" +
+                "      --bench=raw       诊断 RAW 容器和其中的预览\n" +
                 "  --                    其后参数都按路径处理\n\n" +
                 "打开文件夹时从第一张图开始；之后用方向键在文件夹内切换。"),
             ["L.CommandLineMissingImage"] = ("No displayable image was given.", "没有给出可显示的图片。"),

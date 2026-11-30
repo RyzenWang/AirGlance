@@ -18,6 +18,36 @@ namespace AirGlance.App.Tests;
 public sealed class MainWindowTests
 {
     [AvaloniaFact]
+    public async Task A_camera_preview_source_is_named_for_the_export_dialog()
+    {
+        using var fixture = new WindowFixture(initialAsset: "preview-two-of-them.dng");
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => viewModel.HasImage);
+
+        Assert.True(viewModel.Metadata?.IsCameraPreview);
+        var note = viewModel.CameraPreviewNote;
+        Assert.NotNull(note);
+        // The note reports the preview's displayed size, which orientation 6 has rotated.
+        Assert.Contains("427 × 640", note!, StringComparison.Ordinal);
+        Assert.Contains("preview", note, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [AvaloniaFact]
+    public async Task A_developed_image_has_no_camera_preview_note()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => viewModel.HasImage);
+
+        Assert.False(viewModel.Metadata?.IsCameraPreview);
+        Assert.Null(viewModel.CameraPreviewNote);
+    }
+
+    [AvaloniaFact]
     public async Task Jumping_by_prefix_selects_the_matching_file()
     {
         using var fixture = new WindowFixture();

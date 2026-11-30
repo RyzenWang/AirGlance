@@ -92,7 +92,7 @@ public partial class App : Application
 
         StartupTrace.Mark("services-ready");
 
-        if (options.Benchmark is BenchmarkMode.Decode or BenchmarkMode.Scan)
+        if (options.Benchmark is BenchmarkMode.Decode or BenchmarkMode.Scan or BenchmarkMode.Raw)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var recorder = new BenchmarkRecorder(options.Benchmark, desktop.Shutdown);
@@ -101,6 +101,10 @@ public partial class App : Application
                 if (options.Benchmark == BenchmarkMode.Scan)
                 {
                     RunScanBenchmark(options, recorder);
+                }
+                else if (options.Benchmark == BenchmarkMode.Raw)
+                {
+                    RunRawBenchmark(options, recorder);
                 }
                 else
                 {
@@ -167,6 +171,39 @@ public partial class App : Application
 
             thumbnail.Stop();
             recorder.MarkScan(scan.Elapsed.TotalMilliseconds, thumbnail.Elapsed.TotalMilliseconds, files.Count);
+        }
+        catch (Exception exception)
+        {
+            recorder.Fail(exception.Message);
+        }
+    }
+
+    private static void RunRawBenchmark(CommandLineOptions options, BenchmarkRecorder recorder)
+    {
+        try
+        {
+            var path = options.TargetPath;
+            if (path is null)
+            {
+                recorder.Fail("no RAW path");
+                return;
+            }
+
+            if (Directory.Exists(path))
+            {
+                var raw = FolderScanner.EnumerateImages(path)
+                    .FirstOrDefault(file => SupportedFormats.IsRaw(file));
+                if (raw is null)
+                {
+                    recorder.Fail("no RAW file in folder");
+                    return;
+                }
+
+                path = raw;
+            }
+
+            var decoded = RawDiagnostics.TryReport(path, out var report);
+            recorder.MarkRaw(report, decoded);
         }
         catch (Exception exception)
         {

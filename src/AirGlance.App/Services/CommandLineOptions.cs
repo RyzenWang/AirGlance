@@ -7,7 +7,8 @@ public enum BenchmarkMode
     None,
     Startup,
     Decode,
-    Scan
+    Scan,
+    Raw
 }
 
 /// <summary>
@@ -75,6 +76,9 @@ public sealed class CommandLineOptions
                         continue;
                     case "--bench=scan":
                         benchmark = BenchmarkMode.Scan;
+                        continue;
+                    case "--bench=raw":
+                        benchmark = BenchmarkMode.Raw;
                         continue;
                 }
 
