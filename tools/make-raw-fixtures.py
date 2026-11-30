@@ -58,6 +58,18 @@ class BlobLength:
         self.name = name
 
 
+class TextValue:
+    # An ASCII value: the blob is written NUL terminated and the count is its length.
+    def __init__(self, name: str):
+        self.name = name
+
+
+class RationalValue:
+    # An unsigned rational, the type EXIF uses for exposure time and f-number.
+    def __init__(self, name: str):
+        self.name = name
+
+
 class DirectoryOffset:
     """An entry whose value is the offset of another directory (SubIFDs)."""
 
@@ -75,8 +87,9 @@ class Entry:
     def type_size(self) -> int:
         return 2 if self.field_type == SHORT else 4
 
-    @property
-    def count(self) -> int:
+    def count(self, blobs: dict[str, bytes]) -> int:
+        if isinstance(self.value, TextValue):
+            return len(blobs[self.value.name])
         return 1
 
     @property
@@ -88,7 +101,7 @@ class Entry:
         return self.data_size <= 4
 
 
-def jpeg(width: int, height: int, seed: int) -> bytes:
+def jpeg(width: int, height: int, seed: int, exif: bool = False) -> bytes:
     """A small but real baseline JPEG, so the decode path runs end to end."""
     x = np.linspace(0, 255, width, dtype=np.uint8)
     y = np.linspace(0, 255, height, dtype=np.uint8)
@@ -96,12 +109,30 @@ def jpeg(width: int, height: int, seed: int) -> bytes:
     green = np.tile(y[:, None], (1, width))
     blue = ((red.astype(np.int32) + green.astype(np.int32) + seed) % 256).astype(np.uint8)
     pixels = np.dstack([red, green, blue])
+    image = Image.fromarray(pixels, mode="RGB")
     buffer = io.BytesIO()
-    Image.fromarray(pixels, mode="RGB").save(buffer, format="JPEG", quality=85, optimize=False)
+    if exif:
+        # A preview JPEG that describes its own camera, which is how Fujifilm RAF files
+        # expose their metadata.
+        tags = Image.Exif()
+        tags[0x010F] = "AirGlance"
+        tags[0x0110] = "Synthetic RAF CAM"
+        tags[0x9003] = "2026:11:30 10:00:00"
+        tags[0xA434] = "Test 32-64mm"
+        tags[0x8827] = 400
+        image.save(buffer, format="JPEG", quality=85, optimize=False, exif=tags.tobytes())
+    else:
+        image.save(buffer, format="JPEG", quality=85, optimize=False)
     return buffer.getvalue()
 
 
-def cfa_directory(width: int, height: int, orientation: int, sub_ifd: int | None = None) -> list[Entry]:
+def cfa_directory(
+    width: int,
+    height: int,
+    orientation: int,
+    sub_ifd: int | None = None,
+    exif_ifd: int | None = None,
+) -> list[Entry]:
     directory = [
         Entry(TAG_NEW_SUBFILE_TYPE, LONG, 0),
         Entry(TAG_IMAGE_WIDTH, LONG, width),
@@ -117,6 +148,11 @@ def cfa_directory(width: int, height: int, orientation: int, sub_ifd: int | None
     ]
     if sub_ifd is not None:
         directory.append(Entry(TAG_SUB_IFDS, LONG, DirectoryOffset(sub_ifd)))
+    if exif_ifd is not None:
+        directory.append(Entry(TAG_MAKE, ASCII, TextValue("make")))
+        directory.append(Entry(TAG_MODEL, ASCII, TextValue("model")))
+        directory.append(Entry(TAG_DATE_TIME, ASCII, TextValue("taken")))
+        directory.append(Entry(TAG_EXIF_IFD, LONG, DirectoryOffset(exif_ifd)))
     return sorted(directory, key=lambda entry: entry.tag)
 
 
@@ -151,6 +187,40 @@ def strip_directory(width: int, height: int, blob: str) -> list[Entry]:
     )
 
 
+TAG_EXIF_IFD = 0x8769
+TAG_MAKE = 0x010F
+TAG_MODEL = 0x0110
+TAG_DATE_TIME = 0x0132
+TAG_DATE_TIME_ORIGINAL = 0x9003
+TAG_EXPOSURE_TIME = 0x829A
+TAG_FNUMBER = 0x829D
+TAG_ISO = 0x8827
+TAG_FOCAL_LENGTH = 0x920A
+TAG_LENS_MODEL = 0xA434
+
+RATIONAL = 5
+ASCII = 2
+
+
+def ascii_value(text: str) -> TextValue:
+    # Text is stored once as a blob; the caller registers the bytes under that name.
+    return TextValue(text)
+
+
+def exif_directory(prefix: str) -> list[Entry]:
+    return sorted(
+        [
+            Entry(TAG_EXPOSURE_TIME, RATIONAL, RationalValue(prefix + "-exposure")),
+            Entry(TAG_FNUMBER, RATIONAL, RationalValue(prefix + "-fnumber")),
+            Entry(TAG_ISO, SHORT, 200),
+            Entry(TAG_DATE_TIME_ORIGINAL, ASCII, TextValue(prefix + "-taken")),
+            Entry(TAG_LENS_MODEL, ASCII, TextValue(prefix + "-lens")),
+            Entry(TAG_FOCAL_LENGTH, RATIONAL, RationalValue(prefix + "-focal")),
+        ],
+        key=lambda entry: entry.tag,
+    )
+
+
 def build(
     path: Path,
     directories: list[list[Entry]],
@@ -176,6 +246,8 @@ def build(
         position += (len(payload) + 3) & ~3
 
     def value_bytes(entry: Entry) -> bytes:
+        if isinstance(entry.value, (TextValue, RationalValue)):
+            return struct.pack(endian + "I", blob_offset[entry.value.name])
         if isinstance(entry.value, BlobOffset):
             return struct.pack(endian + "I", blob_offset[entry.value.name])
         if isinstance(entry.value, BlobLength):
@@ -194,7 +266,7 @@ def build(
         out += struct.pack(endian + "H", len(directory))
         for entry in directory:
             out += struct.pack(endian + "HH", entry.tag, entry.field_type)
-            out += struct.pack(endian + "I", entry.count)
+            out += struct.pack(endian + "I", entry.count(blobs))
             out += value_bytes(entry)
         if next_index is None:
             next_offset = offsets[index + 1] if index + 1 < len(offsets) else 0
@@ -222,15 +294,25 @@ def main() -> None:
     build(
         ASSETS / "preview-two-of-them.dng",
         [
-            cfa_directory(32, 24, orientation=6),
+            cfa_directory(32, 24, orientation=6, exif_ifd=3),
             interchange_directory(640, 427, "large"),
             interchange_directory(160, 160, "small"),
+            exif_directory("dng"),
         ],
         {
             "cfa": cfa,
             "large": jpeg(640, 427, seed=7),
             "small": jpeg(160, 160, seed=3),
+            "make": b"AirGlance\x00",
+            "model": b"Synthetic RAW CAM\x00",
+            "taken": b"2026:11:30 10:00:00\x00",
+            "dng-exposure": struct.pack("<II", 1, 250),
+            "dng-fnumber": struct.pack("<II", 28, 10),
+            "dng-focal": struct.pack("<II", 50, 1),
+            "dng-lens": b"Test 50mm F1.8\x00",
+            "dng-taken": b"2026:11:30 10:00:00\x00",
         },
+        next_index=[1, 2, None, None],
     )
 
     # 2. The preview lives in a SubIFD and is stored as a JPEG strip, upright.
@@ -242,7 +324,7 @@ def main() -> None:
         ],
         {
             "cfa": cfa,
-            "preview": jpeg(320, 213, seed=11),
+            "preview": jpeg(320, 213, seed=11, exif=True),
         },
         # The preview is reachable only through the SubIFD tag, as in a real NEF.
         next_index=[None, None],

@@ -56,6 +56,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   raster. The bitmap keeps the preview's true source size with a scale below 1 and the info
   panel names the cap.
 
+### Added
+
+- Camera RAW files report their EXIF in the information panel: camera, lens, exposure time,
+  f-number, ISO, focal length, exposure bias and capture time. TIFF-family containers are
+  read from IFD0 plus the Exif sub-IFD with seeks, so a 100 MB file is never loaded;
+  Fujifilm RAF has no IFD but its preview's Exif APP1 segment is parsed by the same reader
+  the JPEG path uses. Canon CR3 keeps its metadata in ISO-BMFF boxes and reports none yet,
+  and Panasonic RW2 keeps ISO in its MakerNote. Nine of the ten real samples report a full
+  block, recorded in `docs/raw-validation.md`.
+
 ### Fixed
 
 - A CR2 file crashed the process when opened as a fit-window view. Two causes: the sensor

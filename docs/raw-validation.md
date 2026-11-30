@@ -61,10 +61,36 @@ Each finding below came from a row of that table and is now covered by a test or
    start of the preview cut CR3 and ORF previews short at an embedded EXIF thumbnail's end,
    which SkiaSharp reported as `IncompleteInput`. The scanner now walks the marker segments
    and looks for the end marker only in the entropy-coded data.
+9. **EXIF lives in two different places.** TIFF-family bodies put it in IFD0 plus an
+   Exif sub-IFD; Fujifilm puts it in the preview JPEG's APP1 segment, so the reader has two
+   sources and prefers the container. Canon CR3 uses ISO-BMFF boxes for both and is the one
+   brand that still reports nothing.
+
 8. **Memory decoding crashed.** Decoding the selected preview through a scaled `SKCodec`
    over a managed stream killed the process on the CR2 file, while the same bytes decoded
    fine as a file. The byte range is now decoded straight from memory through
    `SKCodec.Create(SKData)`, which is safe; nothing is written to disk.
+
+## EXIF
+
+The information panel gets the camera data from the container, and every TIFF-family file
+below reports it:
+
+| File | Reported |
+| --- | --- |
+| `CR2_Canon_EOS_7D.CR2` | Canon EOS 7D, 1/320 s, f/2.8, ISO 100, 200 mm, 2009-10-09 14:18:45 |
+| `NEF_Nikon_D3X.NEF` | NIKON CORPORATION NIKON D3X, 1/50 s, f/5.6, ISO 100, 70 mm, 2008-12-01 14:52:13 |
+| `ARW_Sony_A7M3.ARW` | SONY ILCE-7M3, FE 24-105mm F4 G OSS, 1/80 s, f/4, ISO 3200, 24 mm |
+| `ARW_Sony_A7R4_61MP.ARW` | SONY ILCE-7RM4, FE 24-70mm F4 ZA OSS, 4 s, f/22, ISO 50, 25 mm |
+| `DNG_Pentax_Q-S1.DNG` | PENTAX Q-S1, 02 STANDARD ZOOM, 1/250 s, f/4, ISO 100, 10.7 mm |
+| `ORF_Olympus_E3.ORF` | OLYMPUS IMAGING CORP. E-3, 1/320 s, f/2, ISO 200, 50 mm |
+| `RW2_Panasonic_GF1.RW2` | Panasonic DMC-GF1, 1/1000 s, f/2, 20 mm (ISO is in the MakerNote, not read) |
+| `RAF_Fujifilm_X-E1.RAF` | FUJIFILM X-E1, XF18-55mmF2.8-4 R LM OIS, 1/30 s, f/8, ISO 3200, 55 mm |
+| `RAF_Fujifilm_GFX100_102MP.RAF` | FUJIFILM GFX 100, GF32-64mmF4 R LM WR, 1/25 s, f/9, ISO 100, 64 mm |
+| `CR3_Canon_IMG_0482.CR3` | **none**: Canon keeps CR3 metadata in ISO-BMFF boxes, not an Exif IFD or APP1 |
+
+Nine of ten report a full block. RAF comes from the preview's Exif APP1 segment, the rest
+from IFD0 and the Exif sub-IFD, and the reader seeks instead of loading the file.
 
 ## Size limits
 

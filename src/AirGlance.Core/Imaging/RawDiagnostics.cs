@@ -32,6 +32,7 @@ public static class RawDiagnostics
         text.AppendLine(DescribeFile(path));
         text.AppendLine(DescribeDirectories(path));
         text.AppendLine(DescribePreviews(path));
+        text.AppendLine(DescribeExif(path));
         text.AppendLine(decode);
         report = text.ToString().TrimEnd();
         return decoded;
@@ -131,6 +132,62 @@ public static class RawDiagnostics
 
         static string Describe(RawPreview? preview) =>
             preview is { } value ? $"{value.Width}x{value.Height} {value.Kind}" : "none";
+    }
+
+    private static string DescribeExif(string path)
+    {
+        try
+        {
+            var exif = RawExifReader.Read(path);
+            if (exif.IsEmpty)
+            {
+                return "exif: none (CR3 keeps it in ISO-BMFF boxes; nothing else found)";
+            }
+
+            var parts = new List<string>();
+            if (exif.Camera is { } camera)
+            {
+                parts.Add(camera);
+            }
+
+            if (exif.LensModel is { } lens)
+            {
+                parts.Add(lens);
+            }
+
+            if (exif.ExposureSeconds is { } seconds)
+            {
+                parts.Add(seconds >= 1
+                    ? seconds.ToString("0.#", CultureInfo.InvariantCulture) + " s"
+                    : "1/" + Math.Round(1 / seconds).ToString("0", CultureInfo.InvariantCulture) + " s");
+            }
+
+            if (exif.FNumber is { } fNumber)
+            {
+                parts.Add("f/" + fNumber.ToString("0.#", CultureInfo.InvariantCulture));
+            }
+
+            if (exif.Iso is { } iso)
+            {
+                parts.Add("ISO " + iso.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (exif.FocalLengthMillimeters is { } focal)
+            {
+                parts.Add(focal.ToString("0.#", CultureInfo.InvariantCulture) + " mm");
+            }
+
+            if (exif.TakenAtRaw is { } taken)
+            {
+                parts.Add(taken);
+            }
+
+            return parts.Count == 0 ? "exif: present but unreadable" : "exif: " + string.Join(" | ", parts);
+        }
+        catch (Exception exception)
+        {
+            return $"exif: failed ({exception.GetType().Name})";
+        }
     }
 
     private static string DescribeDecode(string path, out bool decoded)

@@ -227,7 +227,8 @@ public static partial class ImageDecoder
                     : $"{extension} (camera preview, {previews.Count} embedded)",
             FrameCount = 1,
             BitDepth = 8,
-            IsCameraPreview = preview is not null
+            IsCameraPreview = preview is not null,
+            Exif = RawExifReader.Read(path)
         };
     }
 }

@@ -41,6 +41,12 @@ Consequences worth knowing:
   until the `SKData` route was tested; nothing is written to disk now. Preview discovery is
   cached per file (length and timestamp) so the three decodes a single image can trigger do
   not re-walk the container.
+- Camera, lens, exposure time, f-number, ISO, focal length, exposure bias and the capture
+  time come from IFD0 plus the Exif sub-IFD (tag 0x8769), read with seeks so a 100 MB file
+  is never loaded. Fujifilm RAF has no IFD, but its preview starts with an Exif APP1
+  segment, which the same reader the JPEG path uses parses. Canon CR3 stores metadata in
+  ISO-BMFF boxes rather than an IFD or an APP1, so it reports no EXIF yet, and Panasonic
+  RW2 keeps ISO in its MakerNote.
 - A preview larger than the 32 MP raster budget (61 and 102 megapixel cameras) is
   decoded at the largest scale that fits the budget instead of refusing the file. The
   bitmap keeps the preview's true source size with a scale below 1, and the info panel
