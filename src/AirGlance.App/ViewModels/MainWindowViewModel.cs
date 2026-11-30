@@ -1966,6 +1966,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         var localization = _services.Localization;
 
+        if (failure == ImageLoadFailure.NoCameraPreview)
+        {
+            return localization.T("L.ErrorRawNoPreview");
+        }
+
         if (failure == ImageLoadFailure.Unsupported &&
             SupportedFormats.DescribeUnsupportedExtension(extension) is { } known)
         {

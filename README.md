@@ -74,17 +74,17 @@ A file is recognised by its extension. Ordinary raster formats decode with SkiaS
 | ICO | `.ico` | One image is selected from the icon by the codec. |
 | TIFF | `.tif`, `.tiff` | First page only. Common LZW, Deflate and JPEG-compressed TIFFs; orientation, alpha and 16-bit sources are handled. |
 | SVG | `.svg` | Static vector graphics, rasterized at the display size with Svg.Skia. CSS is rendered; JavaScript is not executed. |
+| Camera RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2` | Shows the JPEG preview the camera embedded, never a developed RAW: the sensor data is not decoded, so white balance, tone curve and lens corrections are the camera's. The preview's own size is reported, which is the full sensor size on most cameras but 1616 × 1080 or smaller on some. CR3 and RAF keep their preview outside the TIFF structure, so they open only if a preview is exposed the way TIFF containers do. |
 
 Not supported:
 
 - HEIC / HEIF
-- RAW camera formats such as CR2, CR3, NEF, ARW, DNG, RAF, ORF and RW2
 - Video files such as MP4, MOV, WebM and MKV
 
 Why these are absent:
 
 - **HEIC / HEIF** need a native HEVC decoder. AirGlance does not bundle one, so these formats are outside the current package. AVIF uses AV1 instead of HEVC and is supported by the Windows x64/arm64, macOS and Linux builds.
-- **RAW** files are not display-ready pixels. Opening one requires demosaicing, white balance, a camera colour matrix, tone mapping and often lens corrections. That is a separate LibRaw-class engine, not a decoder switch.
+- **RAW development** is not implemented. Camera RAW files open through the JPEG preview the camera stored inside them, which needs no demosaicing and no extra native library; a developed image would need a LibRaw-class engine (demosaicing, white balance, camera matrix, tone mapping, lens corrections) and that is out of scope.
 - **Video** needs demuxing, a video decoder, audio/video synchronisation and a media stack such as FFmpeg or the OS media APIs. That is outside a still-image viewer, and the codec licensing and package size are significant.
 
 AirGlance uses SkiaSharp for ordinary raster formats, LibTiff for TIFF, Svg.Skia for SVG, and a bundled libavif + dav1d decoder for AVIF on Windows x64/arm64, macOS and Linux. There is no libvips native payload and no platform-codec fallback. A build that does not contain the AVIF decoder hides `.avif` from the file picker and folder scan instead of advertising a format it cannot open.

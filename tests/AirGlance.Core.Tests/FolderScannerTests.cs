@@ -50,17 +50,21 @@ public sealed class FolderScannerTests : IDisposable
             File.WriteAllBytes(Path.Combine(_folder, name), [0]);
         }
 
-        // The list stays displayable-only, which every navigation path relies on.
+        // The list stays displayable-only, which every navigation path relies on. RAW
+        // containers are displayable now, through the preview the camera embedded.
         var files = FolderScanner.EnumerateImages(_folder);
-        Assert.Equal(new[] { "IMG_3.jpg" }, files.Select(Path.GetFileName));
+        Assert.Equal(
+            new[] { "IMG_3.jpg", "shot.dng", "shot2.cr3" },
+            files.Select(Path.GetFileName));
 
         // The count is what lets the viewer say why the folder is smaller than it looks.
-        Assert.Equal(4, FolderScanner.CountUnsupported(_folder));
+        Assert.Equal(2, FolderScanner.CountUnsupported(_folder));
         Assert.Equal("HEIC", SupportedFormats.DescribeUnsupported("IMG_1.heic"));
-        Assert.Equal("RAW", SupportedFormats.DescribeUnsupported("shot.dng"));
+        Assert.Null(SupportedFormats.DescribeUnsupported("shot.dng"));
         Assert.Null(SupportedFormats.DescribeUnsupported("IMG_3.jpg"));
         Assert.True(SupportedFormats.IsKnownUnsupportedExtension(".heic"));
         Assert.False(SupportedFormats.IsKnownUnsupportedExtension(".jpg"));
+        Assert.False(SupportedFormats.IsKnownUnsupportedExtension(".dng"));
     }
 
     [Fact]

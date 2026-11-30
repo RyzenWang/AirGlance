@@ -7,7 +7,10 @@ public enum ImageLoadFailure
     Unsupported,
     TooLarge,
     Corrupt,
-    Unknown
+    Unknown,
+
+    /// <summary>A RAW container was readable but held no preview AirGlance can decode.</summary>
+    NoCameraPreview
 }
 
 /// <summary>A failure the window can explain in the user's language.</summary>

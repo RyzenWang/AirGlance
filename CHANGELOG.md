@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Camera RAW files open through the JPEG preview the camera embedded. `RawPreviewScanner`
+  walks the TIFF IFD chain and SubIFDs for the preview (tags 513/514 or a JPEG strip),
+  decodes it with the existing JPEG path and applies IFD0's orientation once, so no
+  demosaicing engine and no extra native library are involved and the package does not
+  grow. The preview is chosen for the request: a filmstrip tile takes the camera's small
+  thumbnail, a full view takes the largest preview.
+- The information panel names the source (`NEF (camera preview, 2 embedded)`) and reports
+  the preview's own size rather than the sensor size. A container without a readable
+  preview reports that specifically instead of "unsupported format", which is what CR3
+  and RAF do until their own parsers exist.
+- `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf` and `.rw2` join the supported
+  extensions, so RAW folders no longer look empty. The "skipped files" notice now mentions
+  only HEIC.
+
 ## [0.7.3] - 2026-11-30
 
 ### Added

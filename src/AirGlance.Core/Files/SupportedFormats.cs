@@ -24,6 +24,19 @@ public static class SupportedFormats
         ".tiff"
     ];
 
+    /// <summary>Camera RAW containers, shown through the JPEG the camera embedded.</summary>
+    private static readonly string[] RawExtensions =
+    [
+        ".dng",
+        ".cr2",
+        ".cr3",
+        ".nef",
+        ".arw",
+        ".raf",
+        ".orf",
+        ".rw2"
+    ];
+
     /// <summary>
     /// AVIF is only advertised when the per-RID native decoder is present. A build
     /// without it must not list a format it cannot open.
@@ -37,12 +50,8 @@ public static class SupportedFormats
     /// </summary>
     private static readonly string[] UnsupportedHeicExtensions = [".heic", ".heif", ".hif"];
 
-    private static readonly string[] UnsupportedRawExtensions =
-    [
-        ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2"
-    ];
-
     public static readonly IReadOnlyList<string> Extensions = AllExtensions
+        .Concat(RawExtensions)
         .Where(extension => extension != ".avif" || SupportsAvif)
         .ToArray();
 
@@ -62,6 +71,32 @@ public static class SupportedFormats
 
     public static bool IsAvif(string? path) =>
         string.Equals(Path.GetExtension(path), ".avif", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A TIFF-based camera RAW container. These show the camera's embedded JPEG preview;
+    /// the sensor data is never decoded, and CR3/RAF report no preview until their own
+    /// parsers exist.
+    /// </summary>
+    public static bool IsRaw(string? path) =>
+        IsRawExtension(Path.GetExtension(path));
+
+    public static bool IsRawExtension(string? extension)
+    {
+        if (string.IsNullOrEmpty(extension))
+        {
+            return false;
+        }
+
+        foreach (var raw in RawExtensions)
+        {
+            if (string.Equals(raw, extension, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public static bool IsSupportedExtension(string? extension)
     {
@@ -126,7 +161,7 @@ public static class SupportedFormats
             return "HEIC";
         }
 
-        return Matches(UnsupportedRawExtensions, extension) ? "RAW" : null;
+        return null;
     }
 
     private static bool Matches(string[] extensions, string candidate)

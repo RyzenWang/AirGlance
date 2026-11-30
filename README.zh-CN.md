@@ -74,17 +74,17 @@ AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。�
 | ICO | `.ico` | 由编解码器从图标中选择一张图片。 |
 | TIFF | `.tif`、`.tiff` | 只显示第一页。支持常见 LZW、Deflate 和 JPEG 压缩 TIFF；处理方向、透明通道和 16 位源。 |
 | SVG | `.svg` | 静态矢量图，由 Svg.Skia 按显示尺寸光栅化。渲染 CSS，不执行 JavaScript。 |
+| 相机 RAW | `.dng`、`.cr2`、`.cr3`、`.nef`、`.arw`、`.raf`、`.orf`、`.rw2` | 显示相机内嵌的 JPEG 预览，**不是显影结果**：传感器数据不解码，白平衡、色调曲线和镜头校正都由相机决定。报告的是预览自身尺寸——多数机型等于传感器尺寸，部分机型只有 1616 × 1080 或更小。CR3 与 RAF 的预览不在 TIFF 结构里，只有按 TIFF 方式暴露预览时才能打开。 |
 
 不支持：
 
 - HEIC / HEIF
-- RAW 相机格式，例如 CR2、CR3、NEF、ARW、DNG、RAF、ORF、RW2
 - 视频文件，例如 MP4、MOV、WebM、MKV
 
 不支持的原因：
 
 - **HEIC / HEIF** 需要原生 HEVC 解码器，AirGlance 不内置，因此不在当前包内。AVIF 使用 AV1 而不是 HEVC，Windows x64/arm64、macOS 和 Linux 构建已支持。
-- **RAW** 不是可直接显示的像素。打开 RAW 需要去马赛克、白平衡、相机色彩矩阵、色调映射，通常还需要镜头校正；这需要一套 LibRaw 级别的引擎，而不是切换一个解码器。
+- **RAW 显影**没有实现。相机 RAW 通过相机内嵌的 JPEG 预览显示，既不需要去马赛克，也不需要额外的原生库；真正的显影需要 LibRaw 级别的引擎（去马赛克、白平衡、相机矩阵、色调映射、镜头校正），不在本项目范围内。
 - **视频** 需要解复用、视频解码、音画同步，以及 FFmpeg 或系统媒体 API 之类的媒体栈。这超出了静态看图工具的范围，编解码授权和包体大小也是显著成本。
 
 AirGlance 使用 SkiaSharp 处理普通位图、LibTiff 处理 TIFF、Svg.Skia 处理 SVG，并在 Windows x64/arm64、macOS 和 Linux 构建中随包分发 libavif + dav1d 处理 AVIF。不再包含 libvips 原生库，也不回退到系统编解码器。没有 AVIF 解码器的构建会从文件选择器和文件夹扫描中隐藏 `.avif`，不会宣称支持一个打不开的格式。

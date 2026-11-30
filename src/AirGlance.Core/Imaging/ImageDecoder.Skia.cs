@@ -18,6 +18,11 @@ public static partial class ImageDecoder
         Validate(path);
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (SupportedFormats.IsRaw(path))
+        {
+            return DecodeRawPreview(path, maxWidth, maxHeight, cancellationToken);
+        }
+
         if (SupportedFormats.IsTiff(path))
         {
             return DecodeTiff(path, maxWidth, maxHeight, cancellationToken);

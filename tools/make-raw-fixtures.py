@@ -1,0 +1,247 @@
+"""Builds the synthetic RAW fixtures the preview tests run against.
+
+They are real TIFF containers with a CFA-shaped IFD0 and one or more embedded JPEG
+previews, which is the structure DNG, CR2, NEF and ARW share. They are deliberately tiny:
+they prove the plumbing (IFD walk, byte range, orientation, preview selection), not any
+particular camera's quirks.
+
+Run from the repository root with the bundled Python: python tools/make-raw-fixtures.py
+"""
+
+from __future__ import annotations
+
+import io
+import struct
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "tests" / "Assets"
+
+SHORT = 3
+LONG = 4
+
+TAG_NEW_SUBFILE_TYPE = 254
+TAG_IMAGE_WIDTH = 256
+TAG_IMAGE_LENGTH = 257
+TAG_BITS_PER_SAMPLE = 258
+TAG_COMPRESSION = 259
+TAG_PHOTOMETRIC = 262
+TAG_STRIP_OFFSETS = 273
+TAG_SAMPLES_PER_PIXEL = 277
+TAG_ROWS_PER_STRIP = 278
+TAG_STRIP_BYTE_COUNTS = 279
+TAG_JPEG_OFFSET = 513
+TAG_JPEG_LENGTH = 514
+TAG_ORIENTATION = 274
+TAG_SUB_IFDS = 330
+
+PHOTOMETRIC_CFA = 32803
+PHOTOMETRIC_YCBCR = 6
+COMPRESSION_JPEG = 7
+COMPRESSION_NONE = 1
+
+
+class BlobOffset:
+    """An entry whose value is the offset of a named blob."""
+
+    def __init__(self, name: str):
+        self.name = name
+
+
+class BlobLength:
+    """An entry whose value is the byte length of a named blob."""
+
+    def __init__(self, name: str):
+        self.name = name
+
+
+class DirectoryOffset:
+    """An entry whose value is the offset of another directory (SubIFDs)."""
+
+    def __init__(self, index: int):
+        self.index = index
+
+
+class Entry:
+    def __init__(self, tag: int, field_type: int, value):
+        self.tag = tag
+        self.field_type = field_type
+        self.value = value
+
+    @property
+    def type_size(self) -> int:
+        return 2 if self.field_type == SHORT else 4
+
+    @property
+    def count(self) -> int:
+        return 1
+
+    @property
+    def data_size(self) -> int:
+        return self.count * self.type_size
+
+    @property
+    def inline(self) -> bool:
+        return self.data_size <= 4
+
+
+def jpeg(width: int, height: int, seed: int) -> bytes:
+    """A small but real baseline JPEG, so the decode path runs end to end."""
+    x = np.linspace(0, 255, width, dtype=np.uint8)
+    y = np.linspace(0, 255, height, dtype=np.uint8)
+    red = np.tile(x, (height, 1))
+    green = np.tile(y[:, None], (1, width))
+    blue = ((red.astype(np.int32) + green.astype(np.int32) + seed) % 256).astype(np.uint8)
+    pixels = np.dstack([red, green, blue])
+    buffer = io.BytesIO()
+    Image.fromarray(pixels, mode="RGB").save(buffer, format="JPEG", quality=85, optimize=False)
+    return buffer.getvalue()
+
+
+def cfa_directory(width: int, height: int, orientation: int, sub_ifd: int | None = None) -> list[Entry]:
+    directory = [
+        Entry(TAG_NEW_SUBFILE_TYPE, LONG, 0),
+        Entry(TAG_IMAGE_WIDTH, LONG, width),
+        Entry(TAG_IMAGE_LENGTH, LONG, height),
+        Entry(TAG_BITS_PER_SAMPLE, SHORT, 16),
+        Entry(TAG_COMPRESSION, SHORT, COMPRESSION_NONE),
+        Entry(TAG_PHOTOMETRIC, SHORT, PHOTOMETRIC_CFA),
+        Entry(TAG_STRIP_OFFSETS, LONG, BlobOffset("cfa")),
+        Entry(TAG_SAMPLES_PER_PIXEL, SHORT, 1),
+        Entry(TAG_ROWS_PER_STRIP, LONG, height),
+        Entry(TAG_STRIP_BYTE_COUNTS, LONG, width * height * 2),
+        Entry(TAG_ORIENTATION, SHORT, orientation),
+    ]
+    if sub_ifd is not None:
+        directory.append(Entry(TAG_SUB_IFDS, LONG, DirectoryOffset(sub_ifd)))
+    return sorted(directory, key=lambda entry: entry.tag)
+
+
+def interchange_directory(width: int, height: int, blob: str) -> list[Entry]:
+    return sorted(
+        [
+            Entry(TAG_NEW_SUBFILE_TYPE, LONG, 0),
+            Entry(TAG_IMAGE_WIDTH, LONG, width),
+            Entry(TAG_IMAGE_LENGTH, LONG, height),
+            Entry(TAG_COMPRESSION, SHORT, COMPRESSION_JPEG),
+            Entry(TAG_PHOTOMETRIC, SHORT, PHOTOMETRIC_YCBCR),
+            Entry(TAG_JPEG_OFFSET, LONG, BlobOffset(blob)),
+            Entry(TAG_JPEG_LENGTH, LONG, BlobLength(blob)),
+        ],
+        key=lambda entry: entry.tag,
+    )
+
+
+def strip_directory(width: int, height: int, blob: str) -> list[Entry]:
+    return sorted(
+        [
+            Entry(TAG_NEW_SUBFILE_TYPE, LONG, 0),
+            Entry(TAG_IMAGE_WIDTH, LONG, width),
+            Entry(TAG_IMAGE_LENGTH, LONG, height),
+            Entry(TAG_COMPRESSION, SHORT, COMPRESSION_JPEG),
+            Entry(TAG_PHOTOMETRIC, SHORT, PHOTOMETRIC_YCBCR),
+            Entry(TAG_STRIP_OFFSETS, LONG, BlobOffset(blob)),
+            Entry(TAG_ROWS_PER_STRIP, LONG, height),
+            Entry(TAG_STRIP_BYTE_COUNTS, LONG, BlobLength(blob)),
+        ],
+        key=lambda entry: entry.tag,
+    )
+
+
+def build(path: Path, directories: list[list[Entry]], blobs: dict[str, bytes]) -> None:
+    endian = "<"
+    header_size = 8
+
+    offsets: list[int] = []
+    cursor = header_size
+    for directory in directories:
+        offsets.append(cursor)
+        cursor += 2 + len(directory) * 12 + 4
+    data_start = (cursor + 3) & ~3
+
+    blob_offset: dict[str, int] = {}
+    position = data_start
+    for name, payload in blobs.items():
+        blob_offset[name] = position
+        position += (len(payload) + 3) & ~3
+
+    def value_bytes(entry: Entry) -> bytes:
+        if isinstance(entry.value, BlobOffset):
+            return struct.pack(endian + "I", blob_offset[entry.value.name])
+        if isinstance(entry.value, BlobLength):
+            return struct.pack(endian + "I", len(blobs[entry.value.name]))
+        if isinstance(entry.value, DirectoryOffset):
+            return struct.pack(endian + "I", offsets[entry.value.index])
+        if entry.field_type == SHORT:
+            return struct.pack(endian + "H", entry.value) + b"\x00\x00"
+        return struct.pack(endian + "I", entry.value)
+
+    out = bytearray()
+    out += b"II" + struct.pack(endian + "H", 42) + struct.pack(endian + "I", offsets[0])
+
+    for index, directory in enumerate(directories):
+        assert len(out) == offsets[index], (len(out), offsets[index])
+        out += struct.pack(endian + "H", len(directory))
+        for entry in directory:
+            out += struct.pack(endian + "HH", entry.tag, entry.field_type)
+            out += struct.pack(endian + "I", entry.count)
+            out += value_bytes(entry)
+        next_offset = offsets[index + 1] if index + 1 < len(offsets) else 0
+        out += struct.pack(endian + "I", next_offset)
+
+    out += b"\x00" * (data_start - len(out))
+    for name, payload in blobs.items():
+        assert len(out) == blob_offset[name], (name, len(out), blob_offset[name])
+        out += payload
+        out += b"\x00" * (((len(payload) + 3) & ~3) - len(payload))
+
+    path.write_bytes(bytes(out))
+    print(f"wrote {path.relative_to(ROOT)} ({len(out):,} bytes)")
+
+
+def main() -> None:
+    ASSETS.mkdir(parents=True, exist_ok=True)
+
+    cfa = bytes(32 * 24 * 2)
+
+    # 1. CFA image plus two IFD-level previews (the CR2/NEF/ARW/DNG shape), sideways.
+    build(
+        ASSETS / "preview-two-of-them.dng",
+        [
+            cfa_directory(32, 24, orientation=6),
+            interchange_directory(640, 427, "large"),
+            interchange_directory(160, 160, "small"),
+        ],
+        {
+            "cfa": cfa,
+            "large": jpeg(640, 427, seed=7),
+            "small": jpeg(160, 160, seed=3),
+        },
+    )
+
+    # 2. The preview lives in a SubIFD and is stored as a JPEG strip, upright.
+    build(
+        ASSETS / "preview-in-subifd.nef",
+        [
+            cfa_directory(32, 24, orientation=1, sub_ifd=1),
+            strip_directory(320, 213, "preview"),
+        ],
+        {
+            "cfa": cfa,
+            "preview": jpeg(320, 213, seed=11),
+        },
+    )
+
+    # 3. A RAW with no preview at all: the viewer must say so instead of reporting damage.
+    build(
+        ASSETS / "preview-missing.orf",
+        [cfa_directory(32, 24, orientation=6)],
+        {"cfa": cfa},
+    )
+
+
+if __name__ == "__main__":
+    main()

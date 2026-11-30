@@ -27,7 +27,7 @@ public sealed class LocalizationService : IDisposable
             ["L.Menu"] = ("Menu", "菜单"),
 
             ["L.EmptyTitle"] = ("Drop images or a folder here.", "把图片或文件夹拖进来。"),
-            ["L.EmptyLimitations"] = ("HEIC, RAW and video still need additional decoders.", "HEIC、RAW 和视频仍需要额外的解码支持。"),
+            ["L.EmptyLimitations"] = ("HEIC and video still need additional decoders. Camera RAW shows the preview the camera embedded.", "HEIC 和视频仍需要额外的解码支持；相机 RAW 只显示相机内嵌的预览。"),
             ["L.EmptyFolderTitle"] = ("No images in this folder.", "这个文件夹里没有可显示的图片。"),
             ["L.EmptyFolderHint"] = ("Try another folder, or press Ctrl+Shift+O.", "换一个文件夹，或者按 Ctrl+Shift+O。"),
             ["L.DropHint"] = ("Release to open", "松开即可打开"),
@@ -35,8 +35,11 @@ public sealed class LocalizationService : IDisposable
 
             ["L.CantOpenTitle"] = ("Can't open this file", "打不开这张图"),
             ["L.ErrorUnsupportedFormat"] = ("Unsupported format ({0}).", "格式不支持（{0}）。"),
+            ["L.ErrorRawNoPreview"] = (
+                "This RAW file has no camera preview AirGlance can read. CR3 and RAF store their preview outside the TIFF structure; a real RAW engine is not included.",
+                "这个 RAW 文件里没有可以读取的相机预览。CR3 和 RAF 的预览不在 TIFF 结构里；本程序不包含真正的 RAW 显影引擎。"),
             ["L.ErrorUnsupportedKnown"] = ("{0} needs an extra decoder, so it cannot be opened.", "{0} 需要额外的解码支持，无法打开。"),
-            ["L.HiddenUnsupported"] = ("{0} file(s) skipped: HEIC and camera RAW need an extra decoder.", "已跳过 {0} 个文件：HEIC 和相机 RAW 需要额外的解码支持。"),
+            ["L.HiddenUnsupported"] = ("{0} file(s) skipped: HEIC needs an extra decoder.", "已跳过 {0} 个文件：HEIC 需要额外的解码支持。"),
             ["L.ErrorTooLarge"] = ("This image is too large to decode.", "图片尺寸过大，当前解码器无法生成预览。"),
             ["L.TooLargeHint"] = ("Try the preview image next to the original file.", "可以尝试打开原文件旁边的预览图。"),
             ["L.ErrorNotFound"] = ("The file no longer exists.", "文件已经不存在了。"),

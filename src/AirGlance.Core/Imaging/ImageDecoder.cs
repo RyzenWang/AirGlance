@@ -179,6 +179,11 @@ public static partial class ImageDecoder
     public static ImageMetadata ReadMetadata(string path)
     {
         Validate(path);
+        if (SupportedFormats.IsRaw(path))
+        {
+            return ReadRawMetadata(path);
+        }
+
         if (SupportedFormats.IsTiff(path))
         {
             return ReadTiffMetadata(path);
