@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AirGlance — 导出位置交互稿</title>
+<style>
+  :root {
+    --paper: #F1EEE7; --canvas: #EAE5DC; --surface: #FBFAF7; --surface-alt: #F6F2EB;
+    --surface-raised: #FFFFFF; --border: #E0D9CD; --border-strong: #C7BEB0;
+    --ink: #1D232C; --ink-secondary: #69645C; --ink-tertiary: #9A9286;
+    --coral: #E3563B; --on-coral: #FFFFFF; --danger: #B23A2B; --segment: #FFFFFF;
+    --page: #D9D6CF; --shadow: rgba(29, 35, 44, 0.16);
+  }
+  [data-theme="dark"] {
+    --paper: #13171C; --canvas: #0F1318; --surface: #1C222A; --surface-alt: #202831;
+    --surface-raised: #222A33; --border: #2C343E; --border-strong: #43505D;
+    --ink: #F3EFE6; --ink-secondary: #ABA49A; --ink-tertiary: #7B756D;
+    --coral: #FF6B4E; --on-coral: #13171C; --danger: #FF8A72; --segment: #2C343E;
+    --page: #0B0F13; --shadow: rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 24px 40px; background: var(--page); color: var(--ink);
+    font: 14px/1.45 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+  .toolbar span { color: var(--ink-secondary); font-size: 12px; }
+  .toolbar button {
+    font: inherit; font-size: 12px; padding: 6px 12px; cursor: pointer;
+    background: var(--surface-raised); color: var(--ink);
+    border: 1px solid var(--border-strong); border-radius: 8px;
+  }
+  .toolbar button[aria-pressed="true"] { background: var(--coral); border-color: var(--coral); color: var(--on-coral); }
+  .stage { display: flex; justify-content: center; }
+  .dialog {
+    width: 790px; background: var(--paper); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 24px 60px var(--shadow); overflow: hidden;
+  }
+  header { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 24px 14px; }
+  .eyebrow { font-size: 10px; letter-spacing: .12em; font-weight: 600; color: var(--ink-tertiary); }
+  h1 { margin: 4px 0 2px; font-size: 20px; letter-spacing: -.4px; }
+  .subtitle { font-size: 11px; color: var(--ink-secondary); }
+  .close {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--ink-secondary); cursor: pointer; font-size: 14px; line-height: 1;
+  }
+  .rule { height: 1px; background: var(--border); margin: 0 24px; }
+  .body { display: grid; grid-template-columns: 360px 1fr; gap: 22px; padding: 20px 24px 18px; }
+  .well { background: var(--canvas); border-radius: 10px; padding: 22px 26px 12px; }
+  .frame {
+    position: relative; aspect-ratio: 4 / 3; border-radius: 4px; background: var(--surface-raised);
+    border: 1px solid var(--border-strong); overflow: hidden;
+  }
+  .frame .horizon { position: absolute; left: 6%; right: 6%; top: 50%; height: 12%; background: #C9D6D2; }
+  .frame .sun { position: absolute; right: 12%; top: 16%; width: 42px; height: 42px; border-radius: 50%; background: #E9C79A; }
+  .frame i { position: absolute; width: 22px; height: 2px; background: var(--coral); }
+  .frame i::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 22px; background: var(--coral); }
+  .frame i.tl { left: 0; top: 0; }
+  .frame i.tr { right: 0; top: 0; transform: scaleX(-1); }
+  .frame i.bl { left: 0; bottom: 0; transform: scaleY(-1); }
+  .frame i.br { right: 0; bottom: 0; transform: scale(-1, -1); }
+  .caption { text-align: center; font-size: 11px; color: var(--ink-secondary); margin-top: 10px; }
+  .settings { display: flex; flex-direction: column; gap: 14px; }
+  .label { font-size: 10px; font-weight: 600; letter-spacing: .1em; color: var(--ink-tertiary); }
+  .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; }
+  .segmented button {
+    font: inherit; font-size: 11px; font-weight: 600; padding: 7px 0; cursor: pointer;
+    background: transparent; border: 1px solid transparent; border-radius: 6px; color: var(--ink-secondary);
+  }
+  .segmented button[aria-pressed="true"] { background: var(--segment); border-color: var(--border); color: var(--ink); }
+  .slider { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+  .slider input { width: 100%; accent-color: var(--coral); }
+  .slider output { font-size: 12px; font-weight: 600; }
+  .row2 { display: grid; grid-template-columns: 1fr 88px; gap: 8px; }
+  input[type="text"], select {
+    font: inherit; font-size: 13px; padding: 9px 12px; width: 100%;
+    background: var(--surface-raised); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 8px;
+  }
+  input[type="text"]:focus, select:focus, button:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
+  .path { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .path .field { position: relative; }
+  .path .field input { padding-left: 34px; }
+  .path .field svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); stroke: var(--ink-tertiary); }
+  .path input[aria-invalid="true"] { border-color: var(--danger); color: var(--danger); }
+  .path button { font: inherit; font-size: 12px; font-weight: 600; padding: 0 16px; background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; }
+  .note { font-size: 11px; color: var(--ink-tertiary); }
+  .note.error { color: var(--danger); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-secondary); }
+  .check input { accent-color: var(--coral); }
+  footer { display: flex; justify-content: flex-end; gap: 12px; padding: 14px 24px; border-top: 1px solid var(--border); }
+  footer button { font: inherit; font-size: 12px; font-weight: 600; padding: 10px 0; width: 130px; border-radius: 8px; cursor: pointer; }
+  .secondary { background: transparent; color: var(--ink-secondary); border: 1px solid var(--border-strong); }
+  .primary { background: var(--coral); color: var(--on-coral); border: 1px solid var(--coral); }
+  .annotations { max-width: 790px; margin: 26px auto 0; font-size: 12px; color: var(--ink-secondary); }
+  .annotations li { margin-bottom: 8px; }
+  .annotations b { color: var(--ink); }
+  .callout { display: inline-flex; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 10px; font-weight: 700; align-items: center; justify-content: center; margin-right: 6px; }
+  [data-theme="dark"] .callout { background: var(--coral); color: var(--on-coral); }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--ink-secondary); }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="tag">交互稿 · 非实现</span>
+    <button id="themeButton" type="button">深色 / 浅色</button>
+    <button id="langButton" type="button">English / 中文</button>
+    <span>状态</span>
+    <button type="button" data-state="default" aria-pressed="true">默认（原图文件夹）</button>
+    <button type="button" data-state="picked" aria-pressed="false">已选其他文件夹</button>
+    <button type="button" data-state="error" aria-pressed="false">文件夹只读</button>
+    <button type="button" data-state="clash" aria-pressed="false">重名（自动后缀）</button>
+  </div>
+
+  <div class="stage">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <header>
+        <div>
+          <div class="eyebrow">EDIT / EXPORT</div>
+          <h1 id="dialogTitle">导出副本</h1>
+          <div class="subtitle" id="dialogSubtitle">JPEG · 4000 × 3000 · 已裁剪</div>
+        </div>
+        <button class="close" type="button" aria-label="关闭">✕</button>
+      </header>
+      <div class="rule"></div>
+      <div class="body">
+        <div class="well">
+          <div class="frame">
+            <div class="horizon"></div>
+            <div class="sun"></div>
+            <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+          </div>
+          <div class="caption" id="previewCaption">4000 × 3000 · 裁剪预览</div>
+        </div>
+
+        <div class="settings">
+          <div>
+            <div class="label" id="formatLabel">格式</div>
+            <div class="segmented" role="group" aria-labelledby="formatLabel">
+              <button type="button" aria-pressed="true">JPEG</button>
+              <button type="button" aria-pressed="false">PNG</button>
+              <button type="button" aria-pressed="false">WebP</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="label" id="qualityLabel">质量</div>
+            <div class="slider">
+              <input type="range" min="40" max="100" value="90" aria-labelledby="qualityLabel">
+              <output>90</output>
+            </div>
+          </div>
+
+          <div>
+            <div class="label" id="sizeLabel">尺寸</div>
+            <div class="row2">
+              <select aria-labelledby="sizeLabel">
+                <option>原始像素</option>
+                <option>长边</option>
+                <option>限制在…</option>
+              </select>
+              <input type="text" value="4000" aria-label="尺寸数值">
+            </div>
+          </div>
+
+          <div>
+            <div class="label" id="nameLabel">文件名</div>
+            <input type="text" id="fileName" value="DSCF0001-edited.jpg" aria-labelledby="nameLabel">
+          </div>
+
+          <div>
+            <div class="label" id="pathLabel">保存到</div>
+            <div class="path">
+              <div class="field">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke-width="1.4" aria-hidden="true">
+                  <path d="M1.5 4.5A1.5 1.5 0 0 1 3 3h3l1.5 1.8H13A1.5 1.5 0 0 1 14.5 6.3V12A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12z"/>
+                </svg>
+                <input type="text" id="folderPath" value="图片\2010\2010-04-29" aria-labelledby="pathLabel" readonly>
+              </div>
+              <button type="button" id="changeFolder">更改…</button>
+            </div>
+            <div class="note" id="targetNote">将保存为 DSCF0001-edited.jpg（与原图相同文件夹）</div>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" checked>
+            <span id="metadataLabel">在支持时保留 EXIF 与 ICC 元数据</span>
+          </label>
+        </div>
+      </div>
+      <footer>
+        <button class="secondary" type="button" id="cancelButton">取消</button>
+        <button class="primary" type="button" id="exportButton">导出副本</button>
+      </footer>
+    </div>
+  </div>
+
+  <ol class="annotations">
+    <li><span class="callout">1</span><b>保存到</b>：默认是原图所在文件夹；右侧 <b>更改…</b> 调用系统文件夹选择器（Avalonia <code>StorageProvider.OpenFolderPickerAsync</code>）。路径框只读，避免手打出错；点一下整行也能打开选择器。</li>
+    <li><span class="callout">2</span><b>将保存为</b>：始终显示最终文件名与目录。重名不弹确认框，而是把自动后缀（<code>-2</code>）直接显示在这里，导出前就能看到。</li>
+    <li><b>错误态</b>：文件夹不可写（只读、被占用、U 盘拔出）时，路径框描红并给出可执行的下一步，导出按钮禁用；不静默改回原图文件夹。</li>
+    <li><b>键盘</b>：Tab 顺序 = 格式 → 质量 → 尺寸 → 文件名 → 保存到 → 更改 → 元数据 → 取消 → 导出；<code>Enter</code> 导出，<code>Esc</code> 取消；文件夹选择器关闭后焦点回到 <b>更改…</b>。</li>
+  </ol>
+
+<script>
+  const state = { theme: "light", lang: "zh", mode: "default" };
+
+  const strings = {
+    zh: {
+      title: "导出副本",
+      subtitle: "JPEG · 4000 × 3000 · 已裁剪",
+      format: "格式", quality: "质量", size: "尺寸", name: "文件名", path: "保存到",
+      change: "更改…", metadata: "在支持时保留 EXIF 与 ICC 元数据",
+      cancel: "取消", export: "导出副本", preview: "4000 × 3000 · 裁剪预览",
+      same: "（与原图相同文件夹）", willSave: "将保存为",
+      readonly: "该文件夹是只读的，请换一个文件夹。",
+      clash: "同名文件已存在，将自动保存为 {name}",
+      clashSuffix: "-2"
+    },
+    en: {
+      title: "Export copy",
+      subtitle: "JPEG · 4000 × 3000 · cropped",
+      format: "FORMAT", quality: "QUALITY", size: "SIZE", name: "FILE NAME", path: "SAVE TO",
+      change: "Change…", metadata: "Keep EXIF and ICC metadata where supported",
+      cancel: "Cancel", export: "Export copy", preview: "4000 × 3000 · cropped preview",
+      same: "  (same folder as the original)", willSave: "Will save as",
+      readonly: "This folder is read-only. Choose another folder.",
+      clash: "A file with this name exists; it will be saved as {name}",
+      clashSuffix: "-2"
+    }
+  };
+
+  const paths = {
+    default: { zh: "图片\\2010\\2010-04-29", en: "Pictures\\2010\\2010-04-29" },
+    picked: { zh: "…\\项目\\导出\\AirGlance", en: "…\\Projects\\Exports\\AirGlance" },
+    error: { zh: "D:\\Exports\\AirGlance", en: "D:\\Exports\\AirGlance" },
+    clash: { zh: "图片\\2010\\2010-04-29", en: "Pictures\\2010\\2010-04-29" }
+  };
+
+  function baseName(value) {
+    return value.replace(/\.[^.]+$/, "");
+  }
+
+  function render() {
+    const s = strings[state.lang];
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+    document.getElementById("dialogTitle").textContent = s.title;
+    document.getElementById("dialogSubtitle").textContent = s.subtitle;
+    document.getElementById("formatLabel").textContent = s.format;
+    document.getElementById("qualityLabel").textContent = s.quality;
+    document.getElementById("sizeLabel").textContent = s.size;
+    document.getElementById("nameLabel").textContent = s.name;
+    document.getElementById("pathLabel").textContent = s.path;
+    document.getElementById("metadataLabel").textContent = s.metadata;
+    document.getElementById("previewCaption").textContent = s.preview;
+    document.getElementById("cancelButton").textContent = s.cancel;
+    document.getElementById("exportButton").textContent = s.export;
+    document.getElementById("changeFolder").textContent = s.change;
+
+    const folder = document.getElementById("folderPath");
+    folder.value = paths[state.mode][state.lang];
+    folder.setAttribute("aria-invalid", state.mode === "error" ? "true" : "false");
+
+    const file = document.getElementById("fileName").value || "DSCF0001-edited.jpg";
+    const note = document.getElementById("targetNote");
+    const noteText = document.getElementById("targetNote");
+    if (state.mode === "error") {
+      note.classList.add("error");
+      note.textContent = s.readonly;
+    } else if (state.mode === "clash") {
+      note.classList.remove("error");
+      const suffixed = baseName(file) + s.clashSuffix + file.slice(baseName(file).length);
+      note.textContent = s.clash.replace("{name}", suffixed);
+    } else {
+      note.classList.remove("error");
+      const same = state.mode === "default" ? s.same : "";
+      note.textContent = s.willSave + "  " + file + same;
+    }
+    note.title = note.textContent;
+
+    document.getElementById("exportButton").disabled = state.mode === "error";
+    document.getElementById("exportButton").style.opacity = state.mode === "error" ? "0.5" : "1";
+    document.getElementById("exportButton").style.cursor = state.mode === "error" ? "not-allowed" : "pointer";
+
+    for (const button of document.querySelectorAll("[data-state]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.state === state.mode));
+    }
+  }
+
+  document.getElementById("themeButton").addEventListener("click", () => {
+    state.theme = state.theme === "light" ? "dark" : "light";
+    render();
+  });
+  document.getElementById("langButton").addEventListener("click", () => {
+    state.lang = state.lang === "zh" ? "en" : "zh";
+    render();
+  });
+  for (const button of document.querySelectorAll("[data-state]")) {
+    button.addEventListener("click", () => {
+      state.mode = button.dataset.state;
+      render();
+    });
+  }
+  document.getElementById("fileName").addEventListener("input", render);
+  // The real dialog opens a native folder picker; the prototype cycles the sample paths.
+  document.getElementById("changeFolder").addEventListener("click", () => {
+    state.mode = state.mode === "picked" ? "default" : "picked";
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

@@ -182,6 +182,7 @@ v1 默认 **Original pixels**，不主动放大。
 ```
 
 默认保存位置：原图所在文件夹。  
+（v1 只实现了文件名；允许改保存位置的设计见 [export-save-path.md](export-save-path.md)。）  
 如果同名文件存在：
 
 ```text
