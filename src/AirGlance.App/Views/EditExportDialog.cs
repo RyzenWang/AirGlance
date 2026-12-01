@@ -3,6 +3,7 @@ using AirGlance.App.Styles;
 using AirGlance.App.Services;
 using AirGlance.Core.Imaging;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -32,7 +33,14 @@ internal sealed class EditExportDialog : Window
     private readonly TextBlock _status;
     private readonly Button _exportButton;
     private readonly Button[] _formatButtons;
+    private readonly TextBox _folderBox;
+    private readonly Button _changeFolder;
+    private readonly TextBlock _targetNote;
+    private readonly IFolderPicker _folderPicker;
+    private readonly string _sourceFolder;
     private string _folder;
+    private FolderAvailability _folderAvailability;
+    private ExportTarget _target;
     private int _formatIndex;
     private bool _busy;
 
@@ -47,12 +55,16 @@ internal sealed class EditExportDialog : Window
         int cropHeight,
         EditExportOptions defaults,
         Func<EditExportOptions, string, Task<string>> export,
-        string? sourceNote = null)
+        string? sourceNote = null,
+        IFolderPicker? folderPicker = null)
     {
         _services = services;
         _sourcePath = sourcePath;
         _export = export;
-        _folder = Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? Environment.CurrentDirectory;
+        _sourceFolder = Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? Environment.CurrentDirectory;
+        _folder = _sourceFolder;
+        _folderAvailability = ExportPathPlan.Probe(_folder);
+        _folderPicker = folderPicker ?? new StorageFolderPicker(this);
 
         SystemDecorations = SystemDecorations.None;
         CanResize = false;
@@ -61,7 +73,7 @@ internal sealed class EditExportDialog : Window
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
         Background = Brushes.Transparent;
         Width = 790;
-        Height = 500;
+        Height = 596;
         Focusable = true;
         Foreground = Res("Ink");
 
@@ -242,6 +254,43 @@ internal sealed class EditExportDialog : Window
             Text = Path.GetFileNameWithoutExtension(sourcePath) + "-edited.jpg",
             Classes = { "export-input" }
         };
+        _folderBox = new TextBox
+        {
+            Text = Compact(_folder),
+            IsReadOnly = true,
+            Classes = { "export-input" }
+        };
+        ToolTip.SetTip(_folderBox, _folder);
+        _folderBox.PointerReleased += (_, _) => _ = ChangeFolderAsync();
+        _changeFolder = new Button
+        {
+            Content = Centered(loc.T("L.EditExportChangeFolder"), 11, FontWeight.SemiBold),
+            Width = 92,
+            Height = 30,
+            Padding = new Thickness(10, 0),
+            Classes = { "secondary" },
+            HorizontalContentAlignment = HorizontalAlignment.Center
+        };
+        _changeFolder.Click += (_, _) => _ = ChangeFolderAsync();
+        var folderRow = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            ColumnSpacing = 8
+        };
+        folderRow.Children.Add(_folderBox);
+        Grid.SetColumn(_changeFolder, 1);
+        folderRow.Children.Add(_changeFolder);
+        _targetNote = new TextBlock
+        {
+            Text = string.Empty,
+            FontSize = 10.5,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = Res("InkMuted"),
+            Margin = new Thickness(0, 5, 0, 0)
+        };
+        AutomationProperties.SetName(_folderBox, loc.T("L.EditExportFolder"));
+        AutomationProperties.SetName(_changeFolder, loc.T("L.EditExportChangeFolder"));
+        AutomationProperties.SetLiveSetting(_targetNote, AutomationLiveSetting.Polite);
         _metadata = new CheckBox
         {
             Content = loc.T("L.EditKeepMetadata"),
@@ -270,6 +319,15 @@ internal sealed class EditExportDialog : Window
         settings.Children.Add(new StackPanel
         {
             Children = { Label(loc.T("L.EditFileName")), _fileName }
+        });
+        settings.Children.Add(new StackPanel
+        {
+            Children =
+            {
+                Label(loc.T("L.EditExportFolder")),
+                folderRow,
+                _targetNote
+            }
         });
         settings.Children.Add(_metadata);
         body.Children.Add(settings);
@@ -331,7 +389,7 @@ internal sealed class EditExportDialog : Window
         var modal = new Border
         {
             Width = 790,
-            Height = 500,
+            Height = 596,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Padding = new Thickness(26, 24, 26, 20),
@@ -363,7 +421,11 @@ internal sealed class EditExportDialog : Window
             SyncHint();
         };
         _resizeValue.TextChanged += (_, _) => SyncHint();
-        _fileName.TextChanged += (_, _) => SyncHint();
+        _fileName.TextChanged += (_, _) =>
+        {
+            SyncHint();
+            SyncTarget();
+        };
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape)
@@ -374,9 +436,144 @@ internal sealed class EditExportDialog : Window
         };
 
         SelectFormat(0);
+        SyncTarget();
     }
 
     public string? ExportedPath { get; private set; }
+
+    /// <summary>The note under the folder field, exposed so a headless test can read it.</summary>
+    internal string TargetNoteText => _targetNote.Text ?? string.Empty;
+
+    /// <summary>Whether the Export button is enabled right now.</summary>
+    internal bool CanExport => _exportButton.IsEnabled;
+
+    /// <summary>The folder the dialog would write to.</summary>
+    internal string CurrentFolder => _folder;
+
+    /// <summary>The target the Export button would write, suffix included.</summary>
+    internal ExportTarget Target => _target;
+
+    /// <summary>Runs the same path the Change button uses, so a test can fake the picker.</summary>
+    internal async Task ChangeFolderAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        string? chosen;
+        try
+        {
+            chosen = await _folderPicker.PickAsync(_services.Localization.T("L.EditExportChangeFolder"));
+        }
+        catch (Exception error) when (error is InvalidOperationException or NotSupportedException)
+        {
+            // A platform without a storage provider keeps the current folder; the note line
+            // still says where the file will go.
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(chosen))
+        {
+            _changeFolder.Focus();
+            return;
+        }
+
+        SetFolder(chosen);
+        _changeFolder.Focus();
+    }
+
+    /// <summary>Points the dialog at another folder and re-checks it.</summary>
+    internal void SetFolder(string folder)
+    {
+        _folder = folder;
+        _folderAvailability = ExportPathPlan.Probe(folder);
+        _folderBox.Text = Compact(folder);
+        ToolTip.SetTip(_folderBox, folder);
+        SyncTarget();
+    }
+
+    /// <summary>Recomputes the resolved target and the note under the folder field.</summary>
+    internal void SyncTarget()
+    {
+        var format = Formats[_formatIndex];
+        _target = ExportPathPlan.Resolve(
+            _folder,
+            _fileName.Text,
+            Path.GetFileName(_sourcePath),
+            format,
+            _ => _folderAvailability);
+
+        var loc = _services.Localization;
+        switch (_target.Availability)
+        {
+            case FolderAvailability.Missing:
+                _targetNote.Text = loc.T("L.EditExportFolderMissing");
+                _targetNote.Foreground = Res("Danger");
+                _exportButton.IsEnabled = false;
+                return;
+            case FolderAvailability.NotWritable:
+                _targetNote.Text = loc.T("L.EditExportFolderReadOnly");
+                _targetNote.Foreground = Res("Danger");
+                _exportButton.IsEnabled = false;
+                return;
+        }
+
+        _targetNote.Foreground = _target.Renamed ? Res("Caution") : Res("InkMuted");
+        if (_target.Renamed)
+        {
+            _targetNote.Text = loc.Format("L.EditExportNameTaken", _target.FileName);
+        }
+        else
+        {
+            var sameFolder = string.Equals(
+                Path.GetFullPath(_folder).TrimEnd(Path.DirectorySeparatorChar),
+                Path.GetFullPath(_sourceFolder).TrimEnd(Path.DirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
+            _targetNote.Text = sameFolder
+                ? loc.Format("L.EditExportWillSaveAsSame", _target.FileName)
+                : loc.Format("L.EditExportWillSaveAs", _target.FileName);
+        }
+
+        _exportButton.IsEnabled = !_busy;
+    }
+
+    /// <summary>
+    /// Shortens a long path from the middle so the last two segments stay visible; the full
+    /// path is always available as the tooltip.
+    /// </summary>
+    internal static string Compact(string folder)
+    {
+        const int limit = 42;
+        if (folder.Length <= limit)
+        {
+            return folder;
+        }
+
+        var separator = Path.DirectorySeparatorChar;
+        var parts = folder.Split(separator, Path.AltDirectorySeparatorChar);
+        if (parts.Length <= 2)
+        {
+            return folder;
+        }
+
+        // Grow the tail from the last segment outwards, so the folder the file lands in stays
+        // visible instead of being clipped by the field. The full path is the tooltip.
+        var root = parts[0] + separator;
+        var tail = parts[^1];
+        for (var index = parts.Length - 2; index >= 1; index--)
+        {
+            var candidate = parts[index] + separator + tail;
+            if (root.Length + 2 + candidate.Length > limit)
+            {
+                break;
+            }
+
+            tail = candidate;
+        }
+
+        return root + "…" + separator + tail;
+    }
 
     private Control BuildPreview(
         IImageBrushSource? preview,
@@ -435,6 +632,7 @@ internal sealed class EditExportDialog : Window
 
         var extension = Formats[_formatIndex].Extension();
         _fileName.Text = Path.GetFileNameWithoutExtension(_fileName.Text) + extension;
+        SyncTarget();
         var isPng = Formats[_formatIndex] == ExportFormat.Png;
         _quality.IsEnabled = !isPng;
         _quality.Opacity = isPng ? 0.4 : 1;
@@ -470,14 +668,15 @@ internal sealed class EditExportDialog : Window
             name = Path.GetFileNameWithoutExtension(_sourcePath) + "-edited";
         }
 
-        var directory = Path.GetFullPath(_folder);
-        if (!Directory.Exists(directory))
+        // Re-check the folder: it can be deleted or disconnected while the dialog is open.
+        _folderAvailability = ExportPathPlan.Probe(_folder);
+        SyncTarget();
+        if (!_target.CanExport)
         {
-            _status.Text = _services.Localization.T("L.EditExportFailed");
             return;
         }
 
-        var target = ImageExporter.NextAvailablePath(Path.Combine(directory, name + format.Extension()));
+        var target = _target.Path;
         var resizeValue = int.TryParse(_resizeValue.Text, out var parsed)
             ? Math.Clamp(parsed, 64, 200_000)
             : 4096;

@@ -1,9 +1,8 @@
 # Choosing where an export goes — interaction design
 
-> Status: **design only, not implemented** (this page describes the interaction and the
-> acceptance criteria; no code change is included)
+> Status: **implemented** (`ExportPathPlan` plus the Save to row in `EditExportDialog`)
 > Prototype: [export-save-path.html](export-save-path.html) (light/dark, English/Chinese, four states)
-> Stills: [default state](export-save-path-default.png) · [another folder chosen, dark, Chinese](export-save-path-states.png)
+> Stills: [default state](export-save-path-default.png) · [another folder chosen, dark, Chinese](export-save-path-states.png) · [**actual screenshot**](export-save-path-implemented.png) (the real dialog, rendered headless)
 
 ## Goal
 
@@ -161,15 +160,26 @@ The longest English string wraps to two lines at 336 px; the Chinese one fits on
 - **Manual matrix**: Windows 10/11, macOS (native panel), Linux (GTK panel), the Store package,
   read-only source media, UNC paths, a path longer than 260 characters.
 
-## Implementation list (later; not part of this page)
+## What shipped
 
-1. `EditExportDialog`: the new row, its state machine, and an `IFolderPicker` seam;
-2. the `MainWindow` call site: pass the real picker;
-3. `LocalizationService`: the seven strings, both languages;
-4. `EditExportOptions`/`ExportEditedAsync`: accept a directory instead of a fixed one
-   (`NextAvailablePath` unchanged);
-5. tests: the three levels above;
-6. documentation: flip this page to "implemented", add `.webp` stills, and a `CHANGELOG.md` entry.
+| Piece | Where |
+| --- | --- |
+| Resolving and probing | `src/AirGlance.Core/Imaging/ExportPathPlan.cs`: `Resolve` picks the name and the `-2` suffix, `Probe` writes a zero-byte temporary file to test writability |
+| Picker seam | `src/AirGlance.App/Views/FolderPicker.cs`: `IFolderPicker` and `StorageFolderPicker` (`StorageProvider.OpenFolderPickerAsync`) |
+| Dialog | `EditExportDialog`: the row, `SyncTarget`, `ChangeFolderAsync`, `Compact`; height 500 → 596 |
+| Strings | `LocalizationService`: eight, one more than planned because the parenthetical differs between the languages and concatenating it would read wrong |
+| Tests | `ExportPathPlanTests` (8, naming and probing) and `EditExportDialogTests` (7, a fake picker drives the states) and `EditExportWriteTests` (3: a rotated export lands in the chosen folder, the source folder gains nothing, a second export gets `-2`) |
+
+Differences from the draft:
+
+- The path field is compacted to a **42-character budget** (`C:\…\<last segment>`) instead of
+  always keeping two segments, because two segments hid the folder that matters on paths like
+  `%TEMP%\<guid>\photos`; the full path stays in the tooltip.
+- In the error states the Export button is disabled and clicking the field no longer opens the
+  picker.
+- A picker that throws `InvalidOperationException`/`NotSupportedException` (a platform without a
+  storage provider) keeps the current folder instead of blocking the export.
+- The dialog title stays "Ready to save"; the prototype's "Export copy" was not adopted.
 
 ## Out of scope
 

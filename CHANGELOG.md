@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The export dialog can save somewhere other than the original's folder. A Save to row shows
+  the destination, Change… opens the system folder picker, and the note underneath states the
+  resolved file (`Will save as DSCF0001-edited.jpg (same folder as the original)`). A name
+  clash is named before the export instead of being renamed silently, and a read-only or
+  disconnected folder turns the field red and disables Export. The default is unchanged.
+
 ## [0.8.0] - 2026-11-30
 
 ### Added

@@ -1,8 +1,8 @@
 # 导出位置选择 — 交互视觉稿
 
-> 状态：**交互稿，未实现**（本稿只描述设计与验收标准，不改代码）
+> 状态：**已实现**（`ExportPathPlan` + `EditExportDialog` 的「保存到」行）
 > 原型：[export-save-path.html](export-save-path.html)（可切浅色/深色、中/英、四种状态）
-> 静态稿：[默认状态](export-save-path-default.png) · [已选其他文件夹（深色，中文）](export-save-path-states.png)
+> 静态稿：[默认状态](export-save-path-default.png) · [已选其他文件夹（深色，中文）](export-save-path-states.png) · [**实际截图**](export-save-path-implemented.png)（headless 渲染的真实对话框）
 
 ## 目标
 
@@ -148,14 +148,22 @@
 - **手工矩阵**：Windows 10/11、macOS（原生面板）、Linux（GTK 面板）、Store 包、原图只读介质、
   UNC 路径、路径长度 > 260。
 
-## 实施清单（后续，不在本稿范围）
+## 实施结果
 
-1. `EditExportDialog`：新增「保存到」行与状态机、`IFolderPicker` 注入点；
-2. `MainWindow` 调用处：把选择器实现传进去；
-3. `LocalizationService`：7 条文案（含中文）；
-4. `EditExportOptions`/`ExportEditedAsync`：接收目录而不是固定目录（现有 `NextAvailablePath` 不动）；
-5. 测试：上面三条；
-6. 文档：本稿把状态改为"已实现"，补 `.webp` 截图，更新 `docs/formats.md` 无关、`CHANGELOG.md` 记一条。
+| 项 | 落地位置 |
+| --- | --- |
+| 目标解析与探测 | `src/AirGlance.Core/Imaging/ExportPathPlan.cs`：`Resolve` 决定文件名与 `-2` 后缀，`Probe` 用零字节临时文件判断可写 |
+| 选择器接口 | `src/AirGlance.App/Views/FolderPicker.cs`：`IFolderPicker` 与 `StorageFolderPicker`（`StorageProvider.OpenFolderPickerAsync`） |
+| 对话框 | `EditExportDialog`：新行、`SyncTarget`、`ChangeFolderAsync`、`Compact`，高度 500 → 596 |
+| 文案 | `LocalizationService`：8 条（比设计多一条 `L.EditExportWillSaveAsSame`，因为中英文的括号写法不同，拼字符串会出错） |
+| 测试 | `ExportPathPlanTests`（8 条，命名规则与探测）+ `EditExportDialogTests`（7 条，假选择器驱动对话状态）+ `EditExportWriteTests`（3 条，旋转后写到指定目录、原目录不新增文件、第二次导出拿到 `-2`） |
+
+与设计稿的差异：
+
+- 路径框用 `C:\…\<最后一段>` 的**字符预算**压缩（42 字符），而不是固定保留两级，因为固定两级在 `%TEMP%\<guid>\photos` 这类路径上会把真正关心的目录挤掉；完整路径在 tooltip 里。
+- 错误态下 `导出副本` 按钮禁用，且点击路径框不再弹选择器（`_busy` 与错误态都短路）。
+- 选择器抛 `InvalidOperationException`/`NotSupportedException`（无 StorageProvider 的平台）时静默保留当前目录，不阻断导出。
+- 对话框标题仍是现有的 "Ready to save"，没有改成原型里的 "Export copy"。
 
 ## 不在本次范围
 

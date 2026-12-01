@@ -168,6 +168,17 @@ public sealed class LocalizationService : IDisposable
             ["L.EditExporting"] = ("Exporting…", "正在导出…"),
             ["L.EditExportSucceeded"] = ("Saved to {0}", "已保存到 {0}"),
             ["L.EditExportFailed"] = ("Export failed.", "导出失败。"),
+        ["L.EditExportFolder"] = ("SAVE TO", "保存到"),
+        ["L.EditExportChangeFolder"] = ("Change…", "更改…"),
+        ["L.EditExportWillSaveAs"] = ("Will save as {0}", "将保存为 {0}"),
+        ["L.EditExportWillSaveAsSame"] =
+            ("Will save as {0} (same folder as the original)", "将保存为 {0}（与原图相同文件夹）"),
+        ["L.EditExportNameTaken"] =
+            ("A file with this name exists; it will be saved as {0}", "同名文件已存在，将自动保存为 {0}"),
+        ["L.EditExportFolderReadOnly"] =
+            ("This folder is read-only. Choose another folder.", "该文件夹是只读的，请换一个文件夹。"),
+        ["L.EditExportFolderMissing"] =
+            ("That folder no longer exists. Choose another folder.", "找不到该文件夹，请重新选择。"),
             ["L.EditChooseFolder"] = ("Choose folder…", "选择文件夹…"),
             ["L.EditOverwriteTitle"] = ("File exists", "文件已存在"),
             ["L.EditOverwriteBody"] = ("A file with this name already exists. Choose another name.", "同名文件已存在，请换一个文件名。"),
