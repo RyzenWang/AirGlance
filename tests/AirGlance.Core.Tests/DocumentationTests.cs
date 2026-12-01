@@ -14,7 +14,7 @@ namespace AirGlance.Core.Tests;
 public sealed partial class DocumentationTests
 {
     /// <summary>Internal engineering notes that are deliberately English only.</summary>
-    private static readonly string[] NoCounterpartRequired = ["optimization-backlog.md"];
+    private static readonly string[] NoCounterpartRequired = ["optimization-backlog.md", "feature-backlog.md"];
 
     [Fact]
     public void Every_relative_link_resolves()
