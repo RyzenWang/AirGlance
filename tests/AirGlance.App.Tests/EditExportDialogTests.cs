@@ -132,12 +132,19 @@ public sealed class EditExportDialogTests : IDisposable
     [AvaloniaFact]
     public void A_long_path_is_shortened_from_the_middle()
     {
-        var compact = EditExportDialog.Compact(
-            @"C:\Users\someone\Pictures\2010\A very long folder name\2010-04-29");
+        var longPath = Path.Combine(
+            Path.GetTempPath(),
+            "someone",
+            "Pictures",
+            "2010",
+            "A very long folder name",
+            "2010-04-29");
+
+        var compact = EditExportDialog.Compact(longPath);
 
         Assert.Contains("…", compact, StringComparison.Ordinal);
         Assert.EndsWith("2010-04-29", compact, StringComparison.Ordinal);
-        Assert.Contains(@"C:\", compact, StringComparison.Ordinal);
+        Assert.Contains(Path.DirectorySeparatorChar, compact);
         Assert.True(compact.Length < 42);
     }
 

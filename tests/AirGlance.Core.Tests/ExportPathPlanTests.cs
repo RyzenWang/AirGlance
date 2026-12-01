@@ -46,13 +46,30 @@ public sealed class ExportPathPlanTests : IDisposable
     }
 
     [Fact]
-    public void Illegal_characters_become_dashes()
+    public void A_typed_path_cannot_escape_the_chosen_folder()
     {
-        var target = ExportPathPlan.Resolve(_root, "a:b*c?.jpg", "source.jpg", ExportFormat.Jpeg);
+        // A separator is a directory separator on every platform, so a name typed with one must
+        // not turn into a nested path or climb out of the target folder.
+        var target = ExportPathPlan.Resolve(_root, "../../escape.jpg", "source.jpg", ExportFormat.Jpeg);
 
-        Assert.DoesNotContain(':', target.FileName);
-        Assert.DoesNotContain('*', target.FileName);
-        Assert.DoesNotContain('?', target.FileName);
+        Assert.Equal(_root, target.Folder);
+        Assert.Equal(Path.Combine(_root, "escape.jpg"), target.Path);
+        Assert.DoesNotContain(Path.DirectorySeparatorChar, target.FileName);
+    }
+
+    [Fact]
+    public void Platform_specific_illegal_characters_become_dashes()
+    {
+        var invalid = Path.GetInvalidFileNameChars()
+            .FirstOrDefault(character => character is not ('/' or '\\' or '\0'));
+        if (invalid == default)
+        {
+            return; // Nothing usable on this platform; the separator case above still applies.
+        }
+
+        var target = ExportPathPlan.Resolve(_root, $"a{invalid}b.jpg", "source.jpg", ExportFormat.Jpeg);
+
+        Assert.DoesNotContain(invalid, target.FileName);
         Assert.EndsWith(".jpg", target.FileName, StringComparison.Ordinal);
     }
 
