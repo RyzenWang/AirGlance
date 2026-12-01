@@ -145,6 +145,29 @@ The 61 and 102 megapixel bodies embed reduced previews, so they never reach the 
 the budget nothing changes: the R8's 24 MP preview still decodes at full size (6000 × 4000,
 170 MB).
 
+## A preview that is monochrome
+
+The Olympus E-3 sample looks black and white in AirGlance while the photograph is in colour.
+The file is the reason, not the viewer: both JPEG previews inside it are neutral.
+
+- The 1600 x 1200 preview decodes to 1600 x 1200 RGB, and every pixel has R = G = B. Pillow
+  reports a saturation median of 0.000 in all four horizontal bands, and the Windows Imaging
+  Component decoder, which shares no code with Pillow or SkiaSharp, finds 0 non-grey pixels in
+  the 6,745 it sampled.
+- The 160 x 120 thumbnail is neutral as well, so the camera wrote both previews in monochrome.
+- The previews are complete: the measured length ends at the first `FFD9`, 403,323 bytes after
+  the start of scan.
+- The file holds no other image: a signature scan finds no JPEG 2000, PNG, GIF or embedded TIFF,
+  and the only two JPEGs are the previews above.
+- The colour can only come from the sensor plane, which the same directory describes as
+  3720 x 2800, 16 bits, photometric 1 and one sample per pixel: a Bayer mosaic that needs
+  demosaicing, white balance and a colour matrix. AirGlance does not develop raw data, so it
+  cannot invent the colour.
+
+What writes a monochrome preview for a colour capture is the camera's own picture mode (Olympus
+offers Monochrome), or a tool that replaced the preview; the standard EXIF in this file does not
+record which, and the image-processing block of the MakerNote provides no unambiguous flag.
+
 ## Repeating the check
 
 ```text
