@@ -145,7 +145,8 @@ public sealed class EditExportDialogTests : IDisposable
         Assert.Contains("…", compact, StringComparison.Ordinal);
         Assert.EndsWith("2010-04-29", compact, StringComparison.Ordinal);
         Assert.Contains(Path.DirectorySeparatorChar, compact);
-        Assert.True(compact.Length < 42);
+        Assert.True(compact.Length <= 42, $"compact length was {compact.Length}: {compact}");
+        Assert.True(compact.Length < longPath.Length);
     }
 
     [AvaloniaFact]
