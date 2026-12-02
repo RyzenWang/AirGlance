@@ -129,6 +129,15 @@
           </uap:FileTypeAssociation>
         </uap:Extension>
         <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="airglance-psd">
+            <uap:DisplayName>Photoshop image</uap:DisplayName>
+            <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.psd</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="airglance-svg">
             <uap:DisplayName>SVG image</uap:DisplayName>
             <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>

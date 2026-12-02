@@ -61,6 +61,11 @@ public static partial class ImageDecoder
         IntPtr pixels = IntPtr.Zero;
         try
         {
+            if (SupportedFormats.IsPsd(path))
+            {
+                return PsdPreviewDecoder.DecodeRaw(path, cancellationToken);
+            }
+
             if (SupportedFormats.IsAvif(path))
             {
                 return LibAvifDecoder.DecodeRaw(path);
@@ -196,6 +201,11 @@ public static partial class ImageDecoder
 
         try
         {
+            if (SupportedFormats.IsPsd(path))
+            {
+                return PsdPreviewDecoder.ReadMetadata(path);
+            }
+
             if (SupportedFormats.IsAvif(path))
             {
                 return LibAvifDecoder.ReadMetadata(path);
@@ -283,6 +293,13 @@ public static partial class ImageDecoder
     {
         Validate(path);
         cancellationToken.ThrowIfCancellationRequested();
+
+        // PSD is a still image; the metadata reports one frame, so this is only a guard
+        // for a direct call.
+        if (SupportedFormats.IsPsd(path))
+        {
+            return null;
+        }
 
         // This used to gate on ".gif" because GIF was the only animated format when it was
         // written. SKCodec exposes WebP frames through the same API, and a still image

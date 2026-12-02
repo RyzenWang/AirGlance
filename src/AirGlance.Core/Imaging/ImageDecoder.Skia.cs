@@ -35,6 +35,11 @@ public static partial class ImageDecoder
 
         try
         {
+            if (SupportedFormats.IsPsd(path))
+            {
+                return PsdPreviewDecoder.Decode(path, maxWidth, maxHeight, cancellationToken);
+            }
+
             if (SupportedFormats.IsAvif(path))
             {
                 var avif = LibAvifDecoder.Decode(path);

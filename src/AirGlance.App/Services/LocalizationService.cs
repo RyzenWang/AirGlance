@@ -42,6 +42,18 @@ public sealed class LocalizationService : IDisposable
             ["L.ErrorRawNoPreview"] = (
                 "This RAW file has no camera preview AirGlance can read. CR3 and RAF store their preview outside the TIFF structure; a real RAW engine is not included.",
                 "这个 RAW 文件里没有可以读取的相机预览。CR3 和 RAF 的预览不在 TIFF 结构里；本程序不包含真正的 RAW 显影引擎。"),
+            ["L.ErrorPsdNoComposite"] = (
+                "This PSD has no merged image to preview. Re-save it with \"Maximize Compatibility\" on, or open it in an editor.",
+                "这个 PSD 没有可预览的合并图。请在 Photoshop 里开启 “Maximize Compatibility” 后重新保存，或用编辑器打开。"),
+            ["L.PsdNoCompositeHint"] = (
+                "AirGlance shows the merged image Photoshop saves; it does not composite layers.",
+                "AirGlance 显示 Photoshop 保存时写入的合并图，不会合成图层。"),
+            ["L.ErrorPsdUnsupportedVariant"] = (
+                "This PSD uses a compression or color mode the current build does not decode.",
+                "这个 PSD 使用了当前构建尚不支持解码的压缩方式或颜色模式。"),
+            ["L.PsdUnsupportedVariantHint"] = (
+                "This spike decodes RGB/grayscale 8/16-bit raw and RLE. ZIP, CMYK, Lab, 32-bit and PSB are not supported yet.",
+                "本次 spike 只解码 RGB/灰度 8/16 位 raw 与 RLE；ZIP、CMYK、Lab、32 位和 PSB 暂不支持。"),
             ["L.ErrorUnsupportedKnown"] = ("{0} needs an extra decoder, so it cannot be opened.", "{0} 需要额外的解码支持，无法打开。"),
             ["L.HiddenUnsupported"] = ("{0} file(s) skipped: HEIC needs an extra decoder.", "已跳过 {0} 个文件：HEIC 需要额外的解码支持。"),
             ["L.ErrorTooLarge"] = ("This image is too large to decode.", "图片尺寸过大，当前解码器无法生成预览。"),

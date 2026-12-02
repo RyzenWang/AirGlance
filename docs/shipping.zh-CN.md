@@ -290,7 +290,7 @@ Microsoft Store 包版本与 GitHub tag 独立：上一个 Store 包为 `1.0.1.0
 - `TargetDeviceFamily` 为 `Windows.Desktop`，`MinVersion="10.0.19041.0"`，`MaxVersionTested="10.0.26100.0"`；
 - `Application`，其 `Executable="AirGlance.exe"`，`EntryPoint="Windows.FullTrustApplication"`；
 - `runFullTrust` 受限功能；
-- 对 `.jpg`、`.jpeg`、`.jfif`、`.png`、`.webp`、`.avif`、`.bmp`、`.gif`、`.ico`、`.tif`、`.tiff` 和 `.svg` 的文件关联；
+- 对 `.jpg`、`.jpeg`、`.jfif`、`.png`、`.webp`、`.avif`、`.bmp`、`.gif`、`.ico`、`.tif`、`.tiff`、`.psd` 和 `.svg` 的文件关联；
 - 来自 `packaging/msix/Assets` 的包、磁贴和 Store 徽标。
 
 清单不请求网络功能。它也没有遥测组件。

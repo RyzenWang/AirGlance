@@ -291,7 +291,7 @@ The manifest also declares:
 - `TargetDeviceFamily` `Windows.Desktop` with `MinVersion="10.0.19041.0"` and `MaxVersionTested="10.0.26100.0"`;
 - `Application` with `Executable="AirGlance.exe"` and `EntryPoint="Windows.FullTrustApplication"`;
 - the `runFullTrust` restricted capability;
-- file associations for `.jpg`, `.jpeg`, `.jfif`, `.png`, `.webp`, `.avif`, `.bmp`, `.gif`, `.ico`, `.tif`, `.tiff` and `.svg`;
+- file associations for `.jpg`, `.jpeg`, `.jfif`, `.png`, `.webp`, `.avif`, `.bmp`, `.gif`, `.ico`, `.tif`, `.tiff`, `.psd` and `.svg`;
 - the package, tile and Store logos from `packaging/msix/Assets`.
 
 The manifest does not request network capabilities. It also has no telemetry component.

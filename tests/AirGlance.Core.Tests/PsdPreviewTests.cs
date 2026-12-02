@@ -1,0 +1,241 @@
+using AirGlance.Core.Files;
+using AirGlance.Core.Imaging;
+using Xunit;
+
+namespace AirGlance.Core.Tests;
+
+public sealed class PsdPreviewTests
+{
+    private sealed class TempFolder : IDisposable
+    {
+        public TempFolder()
+        {
+            Path = System.IO.Path.Combine(
+                System.IO.Path.GetTempPath(),
+                "AirGlance.PsdTests",
+                Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path);
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+            catch
+            {
+                // A failed cleanup should not fail the test.
+            }
+        }
+    }
+
+    private static (byte B, byte G, byte R, byte A) Pixel(DecodedBitmap bitmap, int x, int y)
+    {
+        var offset = (y * bitmap.Width + x) * 4;
+        return (bitmap.Pixels[offset], bitmap.Pixels[offset + 1], bitmap.Pixels[offset + 2], bitmap.Pixels[offset + 3]);
+    }
+
+    private static void AssertPixel(DecodedBitmap bitmap, int x, int y, byte blue, byte green, byte red)
+    {
+        var pixel = Pixel(bitmap, x, y);
+        Assert.Equal(blue, pixel.B);
+        Assert.Equal(green, pixel.G);
+        Assert.Equal(red, pixel.R);
+        Assert.Equal(255, pixel.A);
+    }
+
+    private static void AssertQuadrants(DecodedBitmap bitmap)
+    {
+        var left = bitmap.Width / 4;
+        var right = bitmap.Width - left;
+        var top = bitmap.Height / 4;
+        var bottom = bitmap.Height - top;
+
+        AssertPixel(bitmap, left, top, blue: 40, green: 40, red: 220);
+        AssertPixel(bitmap, right, top, blue: 80, green: 200, red: 40);
+        AssertPixel(bitmap, left, bottom, blue: 220, green: 80, red: 40);
+        AssertPixel(bitmap, right, bottom, blue: 60, green: 210, red: 240);
+    }
+
+    [Fact]
+    public void Rgb_rle_composite_decodes_its_quadrants()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path, rle: true);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.Equal(80, bitmap.Width);
+        Assert.Equal(40, bitmap.Height);
+        Assert.Equal(1.0, bitmap.Scale);
+        Assert.False(bitmap.HasAlpha);
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Rgb_raw_composite_decodes_its_quadrants()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path, rle: false);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Grayscale_rle_composite_decodes()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteGray(folder.Path);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.Equal(80, bitmap.Width);
+        Assert.Equal(40, bitmap.Height);
+        AssertPixel(bitmap, 4, 4, blue: 220, green: 220, red: 220);
+        AssertPixel(bitmap, bitmap.Width - 5, 4, blue: 40, green: 40, red: 40);
+        AssertPixel(bitmap, 4, bitmap.Height - 5, blue: 80, green: 80, red: 80);
+        AssertPixel(bitmap, bitmap.Width - 5, bitmap.Height - 5, blue: 210, green: 210, red: 210);
+    }
+
+    [Fact]
+    public void Sixteen_bit_composite_takes_the_high_byte()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path, depth: 16, rle: false, name: "rgb16.psd");
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Preview_is_scaled_to_the_requested_box()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path);
+
+        var bitmap = ImageDecoder.Decode(path, 40, 20);
+
+        Assert.Equal(40, bitmap.Width);
+        Assert.Equal(20, bitmap.Height);
+        Assert.Equal(80, bitmap.SourceWidth);
+        Assert.Equal(40, bitmap.SourceHeight);
+        Assert.Equal(0.5, bitmap.Scale);
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Metadata_reads_dimensions_depth_and_icc()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path, withIcc: true);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+
+        Assert.Equal("PSD", metadata.FormatName);
+        Assert.Equal(80, metadata.DisplayWidth);
+        Assert.Equal(40, metadata.DisplayHeight);
+        Assert.Equal(8, metadata.BitDepth);
+        Assert.Equal(1, metadata.FrameCount);
+        Assert.False(metadata.IccAppliedToPixels);
+        Assert.NotNull(metadata.IccDescription);
+        Assert.Contains("P3", metadata.IccDescription, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Layer_section_is_skipped_without_decoding_layers()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path, withLayerSection: true, name: "layers.psd");
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Missing_composite_reports_no_composite()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path, hasMerged: false, name: "no-composite.psd");
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal(80, metadata.DisplayWidth);
+
+        var exception = Assert.Throws<ImageLoadException>(() =>
+        {
+            _ = ImageDecoder.DecodeFull(path);
+        });
+        Assert.Equal(ImageLoadFailure.NoComposite, exception.Failure);
+    }
+
+    [Fact]
+    public void Truncated_composite_reports_corrupt()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path, rle: true, name: "truncated.psd");
+        var bytes = File.ReadAllBytes(path);
+        File.WriteAllBytes(path, bytes[..^8]);
+
+        var exception = Assert.Throws<ImageLoadException>(() =>
+        {
+            _ = ImageDecoder.DecodeFull(path);
+        });
+        Assert.Equal(ImageLoadFailure.Corrupt, exception.Failure);
+    }
+
+    [Fact]
+    public void Unsupported_color_mode_reports_unsupported()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteCmyk(folder.Path);
+
+        var exception = Assert.Throws<ImageLoadException>(() =>
+        {
+            _ = ImageDecoder.DecodeFull(path);
+        });
+        Assert.Equal(ImageLoadFailure.UnsupportedVariant, exception.Failure);
+    }
+
+    [Fact]
+    public void Zipped_composite_reports_unsupported()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteZip(folder.Path);
+
+        var exception = Assert.Throws<ImageLoadException>(() =>
+        {
+            _ = ImageDecoder.DecodeFull(path);
+        });
+        Assert.Equal(ImageLoadFailure.UnsupportedVariant, exception.Failure);
+    }
+
+    [Fact]
+    public void Full_raw_decode_reports_the_source_size()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb(folder.Path);
+
+        using var buffer = ImageDecoder.DecodeFullRaw(path);
+
+        Assert.Equal(80, buffer.Width);
+        Assert.Equal(40, buffer.Height);
+        Assert.Equal(80, buffer.SourceWidth);
+        Assert.Equal(40, buffer.SourceHeight);
+        Assert.False(buffer.HasAlpha);
+    }
+
+    [Fact]
+    public void Psd_extension_is_supported()
+    {
+        Assert.True(SupportedFormats.IsSupported("image.psd"));
+        Assert.True(SupportedFormats.IsPsd("image.psd"));
+        Assert.True(SupportedFormats.IsPsd("IMAGE.PSD"));
+        Assert.Equal("PSD", SupportedFormats.Describe("image.psd"));
+    }
+}

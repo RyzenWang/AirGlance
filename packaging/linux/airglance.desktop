@@ -6,4 +6,4 @@ Exec=AirGlance %f
 Icon=airglance
 Terminal=false
 Categories=Graphics;Viewer;
-MimeType=image/jpeg;image/png;image/webp;image/bmp;image/gif;image/x-icon;
+MimeType=image/jpeg;image/png;image/webp;image/bmp;image/gif;image/x-icon;image/vnd.adobe.photoshop;

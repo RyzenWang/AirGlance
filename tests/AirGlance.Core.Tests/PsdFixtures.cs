@@ -1,0 +1,382 @@
+using System.Buffers.Binary;
+using System.Text;
+
+namespace AirGlance.Core.Tests;
+
+/// <summary>
+/// Writes tiny PSD files with the structure the decoder reads: a 26-byte header, empty
+/// color mode data, optional image resources, a layer/mask section that is skipped, and a
+/// rectangular composite at the end. The files are generated in a temporary directory and
+/// never committed, so a test only needs the bytes it asserts on.
+/// </summary>
+internal static class PsdFixtures
+{
+    public const int RgbMode = 3;
+    public const int GrayscaleMode = 1;
+    public const int CmykMode = 4;
+
+    private const int RgbChannels = 3;
+
+    public static string WriteRgb(
+        string directory,
+        int width = 80,
+        int height = 40,
+        int depth = 8,
+        bool rle = true,
+        bool withIcc = false,
+        bool hasMerged = true,
+        bool withLayerSection = false,
+        string name = "rgb.psd")
+    {
+        var planes = BuildRgbQuadrants(width, height, depth);
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            depth,
+            RgbChannels,
+            width,
+            height,
+            planes,
+            rle,
+            withIcc,
+            hasMerged,
+            withLayerSection);
+    }
+
+    public static string WriteGray(
+        string directory,
+        int width = 80,
+        int height = 40,
+        bool rle = true,
+        string name = "gray.psd")
+    {
+        var planes = new byte[width * height];
+        var halfWidth = width / 2;
+        var halfHeight = height / 2;
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                planes[y * width + x] = (x < halfWidth, y < halfHeight) switch
+                {
+                    (true, true) => 220,
+                    (false, true) => 40,
+                    (true, false) => 80,
+                    _ => 210
+                };
+            }
+        }
+
+        return Write(
+            directory,
+            name,
+            GrayscaleMode,
+            8,
+            1,
+            width,
+            height,
+            planes,
+            rle,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false);
+    }
+
+    public static string WriteCmyk(string directory, int width = 8, int height = 8, string name = "cmyk.psd")
+    {
+        var planes = new byte[width * height * 4];
+        return Write(
+            directory,
+            name,
+            CmykMode,
+            8,
+            4,
+            width,
+            height,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false);
+    }
+
+    public static string WriteZip(string directory, string name = "zip.psd")
+    {
+        var planes = BuildRgbQuadrants(80, 40, 8);
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            8,
+            RgbChannels,
+            80,
+            40,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            compression: 2);
+    }
+
+    public static string Write(
+        string directory,
+        string name,
+        int colorMode,
+        int depth,
+        int channels,
+        int width,
+        int height,
+        byte[] planes,
+        bool rle,
+        bool withIcc,
+        bool hasMerged,
+        bool withLayerSection,
+        int compression = -1)
+    {
+        var bytesPerSample = depth / 8;
+        var expected = (long)channels * width * height * bytesPerSample;
+        if (planes.Length != expected)
+        {
+            throw new ArgumentException($"Expected {expected} plane bytes, got {planes.Length}.", nameof(planes));
+        }
+
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, name);
+
+        using var stream = new MemoryStream();
+        WriteHeader(stream, channels, width, height, depth, colorMode);
+        WriteUInt32(stream, 0); // color mode data section
+
+        var resources = BuildResources(withIcc, hasMerged);
+        WriteUInt32(stream, (uint)resources.Length);
+        stream.Write(resources);
+
+        if (withLayerSection)
+        {
+            WriteUInt32(stream, 20);
+            stream.Write(new byte[20]);
+        }
+        else
+        {
+            WriteUInt32(stream, 0);
+        }
+
+        if (hasMerged)
+        {
+            var actualCompression = compression >= 0 ? compression : rle ? 1 : 0;
+            WriteUInt16(stream, actualCompression);
+            if (actualCompression == 1)
+            {
+                WriteRleImageData(stream, width, height, channels, depth, planes);
+            }
+            else if (actualCompression == 0)
+            {
+                stream.Write(planes);
+            }
+        }
+
+        File.WriteAllBytes(path, stream.ToArray());
+        return path;
+    }
+
+    private static byte[] BuildRgbQuadrants(int width, int height, int depth)
+    {
+        var bytesPerSample = depth / 8;
+        var planeBytes = width * height * bytesPerSample;
+        var planes = new byte[3 * planeBytes];
+        var halfWidth = width / 2;
+        var halfHeight = height / 2;
+
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var (red, green, blue) = (x < halfWidth, y < halfHeight) switch
+                {
+                    (true, true) => (220, 40, 40),
+                    (false, true) => (40, 200, 80),
+                    (true, false) => (40, 80, 220),
+                    _ => (240, 210, 60)
+                };
+
+                var offset = (y * width + x) * bytesPerSample;
+                if (bytesPerSample == 1)
+                {
+                    planes[offset] = (byte)red;
+                    planes[planeBytes + offset] = (byte)green;
+                    planes[2 * planeBytes + offset] = (byte)blue;
+                }
+                else
+                {
+                    WriteSample(planes, offset, red);
+                    WriteSample(planes, planeBytes + offset, green);
+                    WriteSample(planes, 2 * planeBytes + offset, blue);
+                }
+            }
+        }
+
+        return planes;
+    }
+
+    private static void WriteSample(byte[] destination, int offset, int value)
+    {
+        var sample = (ushort)(value * 257);
+        BinaryPrimitives.WriteUInt16BigEndian(destination.AsSpan(offset, 2), sample);
+    }
+
+    private static byte[] BuildResources(bool withIcc, bool hasMerged)
+    {
+        using var stream = new MemoryStream();
+        if (withIcc)
+        {
+            var profile = File.ReadAllBytes(
+                Path.Combine(AppContext.BaseDirectory, "Assets", "profiles", "DisplayP3.icc"));
+            WriteResource(stream, 1039, profile);
+        }
+
+        if (hasMerged)
+        {
+            var versionInfo = new byte[21];
+            BinaryPrimitives.WriteUInt32BigEndian(versionInfo.AsSpan(0, 4), 1);
+            versionInfo[4] = 1;
+            // Two empty Unicode strings: 4-byte length plus a two-byte null each.
+            BinaryPrimitives.WriteUInt32BigEndian(versionInfo.AsSpan(17, 4), 1);
+            WriteResource(stream, 1057, versionInfo);
+        }
+
+        return stream.ToArray();
+    }
+
+    private static void WriteResource(Stream stream, ushort id, byte[] data)
+    {
+        stream.Write(Encoding.ASCII.GetBytes("8BIM"));
+        WriteUInt16(stream, id);
+        stream.WriteByte(0); // empty Pascal name
+        stream.WriteByte(0); // pad to an even name field
+        WriteUInt32(stream, (uint)data.Length);
+        stream.Write(data);
+        if ((data.Length & 1) != 0)
+        {
+            stream.WriteByte(0);
+        }
+    }
+
+    private static void WriteRleImageData(
+        Stream stream,
+        int width,
+        int height,
+        int channels,
+        int depth,
+        byte[] planes)
+    {
+        var bytesPerSample = depth / 8;
+        var rowBytes = width * bytesPerSample;
+        var planeBytes = width * height * bytesPerSample;
+        var rows = new byte[channels * height][];
+        var counts = new ushort[channels * height];
+
+        for (var channel = 0; channel < channels; channel++)
+        {
+            for (var y = 0; y < height; y++)
+            {
+                var row = new byte[rowBytes];
+                Array.Copy(planes, channel * planeBytes + y * rowBytes, row, 0, rowBytes);
+                var encoded = EncodePackBits(row, useRuns: true);
+                rows[channel * height + y] = encoded;
+                counts[channel * height + y] = (ushort)encoded.Length;
+            }
+        }
+
+        foreach (var count in counts)
+        {
+            WriteUInt16(stream, count);
+        }
+        foreach (var row in rows)
+        {
+            stream.Write(row);
+        }
+    }
+
+    private static byte[] EncodePackBits(ReadOnlySpan<byte> row, bool useRuns)
+    {
+        var output = new List<byte>(row.Length + 8);
+        var index = 0;
+        while (index < row.Length)
+        {
+            if (useRuns)
+            {
+                var run = 1;
+                while (index + run < row.Length && run < 128 && row[index + run] == row[index])
+                {
+                    run++;
+                }
+
+                if (run >= 3)
+                {
+                    output.Add((byte)(1 - run));
+                    output.Add(row[index]);
+                    index += run;
+                    continue;
+                }
+            }
+
+            var literal = 1;
+            while (index + literal < row.Length && literal < 128)
+            {
+                if (useRuns &&
+                    literal + 2 < row.Length &&
+                    row[index + literal] == row[index + literal + 1] &&
+                    row[index + literal] == row[index + literal + 2])
+                {
+                    break;
+                }
+
+                literal++;
+            }
+
+            output.Add((byte)(literal - 1));
+            for (var offset = 0; offset < literal; offset++)
+            {
+                output.Add(row[index + offset]);
+            }
+
+            index += literal;
+        }
+
+        return output.ToArray();
+    }
+
+    private static void WriteHeader(
+        Stream stream,
+        int channels,
+        int width,
+        int height,
+        int depth,
+        int colorMode)
+    {
+        stream.Write(Encoding.ASCII.GetBytes("8BPS"));
+        WriteUInt16(stream, 1);
+        stream.Write(new byte[6]);
+        WriteUInt16(stream, (ushort)channels);
+        WriteUInt32(stream, (uint)height);
+        WriteUInt32(stream, (uint)width);
+        WriteUInt16(stream, (ushort)depth);
+        WriteUInt16(stream, (ushort)colorMode);
+    }
+
+    private static void WriteUInt16(Stream stream, int value)
+    {
+        Span<byte> buffer = stackalloc byte[2];
+        BinaryPrimitives.WriteUInt16BigEndian(buffer, (ushort)value);
+        stream.Write(buffer);
+    }
+
+    private static void WriteUInt32(Stream stream, uint value)
+    {
+        Span<byte> buffer = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(buffer, value);
+        stream.Write(buffer);
+    }
+}

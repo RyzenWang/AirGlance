@@ -1960,9 +1960,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OverlayVisible = true;
         OverlayTitle = _services.Localization.T("L.CantOpenTitle");
         OverlayMessage = LocalizeFailure(failure, extension);
-        OverlayHint = failure == ImageLoadFailure.TooLarge
-            ? _services.Localization.T("L.TooLargeHint")
-            : _services.Localization.T("L.EmptyLimitations");
+        OverlayHint = failure switch
+        {
+            ImageLoadFailure.TooLarge => _services.Localization.T("L.TooLargeHint"),
+            ImageLoadFailure.NoComposite => _services.Localization.T("L.PsdNoCompositeHint"),
+            ImageLoadFailure.UnsupportedVariant => _services.Localization.T("L.PsdUnsupportedVariantHint"),
+            _ => _services.Localization.T("L.EmptyLimitations")
+        };
         TitleFileName = _currentPath is null ? string.Empty : Path.GetFileName(_currentPath) ?? string.Empty;
         WindowTitle = FormatWindowTitle();
         _rawDecoded = null;
@@ -1980,6 +1984,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (failure == ImageLoadFailure.NoCameraPreview)
         {
             return localization.T("L.ErrorRawNoPreview");
+        }
+
+        if (failure == ImageLoadFailure.NoComposite)
+        {
+            return localization.T("L.ErrorPsdNoComposite");
+        }
+
+        if (failure == ImageLoadFailure.UnsupportedVariant)
+        {
+            return localization.T("L.ErrorPsdUnsupportedVariant");
         }
 
         if (failure == ImageLoadFailure.Unsupported &&

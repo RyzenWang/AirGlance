@@ -10,7 +10,13 @@ public enum ImageLoadFailure
     Unknown,
 
     /// <summary>A RAW container was readable but held no preview AirGlance can decode.</summary>
-    NoCameraPreview
+    NoCameraPreview,
+
+    /// <summary>A PSD was readable but has no merged composite image to show.</summary>
+    NoComposite,
+
+    /// <summary>A supported container holds a variant this build does not decode yet.</summary>
+    UnsupportedVariant
 }
 
 /// <summary>A failure the window can explain in the user's language.</summary>

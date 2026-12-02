@@ -21,7 +21,8 @@ public static class SupportedFormats
         ".ico",
         ".svg",
         ".tif",
-        ".tiff"
+        ".tiff",
+        ".psd"
     ];
 
     /// <summary>Camera RAW containers, shown through the JPEG the camera embedded.</summary>
@@ -71,6 +72,13 @@ public static class SupportedFormats
 
     public static bool IsAvif(string? path) =>
         string.Equals(Path.GetExtension(path), ".avif", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A Photoshop document. Only the flattened composite is decoded; layers are never
+    /// composited.
+    /// </summary>
+    public static bool IsPsd(string? path) =>
+        string.Equals(Path.GetExtension(path), ".psd", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// A TIFF-based camera RAW container. These show the camera's embedded JPEG preview;
@@ -131,6 +139,7 @@ public static class SupportedFormats
             ".ico" => "ICO",
             ".svg" => "SVG",
             ".tif" or ".tiff" => "TIFF",
+            ".psd" => "PSD",
             _ => extension is { Length: > 1 } ? extension[1..].ToUpperInvariant() : "Unknown"
         };
     }

@@ -47,7 +47,7 @@ AirGlance.Core (net10.0, SkiaSharp + Svg.Skia)
 
 `src/AirGlance.Core/Files`
 
-- `SupportedFormats` 是扩展名的准入门槛：`.jpg`、`.jpeg`、`.jfif`、`.png`、`.webp`、`.avif`、`.bmp`、`.gif`、`.ico`、`.svg`、`.tif`、`.tiff`。扩展名检查不区分大小写。当无法询问编解码器时，`Describe` 会提供一个格式标签。只有对应 RID 的原生解码器存在时（`SupportsAvif`）才会列出 `.avif`；没有原生库的构建会隐藏该格式，而不是宣称支持一个打不开的扩展名。
+- `SupportedFormats` 是扩展名的准入门槛：`.jpg`、`.jpeg`、`.jfif`、`.png`、`.webp`、`.avif`、`.bmp`、`.gif`、`.ico`、`.svg`、`.tif`、`.tiff`、`.psd`。扩展名检查不区分大小写。当无法询问编解码器时，`Describe` 会提供一个格式标签。只有对应 RID 的原生解码器存在时（`SupportsAvif`）才会列出 `.avif`；没有原生库的构建会隐藏该格式，而不是宣称支持一个打不开的扩展名。
 - `NaturalStringComparer` 按数值比较连续数字，因此 `img2.jpg` 排在 `img10.jpg` 之前。数值相同但前导零更少的排在前面；其余并列项用序数比较打破平局。`NaturalPathComparer` 按文件名对完整路径排序。
 - `FolderScanner.EnumerateImages` 只列出一个文件夹，不递归。隐藏文件和系统文件会被跳过，无法访问的条目会被忽略，只保留受支持的扩展名，结果按自然顺序排序。降序会反转该列表。
 - `ImageSourceResolver` 将路径转换为一个文件夹、一个文件列表和一个索引。文件会在其所在文件夹中选中自身；文件夹从它的第一张图像开始。直接打开的隐藏文件即使被扫描跳过，仍会单独打开。对于直接打开的文件，如果文件夹扫描失败，则回退到该单个文件。
@@ -61,6 +61,7 @@ AirGlance.Core (net10.0, SkiaSharp + Svg.Skia)
 - `ImageDecoder` 是位图解码路径。它使用 `FileShare.ReadWrite | FileShare.Delete` 打开文件，创建 `SKCodec`，读取 `SKCodec.EncodedOrigin`，并将报告的 EXIF 方向（1–8）应用到解码后的像素。对于预览，它向 `SKCodec.GetScaledDimensions` 请求一个屏幕尺寸的解码，然后如果最近的编解码器档位看起来会发虚，就把缩放提高一档或更多。像素被解码到一个 8 位 BGRA、预乘、使用 sRGB `SKImageInfo` 的缓冲区中；Skia 在该解码过程中会把内嵌的 ICC 配置文件转换为 sRGB。结果是带有源尺寸、解码缩放和 alpha 能力的 `DecodedBitmap`。AVIF 绕过 `SKCodec` 走 `LibAvifDecoder`：解第一帧为预乘 BGRA，应用 `irot`/`imir` 或 EXIF 方向，然后复用 PNG 忽略缩放时的同一套预览降采样。
 - SVG 文件绕过 `SKCodec`：`SvgGeometry` 读取固有尺寸，`SKSvg` 解析文档，然后把图像按请求的缩放绘制到透明的 BGRA 表面上。
 - TIFF 通过 LibTiff.NET 读取第一页，把 RGBA 光栅转换为 BGRA，应用 TIFF 方向标签，并把原始方向传给瓦片写入器。
+- `PsdPreviewDecoder` 读取 Photoshop 写在 PSD 末尾的合并图。它解析 26 字节头、图像资源（ICC 1039 和 `hasRealMergedData` 1057）与图像数据段，并按声明长度跳过图层/蒙版段，因此从不读取图层像素。本次 spike 只解码 RGB/灰度 8/16 位 raw 与 RLE；ZIP、CMYK、Lab、32 位、PSB 和 alpha 报不支持，也不做图层合成。
 - `ImageDecoder.DecodeAnimation` 逐帧解码 GIF，按帧处置和混合规则合成到同一画布，并返回带每帧延迟的 `DecodedAnimation`。播放由查看器负责；解码器把总帧内存限制在 2400 万像素。
 - `DecodedBitmap` 携带像素缓冲区、stride、方向应用后的源宽/高、解码缩放和 `HasAlpha`。当缩放至少为 0.999 时，`IsFullResolution` 为 true。
 
