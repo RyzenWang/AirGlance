@@ -12,10 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PSD files open as the flattened composite Photoshop stores at the end of the file. The
   layer/mask section is skipped by its declared length, so a 10.6 MB, 185-layer file
   previews in about 70 ms (JIT) without decoding a single layer pixel. This spike decodes
-  RGB and grayscale 8/16-bit raw and RLE only; ZIP, CMYK, Lab, 32-bit, PSB, alpha and the
-  embedded-thumbnail fallback are not supported yet. A PSD saved without "Maximize
-  Compatibility" reports a specific "no merged image" error instead of a generic corrupt
-  file.
+  RGB, grayscale and CMYK 8/16-bit raw, RLE and ZIP (8-bit ZIP prediction); truncated
+  image data previews the rows that arrived. Lab, 32-bit, PSB, alpha, 16-bit ZIP
+  prediction and the embedded-thumbnail fallback are not supported yet. A PSD saved
+  without "Maximize Compatibility" reports a specific "no merged image" error instead of
+  a generic corrupt file.
 - The export dialog can save somewhere other than the original's folder. A Save to row shows
   the destination, Change… opens the system folder picker, and the note underneath states the
   resolved file (`Will save as DSCF0001-edited.jpg (same folder as the original)`). A name

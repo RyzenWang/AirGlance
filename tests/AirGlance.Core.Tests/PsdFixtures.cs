@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Text;
 
 namespace AirGlance.Core.Tests;
@@ -26,7 +27,8 @@ internal static class PsdFixtures
         bool withIcc = false,
         bool hasMerged = true,
         bool withLayerSection = false,
-        string name = "rgb.psd")
+        string name = "rgb.psd",
+        int compression = -1)
     {
         var planes = BuildRgbQuadrants(width, height, depth);
         return Write(
@@ -41,7 +43,8 @@ internal static class PsdFixtures
             rle,
             withIcc,
             hasMerged,
-            withLayerSection);
+            withLayerSection,
+            compression);
     }
 
     public static string WriteGray(
@@ -86,6 +89,30 @@ internal static class PsdFixtures
     public static string WriteCmyk(string directory, int width = 8, int height = 8, string name = "cmyk.psd")
     {
         var planes = new byte[width * height * 4];
+        var halfWidth = width / 2;
+        var halfHeight = height / 2;
+        var planeBytes = width * height;
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                // Standard CMYK quadrants; the fixture stores the inverted values PSD uses.
+                var (cyan, magenta, yellow, black) = (x < halfWidth, y < halfHeight) switch
+                {
+                    (true, true) => (0, 255, 255, 0),
+                    (false, true) => (255, 0, 255, 0),
+                    (true, false) => (255, 255, 0, 0),
+                    _ => (0, 0, 255, 0)
+                };
+
+                var offset = y * width + x;
+                planes[offset] = (byte)(255 - cyan);
+                planes[planeBytes + offset] = (byte)(255 - magenta);
+                planes[2 * planeBytes + offset] = (byte)(255 - yellow);
+                planes[3 * planeBytes + offset] = (byte)(255 - black);
+            }
+        }
+
         return Write(
             directory,
             name,
@@ -118,6 +145,62 @@ internal static class PsdFixtures
             hasMerged: true,
             withLayerSection: false,
             compression: 2);
+    }
+
+    public static string WriteZipPredicted(string directory, string name = "zip-predicted.psd")
+    {
+        var planes = BuildRgbQuadrants(80, 40, 8);
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            8,
+            RgbChannels,
+            80,
+            40,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            compression: 3);
+    }
+
+    public static string WriteZip16(string directory, string name = "rgb16-zip.psd")
+    {
+        var planes = BuildRgbQuadrants(80, 40, 16);
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            16,
+            RgbChannels,
+            80,
+            40,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            compression: 2);
+    }
+
+    public static string WriteLab(string directory, string name = "lab.psd")
+    {
+        var planes = new byte[8 * 8 * 3];
+        return Write(
+            directory,
+            name,
+            9,
+            8,
+            3,
+            8,
+            8,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false);
     }
 
     public static string Write(
@@ -175,10 +258,53 @@ internal static class PsdFixtures
             {
                 stream.Write(planes);
             }
+            else if (actualCompression is 2 or 3)
+            {
+                WriteZipImageData(stream, width, height, channels, depth, planes, actualCompression);
+            }
         }
 
         File.WriteAllBytes(path, stream.ToArray());
         return path;
+    }
+
+    private static void WriteZipImageData(
+        Stream stream,
+        int width,
+        int height,
+        int channels,
+        int depth,
+        byte[] planes,
+        int compression)
+    {
+        var payload = (byte[])planes.Clone();
+        if (compression == 3)
+        {
+            if (depth != 8)
+            {
+                throw new ArgumentException("The prediction fixture only supports 8-bit planes.", nameof(depth));
+            }
+
+            ApplyPrediction(payload, width, height, channels);
+        }
+
+        using var zlib = new ZLibStream(stream, CompressionLevel.Optimal, leaveOpen: true);
+        zlib.Write(payload);
+    }
+
+    private static void ApplyPrediction(byte[] data, int width, int height, int channels)
+    {
+        for (var channel = 0; channel < channels; channel++)
+        {
+            for (var y = 0; y < height; y++)
+            {
+                var offset = (channel * height + y) * width;
+                for (var x = width - 1; x >= 1; x--)
+                {
+                    data[offset + x] = (byte)(data[offset + x] - data[offset + x - 1]);
+                }
+            }
+        }
     }
 
     private static byte[] BuildRgbQuadrants(int width, int height, int depth)

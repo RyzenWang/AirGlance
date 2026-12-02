@@ -175,38 +175,73 @@ public sealed class PsdPreviewTests
     }
 
     [Fact]
-    public void Truncated_composite_reports_corrupt()
+    public void Truncated_composite_is_previewed_with_missing_rows()
     {
         using var folder = new TempFolder();
         var path = PsdFixtures.WriteRgb(folder.Path, rle: true, name: "truncated.psd");
         var bytes = File.ReadAllBytes(path);
         File.WriteAllBytes(path, bytes[..^8]);
 
-        var exception = Assert.Throws<ImageLoadException>(() =>
-        {
-            _ = ImageDecoder.DecodeFull(path);
-        });
-        Assert.Equal(ImageLoadFailure.Corrupt, exception.Failure);
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.Equal(80, bitmap.Width);
+        Assert.Equal(40, bitmap.Height);
     }
 
     [Fact]
-    public void Unsupported_color_mode_reports_unsupported()
+    public void Cmyk8_raw_composite_decodes_its_quadrants()
     {
         using var folder = new TempFolder();
         var path = PsdFixtures.WriteCmyk(folder.Path);
 
-        var exception = Assert.Throws<ImageLoadException>(() =>
-        {
-            _ = ImageDecoder.DecodeFull(path);
-        });
-        Assert.Equal(ImageLoadFailure.UnsupportedVariant, exception.Failure);
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.Equal(8, bitmap.Width);
+        Assert.Equal(8, bitmap.Height);
+        AssertPixel(bitmap, 2, 2, blue: 0, green: 0, red: 255);
+        AssertPixel(bitmap, 6, 2, blue: 0, green: 255, red: 0);
+        AssertPixel(bitmap, 2, 6, blue: 255, green: 0, red: 0);
+        AssertPixel(bitmap, 6, 6, blue: 0, green: 255, red: 255);
     }
 
     [Fact]
-    public void Zipped_composite_reports_unsupported()
+    public void Zipped_composite_decodes_its_quadrants()
     {
         using var folder = new TempFolder();
         var path = PsdFixtures.WriteZip(folder.Path);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Predicted_zip_composite_decodes_its_quadrants()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteZipPredicted(folder.Path);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Sixteen_bit_zip_composite_decodes_its_quadrants()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteZip16(folder.Path);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Lab_color_mode_reports_unsupported()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteLab(folder.Path);
 
         var exception = Assert.Throws<ImageLoadException>(() =>
         {

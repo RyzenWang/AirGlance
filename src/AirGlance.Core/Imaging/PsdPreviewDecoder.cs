@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 
 namespace AirGlance.Core.Imaging;
@@ -21,9 +22,14 @@ internal static class PsdPreviewDecoder
 
     private const int ColorModeGrayscale = 1;
     private const int ColorModeRgb = 3;
+    private const int ColorModeCmyk = 4;
 
     private const int CompressionRaw = 0;
     private const int CompressionRle = 1;
+    private const int CompressionZip = 2;
+    private const int CompressionZipPrediction = 3;
+
+    private const long MaxZipDecompressedBytes = 512L * 1024 * 1024;
 
     private const short ResourceIccProfile = 1039;
     private const short ResourceVersionInfo = 1057;
@@ -78,7 +84,7 @@ internal static class PsdPreviewDecoder
                 path);
         }
 
-        if (header.ColorMode is not (ColorModeRgb or ColorModeGrayscale))
+        if (header.ColorMode is not (ColorModeRgb or ColorModeGrayscale or ColorModeCmyk))
         {
             throw Failure(
                 ImageLoadFailure.UnsupportedVariant,
@@ -86,7 +92,12 @@ internal static class PsdPreviewDecoder
                 path);
         }
 
-        var baseChannels = header.ColorMode == ColorModeRgb ? 3 : 1;
+        var baseChannels = header.ColorMode switch
+        {
+            ColorModeRgb => 3,
+            ColorModeCmyk => 4,
+            _ => 1
+        };
         if (header.Channels < baseChannels)
         {
             throw Failure(
@@ -156,6 +167,10 @@ internal static class PsdPreviewDecoder
         {
             throw Failure(ImageLoadFailure.Corrupt, "The PSD is truncated.", path, exception);
         }
+        catch (InvalidDataException exception)
+        {
+            throw Failure(ImageLoadFailure.Corrupt, "The PSD ZIP data is invalid.", path, exception);
+        }
     }
 
     public static DecodedImageBuffer DecodeRaw(string path, CancellationToken cancellationToken)
@@ -209,17 +224,33 @@ internal static class PsdPreviewDecoder
         using var stream = Open(path);
         stream.Position = layout.ImageDataOffset;
         var compression = ReadUInt16(stream);
+
+        if (compression is CompressionZip or CompressionZipPrediction)
+        {
+            var zipPlanes = DecodeZipPlanes(
+                path,
+                layout,
+                header,
+                baseChannels,
+                targetWidth,
+                targetHeight,
+                compression,
+                cancellationToken);
+            return BuildBitmap(header, targetWidth, targetHeight, zipPlanes);
+        }
+
         if (compression is not (CompressionRaw or CompressionRle))
         {
             throw Failure(
                 ImageLoadFailure.UnsupportedVariant,
-                "This PSD uses ZIP compression, which this build does not decode.",
+                "This PSD uses a compression method this build does not decode.",
                 path);
         }
 
         var bytesPerSample = header.Depth / 8;
         var rowBytes = checked(header.Width * bytesPerSample);
         var dataStart = layout.ImageDataOffset + 2;
+        var planeBytes = (long)header.Width * header.Height * bytesPerSample;
 
         int[]? rowCounts = null;
         long[]? rowOffsets = null;
@@ -250,24 +281,6 @@ internal static class PsdPreviewDecoder
             }
 
             rowOffsets[rowCount] = running;
-            if (running > layout.FileLength)
-            {
-                throw Failure(
-                    ImageLoadFailure.Corrupt,
-                    "The PSD RLE data is truncated.",
-                    path);
-            }
-        }
-        else
-        {
-            var planeBytes = (long)header.Width * header.Height * bytesPerSample;
-            if (dataStart + planeBytes * header.Channels > layout.FileLength)
-            {
-                throw Failure(
-                    ImageLoadFailure.Corrupt,
-                    "The PSD image data is truncated.",
-                    path);
-            }
         }
 
         var planes = new byte[baseChannels][];
@@ -285,6 +298,7 @@ internal static class PsdPreviewDecoder
         {
             var plane = planes[channel];
             var lastSourceRow = -1;
+            var truncated = false;
             for (var targetY = 0; targetY < targetHeight; targetY++)
             {
                 if ((targetY & 63) == 0)
@@ -298,28 +312,41 @@ internal static class PsdPreviewDecoder
 
                 if (sourceY != lastSourceRow)
                 {
-                    if (rowCounts is not null && rowOffsets is not null)
+                    if (truncated)
+                    {
+                        Array.Clear(row);
+                    }
+                    else if (rowCounts is not null && rowOffsets is not null)
                     {
                         var index = channel * header.Height + sourceY;
                         var rowLength = rowCounts[index];
-                        if (rowLength <= 0)
+                        var rowOffset = rowOffsets[index];
+                        var available = layout.FileLength - rowOffset;
+                        if (rowLength <= 0 || rowOffset < 0 || available < rowLength)
                         {
-                            throw Failure(
-                                ImageLoadFailure.Corrupt,
-                                "The PSD has an empty RLE row.",
-                                path);
+                            Array.Clear(row);
+                            truncated = true;
                         }
-
-                        stream.Position = rowOffsets[index];
-                        stream.ReadExactly(compressed.AsSpan(0, rowLength));
-                        DecodePackBits(compressed.AsSpan(0, rowLength), row, path);
+                        else
+                        {
+                            stream.Position = rowOffset;
+                            stream.ReadExactly(compressed.AsSpan(0, rowLength));
+                            DecodePackBits(compressed.AsSpan(0, rowLength), row, path);
+                        }
                     }
                     else
                     {
-                        var planeStart = dataStart +
-                                         (long)channel * header.Width * header.Height * bytesPerSample;
-                        stream.Position = planeStart + (long)sourceY * rowBytes;
-                        stream.ReadExactly(row);
+                        var rowOffset = dataStart + (long)channel * planeBytes + (long)sourceY * rowBytes;
+                        if (rowOffset < 0 || rowOffset + rowBytes > layout.FileLength)
+                        {
+                            Array.Clear(row);
+                            truncated = true;
+                        }
+                        else
+                        {
+                            stream.Position = rowOffset;
+                            stream.ReadExactly(row);
+                        }
                     }
 
                     lastSourceRow = sourceY;
@@ -338,36 +365,134 @@ internal static class PsdPreviewDecoder
             }
         }
 
-        var pixels = GC.AllocateUninitializedArray<byte>(checked(targetWidth * targetHeight * 4));
-        var pixelCount = targetWidth * targetHeight;
-        if (header.ColorMode == ColorModeRgb)
+        return BuildBitmap(header, targetWidth, targetHeight, planes);
+    }
+
+    private static byte[][] DecodeZipPlanes(
+        string path,
+        PsdLayout layout,
+        PsdHeader header,
+        int baseChannels,
+        int targetWidth,
+        int targetHeight,
+        int compression,
+        CancellationToken cancellationToken)
+    {
+        var bytesPerSample = header.Depth / 8;
+        var planeBytes = (long)header.Width * header.Height * bytesPerSample;
+        var totalBytes = planeBytes * header.Channels;
+        if (totalBytes <= 0 || totalBytes > MaxZipDecompressedBytes || totalBytes > int.MaxValue)
         {
-            var red = planes[0];
-            var green = planes[1];
-            var blue = planes[2];
-            for (var index = 0; index < pixelCount; index++)
+            throw Failure(
+                ImageLoadFailure.TooLarge,
+                "This PSD is too large to decompress for a preview.",
+                path);
+        }
+
+        if (compression == CompressionZipPrediction && bytesPerSample != 1)
+        {
+            throw Failure(
+                ImageLoadFailure.UnsupportedVariant,
+                "16-bit ZIP prediction is not supported by this build.",
+                path);
+        }
+
+        using var stream = Open(path);
+        stream.Position = layout.ImageDataOffset + 2;
+        var data = GC.AllocateUninitializedArray<byte>((int)totalBytes);
+        using var zlib = new ZLibStream(stream, CompressionMode.Decompress, leaveOpen: true);
+        var read = 0;
+        while (read < data.Length)
+        {
+            var count = zlib.Read(data, read, data.Length - read);
+            if (count <= 0)
             {
-                var offset = index * 4;
-                pixels[offset] = blue[index];
-                pixels[offset + 1] = green[index];
-                pixels[offset + 2] = red[index];
-                pixels[offset + 3] = 255;
+                break;
             }
+
+            read += count;
+        }
+
+        if (read < data.Length)
+        {
+            // A truncated ZIP stream is treated like a truncated RLE row: preview the
+            // rows that arrived and leave the missing tail black rather than failing.
+            Array.Clear(data, read, data.Length - read);
         }
         else
         {
-            var gray = planes[0];
-            for (var index = 0; index < pixelCount; index++)
+            Span<byte> extra = stackalloc byte[1];
+            if (zlib.Read(extra) > 0)
             {
-                var offset = index * 4;
-                var value = gray[index];
-                pixels[offset] = value;
-                pixels[offset + 1] = value;
-                pixels[offset + 2] = value;
-                pixels[offset + 3] = 255;
+                throw Failure(
+                    ImageLoadFailure.Corrupt,
+                    "The PSD ZIP stream is larger than the image.",
+                    path);
             }
         }
 
+        if (compression == CompressionZipPrediction)
+        {
+            DecodePrediction(data, header.Width, header.Height, header.Channels);
+        }
+
+        var rowBytes = header.Width * bytesPerSample;
+        var planes = new byte[baseChannels][];
+        for (var channel = 0; channel < baseChannels; channel++)
+        {
+            var plane = GC.AllocateUninitializedArray<byte>(checked(targetWidth * targetHeight));
+            var channelOffset = (long)channel * planeBytes;
+            for (var targetY = 0; targetY < targetHeight; targetY++)
+            {
+                if ((targetY & 63) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                var sourceY = Math.Min(
+                    header.Height - 1,
+                    (int)((long)targetY * header.Height / targetHeight));
+                var sourceRow = channelOffset + (long)sourceY * rowBytes;
+                var targetRow = targetY * targetWidth;
+                for (var targetX = 0; targetX < targetWidth; targetX++)
+                {
+                    var sourceX = Math.Min(
+                        header.Width - 1,
+                        (int)((long)targetX * header.Width / targetWidth));
+                    plane[targetRow + targetX] = bytesPerSample == 1
+                        ? data[sourceRow + sourceX]
+                        : data[sourceRow + sourceX * 2];
+                }
+            }
+
+            planes[channel] = plane;
+        }
+
+        return planes;
+    }
+
+    private static void DecodePrediction(byte[] data, int width, int height, int channels)
+    {
+        for (var channel = 0; channel < channels; channel++)
+        {
+            for (var y = 0; y < height; y++)
+            {
+                var offset = (channel * height + y) * width;
+                for (var x = 1; x < width; x++)
+                {
+                    data[offset + x] = (byte)(data[offset + x] + data[offset + x - 1]);
+                }
+            }
+        }
+    }
+
+    private static DecodedBitmap BuildBitmap(
+        PsdHeader header,
+        int targetWidth,
+        int targetHeight,
+        byte[][] planes)
+    {
+        var pixels = Compose(header, targetWidth, targetHeight, planes);
         return new DecodedBitmap(
             targetWidth,
             targetHeight,
@@ -378,6 +503,75 @@ internal static class PsdPreviewDecoder
         {
             HasAlpha = false
         };
+    }
+
+    private static byte[] Compose(
+        PsdHeader header,
+        int targetWidth,
+        int targetHeight,
+        byte[][] planes)
+    {
+        var pixels = GC.AllocateUninitializedArray<byte>(checked(targetWidth * targetHeight * 4));
+        var pixelCount = targetWidth * targetHeight;
+        switch (header.ColorMode)
+        {
+            case ColorModeRgb:
+            {
+                var red = planes[0];
+                var green = planes[1];
+                var blue = planes[2];
+                for (var index = 0; index < pixelCount; index++)
+                {
+                    var offset = index * 4;
+                    pixels[offset] = blue[index];
+                    pixels[offset + 1] = green[index];
+                    pixels[offset + 2] = red[index];
+                    pixels[offset + 3] = 255;
+                }
+
+                break;
+            }
+
+            case ColorModeCmyk:
+            {
+                var cyan = planes[0];
+                var magenta = planes[1];
+                var yellow = planes[2];
+                var black = planes[3];
+                for (var index = 0; index < pixelCount; index++)
+                {
+                    var c = 255 - cyan[index];
+                    var m = 255 - magenta[index];
+                    var y = 255 - yellow[index];
+                    var k = 255 - black[index];
+                    var offset = index * 4;
+                    pixels[offset] = (byte)(255 - Math.Min(255, y + k));
+                    pixels[offset + 1] = (byte)(255 - Math.Min(255, m + k));
+                    pixels[offset + 2] = (byte)(255 - Math.Min(255, c + k));
+                    pixels[offset + 3] = 255;
+                }
+
+                break;
+            }
+
+            default:
+            {
+                var gray = planes[0];
+                for (var index = 0; index < pixelCount; index++)
+                {
+                    var offset = index * 4;
+                    var value = gray[index];
+                    pixels[offset] = value;
+                    pixels[offset + 1] = value;
+                    pixels[offset + 2] = value;
+                    pixels[offset + 3] = 255;
+                }
+
+                break;
+            }
+        }
+
+        return pixels;
     }
 
     private static void DecodePackBits(ReadOnlySpan<byte> source, Span<byte> destination, string path)
