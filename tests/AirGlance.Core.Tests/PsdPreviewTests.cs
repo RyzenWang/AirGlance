@@ -238,16 +238,22 @@ public sealed class PsdPreviewTests
     }
 
     [Fact]
-    public void Lab_color_mode_reports_unsupported()
+    public void Lab8_raw_composite_decodes()
     {
         using var folder = new TempFolder();
         var path = PsdFixtures.WriteLab(folder.Path);
 
-        var exception = Assert.Throws<ImageLoadException>(() =>
-        {
-            _ = ImageDecoder.DecodeFull(path);
-        });
-        Assert.Equal(ImageLoadFailure.UnsupportedVariant, exception.Failure);
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.Equal(8, bitmap.Width);
+        Assert.Equal(8, bitmap.Height);
+        AssertPixel(bitmap, 2, 2, blue: 255, green: 255, red: 255);
+        AssertPixel(bitmap, 6, 2, blue: 0, green: 0, red: 0);
+
+        var red = Pixel(bitmap, 2, 6);
+        Assert.True(red.R > 150, $"red channel was {red.R}");
+        Assert.True(red.G < 140, $"green channel was {red.G}");
+        Assert.True(red.B < 140, $"blue channel was {red.B}");
     }
 
     [Fact]

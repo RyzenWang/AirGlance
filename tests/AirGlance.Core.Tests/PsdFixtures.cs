@@ -187,15 +187,38 @@ internal static class PsdFixtures
 
     public static string WriteLab(string directory, string name = "lab.psd")
     {
-        var planes = new byte[8 * 8 * 3];
+        const int width = 8;
+        const int height = 8;
+        var planeBytes = width * height;
+        var planes = new byte[planeBytes * 3];
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                // White, black, a D50 red and a mid gray, in Lab byte encoding.
+                var (l, a, b) = (x < 4, y < 4) switch
+                {
+                    (true, true) => (255, 128, 128),
+                    (false, true) => (0, 128, 128),
+                    (true, false) => (138, 209, 198),
+                    _ => (128, 128, 128)
+                };
+
+                var offset = y * width + x;
+                planes[offset] = (byte)l;
+                planes[planeBytes + offset] = (byte)a;
+                planes[2 * planeBytes + offset] = (byte)b;
+            }
+        }
+
         return Write(
             directory,
             name,
             9,
             8,
             3,
-            8,
-            8,
+            width,
+            height,
             planes,
             rle: false,
             withIcc: false,
