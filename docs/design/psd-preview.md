@@ -493,6 +493,14 @@ RGB 8-bit raw/RLE。
 在 `Adidas1.psd` + `test.psd` 两个文件上 `thumbnail_ms=26.5`、并行 2.9 ms、
 `peak_ws_mb=31.1`。
 
+本地包验证：`packaging/scripts/pack.ps1 -Version 0.8.1-psdspike -Runtime win-x64 -Aot`
+生成 `artifacts/psd-spike/AirGlance-0.8.1-psdspike-win-x64.zip`，**21.53 MB**
+（SHA256 `3859e941db4f3727247a0ff4d218476fa13e0ecb78a6dbbf2b789e52e5019fe1`），
+解压后没有 PDB，包含 `LICENSE` 和 `THIRD-PARTY-NOTICES.md`。解压出的
+`AirGlance.exe --bench=startup Adidas1.psd` 首帧 **290.3 ms**、decode **10.9 ms**、
+峰值 65.0 MB；`--bench=scan` 两个 PSD 的 `thumbnail_ms=5.6`；CMYK 样本按预期
+`error=The PSD color mode is not supported by this build.` 并退出 1。
+
 ### 未做 / 当前限制
 
 - 不合成图层，不读图层像素；图层段只按长度跳过。
