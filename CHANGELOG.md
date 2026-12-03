@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - PSD files open as the flattened composite Photoshop stores at the end of the file. The
   layer/mask section is skipped by its declared length, so a 10.6 MB, 185-layer file
-  previews in about 70 ms (JIT) without decoding a single layer pixel. This spike decodes
+  previews in about 70 ms (JIT) without decoding a single layer pixel. This release decodes
   PSD and PSB: RGB, grayscale, CMYK, Lab, Duotone, Multichannel, 1-bit Bitmap and
   8-bit Indexed; raw, RLE and ZIP (8-, 16- and 32-bit ZIP prediction); 32-bit float
   converted from linear to sRGB with clipped highlights; `Mtrn`/`Mt16`/`Mt32` merged
@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The export dialog can save somewhere other than the original's folder. A Save to row shows
   the destination, Change… opens the system folder picker, and the note underneath states the
   resolved file (`Will save as DSCF0001-edited.jpg (same folder as the original)`). A name
-  clash is named before the export instead of being renamed silently, and a read-only or
+  clash is reported before the export instead of being renamed silently, and a read-only or
   disconnected folder turns the field red and disables Export. The default is unchanged.
 
 ## [0.8.0] - 2026-11-30
