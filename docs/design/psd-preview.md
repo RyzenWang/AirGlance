@@ -1,6 +1,6 @@
 # PSD 预览可行性评估
 
-> 状态：已实现（分支 `feature/psd-complete`，0.8.7 包）。只读合并图，纯托管实现；
+> 状态：已实现（分支 `main`，0.8.1 包）。只读合并图，纯托管实现；
 > 支持 RGB/灰度/CMYK/Lab 8/16 位 raw/RLE/ZIP（8/16 位 prediction）、`Mtrn` alpha、
 > RGB ICC 和 1036 缩略图回退，PSD/PSB 都已支持；Bitmap/Indexed/Duotone/Multichannel 和
 > 32 位 CMYK/Lab 也已支持；CMYK/Lab ICC、16 位输出和 100% tile 仍在范围外。
@@ -453,8 +453,8 @@ Core 全套 **340 passed**，App **92 passed**。
 
 ### 8.4 应用级与发布
 
-- AOT `win-x64` 发布通过；0.8.7 包的 AOT 二进制打开 `Adidas1.psd` 首帧 300.4 ms，
-  decode 11.3 ms，峰值 65.5 MB。
+- AOT `win-x64` 发布通过；0.8.1 包的 AOT 二进制打开 `Adidas1.psd` 首帧 310.5 ms，
+  decode 11.4 ms，峰值 72.9 MB。
 - `--bench=decode` 的 JIT/AOT 结果见第 11 节。
 - 打包脚本的 30 MB 预算通过（21.55 MB）；MSIX 关联未在本分支实测。
 
@@ -533,12 +533,13 @@ RGB 8-bit raw/RLE。
 在 `Adidas1.psd` + `test.psd` 两个文件上 `thumbnail_ms=26.5`、并行 2.9 ms、
 `peak_ws_mb=31.1`。
 
-本地包验证：`packaging/scripts/pack.ps1 -Version 0.8.7-psdspike -Runtime win-x64 -Aot`
-生成 `artifacts/psd-spike/AirGlance-0.8.7-psdspike-win-x64.zip`，**21.55 MB**
-（SHA256 `558edf2094c0bc7cc3cbb6216b1197d03915e1ce10ad166b2cd714907e8729b0`），
+本地包验证：`packaging/scripts/pack.ps1 -Runtime win-x64 -Aot`（版本从
+`Directory.Build.props` 读取 0.8.1）生成
+`artifacts/psd-spike/AirGlance-0.8.1-win-x64.zip`，**21.55 MB**
+（SHA256 `828f3d8c1c2e042d5ef0484bcf08c17759f2a8d2abf8621e47e47ccfa193e8ad`），
 解压后没有 PDB，包含 `LICENSE` 和 `THIRD-PARTY-NOTICES.md`。解压出的
-`AirGlance.exe --bench=startup Adidas1.psd` 首帧 **300.4 ms**、decode **11.3 ms**、
-峰值 65.5 MB。用户 real 目录的 17 个文件（5 个 PSD + 2 个 PSB + 5 个 32 位 +
+`AirGlance.exe --bench=startup Adidas1.psd` 首帧 **310.5 ms**、decode **11.4 ms**、
+峰值 72.9 MB。用户 real 目录的 17 个文件（5 个 PSD + 2 个 PSB + 5 个 32 位 +
 5 个特殊模式）全部打开；synthetic 目录的 17 个文件里，只有 `no-composite.psd`
 按预期失败。Bitmap/Indexed/Duotone/Multichannel、32 位 CMYK/Lab、1036 快路径和
 元数据均通过。
