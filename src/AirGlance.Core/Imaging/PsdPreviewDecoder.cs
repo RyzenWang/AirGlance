@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
+using SkiaSharp;
 
 namespace AirGlance.Core.Imaging;
 
@@ -33,7 +34,9 @@ internal static class PsdPreviewDecoder
     private const long MaxZipDecompressedBytes = 512L * 1024 * 1024;
 
     private const short ResourceIccProfile = 1039;
+    private const short ResourceThumbnail = 1036;
     private const short ResourceVersionInfo = 1057;
+    private const int MaxThumbnailBytes = 4 * 1024 * 1024;
 
     public static ImageMetadata ReadMetadata(string path)
     {
@@ -52,11 +55,14 @@ internal static class PsdPreviewDecoder
             DisplayWidth = header.Width,
             DisplayHeight = header.Height,
             Orientation = ImageOrientation.TopLeft,
-            FormatName = "PSD",
+            FormatName = !layout.HasComposite && layout.Thumbnail is not null
+                ? "PSD thumbnail"
+                : "PSD",
             FrameCount = 1,
             BitDepth = header.Depth,
             IccDescription = IccProfile.ReadDescription(layout.IccProfile),
-            IccAppliedToPixels = false
+            IccAppliedToPixels = layout.HasComposite &&
+                                 CanApplyRgbIcc(header, layout.IccProfile)
         };
     }
 
@@ -71,6 +77,11 @@ internal static class PsdPreviewDecoder
 
         if (!layout.HasComposite)
         {
+            if (maxWidth > 0 && maxHeight > 0 && layout.Thumbnail is not null)
+            {
+                return DecodeThumbnail(path, layout, cancellationToken);
+            }
+
             throw Failure(
                 ImageLoadFailure.NoComposite,
                 "The PSD has no merged image to preview.",
@@ -107,6 +118,8 @@ internal static class PsdPreviewDecoder
                 "The PSD has fewer channels than its color mode requires.",
                 path);
         }
+
+        var hasAlpha = layout.HasMergedTransparency && header.Channels > baseChannels;
 
         var sourcePixels = (long)header.Width * header.Height;
         if (sourcePixels > PreviewSourcePixelBudget)
@@ -148,14 +161,21 @@ internal static class PsdPreviewDecoder
 
         try
         {
-            return DecodeComposite(
+            var bitmap = DecodeComposite(
                 path,
                 layout,
                 header,
                 baseChannels,
+                hasAlpha,
                 targetWidth,
                 targetHeight,
                 cancellationToken);
+            if (CanApplyRgbIcc(header, layout.IccProfile))
+            {
+                bitmap = ApplyRgbIcc(bitmap, layout.IccProfile!);
+            }
+
+            return bitmap;
         }
         catch (ImageLoadException)
         {
@@ -198,7 +218,7 @@ internal static class PsdPreviewDecoder
                 bitmap.SourceWidth,
                 bitmap.SourceHeight,
                 ImageOrientation.TopLeft,
-                false);
+                bitmap.HasAlpha);
             pixels = IntPtr.Zero;
             return buffer;
         }
@@ -214,15 +234,71 @@ internal static class PsdPreviewDecoder
         }
     }
 
+    private static DecodedBitmap DecodeThumbnail(
+        string path,
+        PsdLayout layout,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var thumbnail = layout.Thumbnail!;
+        try
+        {
+            using var data = SKData.CreateCopy(thumbnail.Jpeg);
+            var info = new SKImageInfo(
+                thumbnail.Width,
+                thumbnail.Height,
+                SKColorType.Bgra8888,
+                SKAlphaType.Premul,
+                SKColorSpace.CreateSrgb());
+            using var bitmap = SKBitmap.Decode(data, info);
+            if (bitmap is null)
+            {
+                throw Failure(
+                    ImageLoadFailure.Corrupt,
+                    "The PSD thumbnail could not be decoded.",
+                    path);
+            }
+
+            var pixels = bitmap.GetPixelSpan()
+                .Slice(0, checked(thumbnail.Width * thumbnail.Height * 4))
+                .ToArray();
+            return new DecodedBitmap(
+                thumbnail.Width,
+                thumbnail.Height,
+                pixels,
+                layout.Header.Width,
+                layout.Header.Height,
+                thumbnail.Width / (double)layout.Header.Width,
+                isProxy: true)
+            {
+                HasAlpha = false
+            };
+        }
+        catch (ImageLoadException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw Failure(
+                ImageLoadFailure.Corrupt,
+                "The PSD thumbnail could not be decoded.",
+                path,
+                exception);
+        }
+    }
+
     private static DecodedBitmap DecodeComposite(
         string path,
         PsdLayout layout,
         PsdHeader header,
         int baseChannels,
+        bool hasAlpha,
         int targetWidth,
         int targetHeight,
         CancellationToken cancellationToken)
     {
+        var decodeChannels = baseChannels + (hasAlpha ? 1 : 0);
         using var stream = Open(path);
         stream.Position = layout.ImageDataOffset;
         var compression = ReadUInt16(stream);
@@ -234,11 +310,12 @@ internal static class PsdPreviewDecoder
                 layout,
                 header,
                 baseChannels,
+                hasAlpha,
                 targetWidth,
                 targetHeight,
                 compression,
                 cancellationToken);
-            return BuildBitmap(header, targetWidth, targetHeight, zipPlanes);
+            return BuildBitmap(header, targetWidth, targetHeight, zipPlanes, hasAlpha);
         }
 
         if (compression is not (CompressionRaw or CompressionRle))
@@ -285,8 +362,8 @@ internal static class PsdPreviewDecoder
             rowOffsets[rowCount] = running;
         }
 
-        var planes = new byte[baseChannels][];
-        for (var channel = 0; channel < baseChannels; channel++)
+        var planes = new byte[decodeChannels][];
+        for (var channel = 0; channel < decodeChannels; channel++)
         {
             planes[channel] = GC.AllocateUninitializedArray<byte>(checked(targetWidth * targetHeight));
         }
@@ -296,7 +373,7 @@ internal static class PsdPreviewDecoder
             ? Array.Empty<byte>()
             : new byte[rowCounts.Max()];
 
-        for (var channel = 0; channel < baseChannels; channel++)
+        for (var channel = 0; channel < decodeChannels; channel++)
         {
             var plane = planes[channel];
             var lastSourceRow = -1;
@@ -367,7 +444,7 @@ internal static class PsdPreviewDecoder
             }
         }
 
-        return BuildBitmap(header, targetWidth, targetHeight, planes);
+        return BuildBitmap(header, targetWidth, targetHeight, planes, hasAlpha);
     }
 
     private static byte[][] DecodeZipPlanes(
@@ -375,11 +452,13 @@ internal static class PsdPreviewDecoder
         PsdLayout layout,
         PsdHeader header,
         int baseChannels,
+        bool hasAlpha,
         int targetWidth,
         int targetHeight,
         int compression,
         CancellationToken cancellationToken)
     {
+        var decodeChannels = baseChannels + (hasAlpha ? 1 : 0);
         var bytesPerSample = header.Depth / 8;
         var planeBytes = (long)header.Width * header.Height * bytesPerSample;
         var totalBytes = planeBytes * header.Channels;
@@ -391,11 +470,11 @@ internal static class PsdPreviewDecoder
                 path);
         }
 
-        if (compression == CompressionZipPrediction && bytesPerSample != 1)
+        if (compression == CompressionZipPrediction && bytesPerSample > 2)
         {
             throw Failure(
                 ImageLoadFailure.UnsupportedVariant,
-                "16-bit ZIP prediction is not supported by this build.",
+                "32-bit ZIP prediction is not supported by this build.",
                 path);
         }
 
@@ -435,12 +514,19 @@ internal static class PsdPreviewDecoder
 
         if (compression == CompressionZipPrediction)
         {
-            DecodePrediction(data, header.Width, header.Height, header.Channels);
+            if (bytesPerSample == 1)
+            {
+                DecodePrediction8(data, header.Width, header.Height, header.Channels);
+            }
+            else
+            {
+                DecodePrediction16(data, header.Width, header.Height, header.Channels);
+            }
         }
 
         var rowBytes = header.Width * bytesPerSample;
-        var planes = new byte[baseChannels][];
-        for (var channel = 0; channel < baseChannels; channel++)
+        var planes = new byte[decodeChannels][];
+        for (var channel = 0; channel < decodeChannels; channel++)
         {
             var plane = GC.AllocateUninitializedArray<byte>(checked(targetWidth * targetHeight));
             var channelOffset = (long)channel * planeBytes;
@@ -473,7 +559,7 @@ internal static class PsdPreviewDecoder
         return planes;
     }
 
-    private static void DecodePrediction(byte[] data, int width, int height, int channels)
+    private static void DecodePrediction8(byte[] data, int width, int height, int channels)
     {
         for (var channel = 0; channel < channels; channel++)
         {
@@ -488,13 +574,35 @@ internal static class PsdPreviewDecoder
         }
     }
 
+    private static void DecodePrediction16(byte[] data, int width, int height, int channels)
+    {
+        var rowBytes = width * 2;
+        for (var channel = 0; channel < channels; channel++)
+        {
+            for (var y = 0; y < height; y++)
+            {
+                var rowStart = (channel * height + y) * rowBytes;
+                for (var x = 1; x < width; x++)
+                {
+                    var offset = rowStart + x * 2;
+                    var previous = (data[offset - 2] << 8) | data[offset - 1];
+                    var value = (data[offset] << 8) | data[offset + 1];
+                    var sum = (value + previous) & 0xFFFF;
+                    data[offset] = (byte)(sum >> 8);
+                    data[offset + 1] = (byte)sum;
+                }
+            }
+        }
+    }
+
     private static DecodedBitmap BuildBitmap(
         PsdHeader header,
         int targetWidth,
         int targetHeight,
-        byte[][] planes)
+        byte[][] planes,
+        bool hasAlpha)
     {
-        var pixels = Compose(header, targetWidth, targetHeight, planes);
+        var pixels = Compose(header, targetWidth, targetHeight, planes, hasAlpha);
         return new DecodedBitmap(
             targetWidth,
             targetHeight,
@@ -503,7 +611,7 @@ internal static class PsdPreviewDecoder
             header.Height,
             targetWidth / (double)header.Width)
         {
-            HasAlpha = false
+            HasAlpha = hasAlpha
         };
     }
 
@@ -511,7 +619,8 @@ internal static class PsdPreviewDecoder
         PsdHeader header,
         int targetWidth,
         int targetHeight,
-        byte[][] planes)
+        byte[][] planes,
+        bool hasAlpha)
     {
         var pixels = GC.AllocateUninitializedArray<byte>(checked(targetWidth * targetHeight * 4));
         var pixelCount = targetWidth * targetHeight;
@@ -597,7 +706,120 @@ internal static class PsdPreviewDecoder
             }
         }
 
+        if (hasAlpha)
+        {
+            var alpha = planes[planes.Length - 1];
+            for (var index = 0; index < pixelCount; index++)
+            {
+                var value = alpha[index];
+                var offset = index * 4;
+                if (value == 255)
+                {
+                    continue;
+                }
+
+                if (value == 0)
+                {
+                    pixels[offset] = 0;
+                    pixels[offset + 1] = 0;
+                    pixels[offset + 2] = 0;
+                }
+                else
+                {
+                    pixels[offset] = (byte)((pixels[offset] * value + 127) / 255);
+                    pixels[offset + 1] = (byte)((pixels[offset + 1] * value + 127) / 255);
+                    pixels[offset + 2] = (byte)((pixels[offset + 2] * value + 127) / 255);
+                }
+
+                pixels[offset + 3] = value;
+            }
+        }
+
         return pixels;
+    }
+
+    private static bool CanApplyRgbIcc(PsdHeader header, byte[]? profile)
+    {
+        if (header.ColorMode != ColorModeRgb || profile is null || profile.Length < 132)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var colorSpace = SKColorSpace.CreateIcc(profile);
+            return colorSpace is not null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static DecodedBitmap ApplyRgbIcc(DecodedBitmap bitmap, byte[] profile)
+    {
+        try
+        {
+            using var sourceSpace = SKColorSpace.CreateIcc(profile);
+            if (sourceSpace is null)
+            {
+                return bitmap;
+            }
+
+            var sourceInfo = new SKImageInfo(
+                bitmap.Width,
+                bitmap.Height,
+                SKColorType.Bgra8888,
+                SKAlphaType.Premul,
+                sourceSpace);
+            using var source = new SKBitmap();
+            unsafe
+            {
+                fixed (byte* pixels = bitmap.Pixels)
+                {
+                    if (!source.InstallPixels(sourceInfo, (IntPtr)pixels, bitmap.Stride))
+                    {
+                        return bitmap;
+                    }
+
+                    var destinationInfo = new SKImageInfo(
+                        bitmap.Width,
+                        bitmap.Height,
+                        SKColorType.Bgra8888,
+                        SKAlphaType.Premul,
+                        SKColorSpace.CreateSrgb());
+                    using var destination = new SKBitmap(destinationInfo);
+                    using (var canvas = new SKCanvas(destination))
+                    {
+                        canvas.DrawBitmap(
+                            source,
+                            new SKRect(0, 0, bitmap.Width, bitmap.Height),
+                            SKSamplingOptions.Default,
+                            null);
+                    }
+
+                    var converted = destination.GetPixelSpan()
+                        .Slice(0, checked(bitmap.Width * bitmap.Height * 4))
+                        .ToArray();
+                    return new DecodedBitmap(
+                        bitmap.Width,
+                        bitmap.Height,
+                        converted,
+                        bitmap.SourceWidth,
+                        bitmap.SourceHeight,
+                        bitmap.Scale,
+                        bitmap.IsProxy)
+                    {
+                        HasAlpha = bitmap.HasAlpha
+                    };
+                }
+            }
+        }
+        catch
+        {
+            // A bad profile or a failed draw leaves the untransformed pixels in place.
+            return bitmap;
+        }
     }
 
     private static void LabToRgb(
@@ -715,16 +937,18 @@ internal static class PsdPreviewDecoder
                 throw Failure(ImageLoadFailure.Corrupt, "The PSD image resources are truncated.", path);
             }
 
-            var (iccProfile, hasRealMergedData) = ReadResources(stream, resourcesEnd, path);
+            var (iccProfile, hasRealMergedData, thumbnail) = ReadResources(stream, resourcesEnd, path);
             stream.Position = resourcesEnd;
 
             var layerMaskLength = ReadUInt32(stream);
-            var layerMaskEnd = stream.Position + layerMaskLength;
+            var layerMaskStart = stream.Position;
+            var layerMaskEnd = layerMaskStart + layerMaskLength;
             if (layerMaskEnd > stream.Length)
             {
                 throw Failure(ImageLoadFailure.Corrupt, "The PSD layer section is truncated.", path);
             }
 
+            var hasMergedTransparency = ReadMergedTransparency(stream, layerMaskStart, layerMaskEnd);
             stream.Position = layerMaskEnd;
             var imageDataOffset = stream.Position;
             var hasComposite = hasRealMergedData != false &&
@@ -735,7 +959,9 @@ internal static class PsdPreviewDecoder
                 iccProfile,
                 imageDataOffset,
                 stream.Length,
-                hasComposite);
+                hasComposite,
+                hasMergedTransparency,
+                thumbnail);
         }
         catch (ImageLoadException)
         {
@@ -745,6 +971,72 @@ internal static class PsdPreviewDecoder
         {
             throw Failure(ImageLoadFailure.Corrupt, "The PSD is truncated.", path, exception);
         }
+    }
+
+    private static bool ReadMergedTransparency(FileStream stream, long sectionStart, long sectionEnd)
+    {
+        if (sectionEnd - sectionStart < 8)
+        {
+            return false;
+        }
+
+        try
+        {
+            stream.Position = sectionStart;
+            var layerInfoLength = ReadUInt32(stream);
+            if (layerInfoLength > sectionEnd - stream.Position)
+            {
+                return false;
+            }
+
+            stream.Position += layerInfoLength;
+            if (stream.Position + 4 > sectionEnd)
+            {
+                return false;
+            }
+
+            var globalMaskLength = ReadUInt32(stream);
+            if (globalMaskLength > sectionEnd - stream.Position)
+            {
+                return false;
+            }
+
+            stream.Position += globalMaskLength;
+            Span<byte> signature = stackalloc byte[4];
+            Span<byte> key = stackalloc byte[4];
+            while (stream.Position + 12 <= sectionEnd)
+            {
+                stream.ReadExactly(signature);
+                if (!signature.SequenceEqual("8BIM"u8) && !signature.SequenceEqual("8B64"u8))
+                {
+                    return false;
+                }
+
+                stream.ReadExactly(key);
+                var dataLength = ReadUInt32(stream);
+                if (dataLength > sectionEnd - stream.Position)
+                {
+                    return false;
+                }
+
+                if (key.SequenceEqual("Mtrn"u8) ||
+                    key.SequenceEqual("Mt16"u8) ||
+                    key.SequenceEqual("Mt32"u8))
+                {
+                    return true;
+                }
+
+                stream.Position += dataLength;
+                var padding = (4 - (dataLength % 4)) % 4;
+                stream.Position += padding;
+            }
+        }
+        catch (EndOfStreamException)
+        {
+            return false;
+        }
+
+        return false;
     }
 
     private static PsdHeader ReadHeader(FileStream stream, string path)
@@ -800,15 +1092,17 @@ internal static class PsdPreviewDecoder
         return new PsdHeader((int)width, (int)height, (int)channels, (int)depth, (int)colorMode);
     }
 
-    private static (byte[]? IccProfile, bool? HasRealMergedData) ReadResources(
+    private static (byte[]? IccProfile, bool? HasRealMergedData, PsdThumbnail? Thumbnail) ReadResources(
         FileStream stream,
         long resourcesEnd,
         string path)
     {
         byte[]? iccProfile = null;
         bool? hasRealMergedData = null;
+        PsdThumbnail? thumbnail = null;
         Span<byte> signature = stackalloc byte[4];
         Span<byte> versionInfo = stackalloc byte[5];
+        Span<byte> thumbnailHeader = stackalloc byte[28];
 
         while (stream.Position + 12 <= resourcesEnd)
         {
@@ -859,6 +1153,27 @@ internal static class PsdPreviewDecoder
                 stream.ReadExactly(versionInfo);
                 hasRealMergedData = versionInfo[4] != 0;
             }
+            else if (id == ResourceThumbnail && thumbnail is null && size >= 28)
+            {
+                var headerStart = stream.Position;
+                stream.ReadExactly(thumbnailHeader);
+                var format = BinaryPrimitives.ReadUInt32BigEndian(thumbnailHeader[..4]);
+                var width = BinaryPrimitives.ReadUInt32BigEndian(thumbnailHeader[4..8]);
+                var height = BinaryPrimitives.ReadUInt32BigEndian(thumbnailHeader[8..12]);
+                var jpegSize = BinaryPrimitives.ReadUInt32BigEndian(thumbnailHeader[20..24]);
+                if (format == 1 &&
+                    width is > 0 and <= int.MaxValue &&
+                    height is > 0 and <= int.MaxValue &&
+                    jpegSize is > 0 and <= MaxThumbnailBytes &&
+                    28L + jpegSize <= size)
+                {
+                    var jpeg = new byte[(int)jpegSize];
+                    stream.ReadExactly(jpeg);
+                    thumbnail = new PsdThumbnail((int)width, (int)height, jpeg);
+                }
+
+                stream.Position = headerStart;
+            }
 
             stream.Position = dataEnd;
             if ((size & 1) != 0)
@@ -868,7 +1183,7 @@ internal static class PsdPreviewDecoder
         }
 
         stream.Position = resourcesEnd;
-        return (iccProfile, hasRealMergedData);
+        return (iccProfile, hasRealMergedData, thumbnail);
     }
 
     private static FileStream Open(string path) =>
@@ -903,10 +1218,14 @@ internal static class PsdPreviewDecoder
 
     private sealed record PsdHeader(int Width, int Height, int Channels, int Depth, int ColorMode);
 
+    private sealed record PsdThumbnail(int Width, int Height, byte[] Jpeg);
+
     private sealed record PsdLayout(
         PsdHeader Header,
         byte[]? IccProfile,
         long ImageDataOffset,
         long FileLength,
-        bool HasComposite);
+        bool HasComposite,
+        bool HasMergedTransparency,
+        PsdThumbnail? Thumbnail);
 }

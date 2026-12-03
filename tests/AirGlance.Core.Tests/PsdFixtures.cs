@@ -166,6 +166,25 @@ internal static class PsdFixtures
             compression: 3);
     }
 
+    public static string WriteZipPredicted16(string directory, string name = "rgb16-zip-predicted.psd")
+    {
+        var planes = BuildRgbQuadrants(80, 40, 16);
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            16,
+            RgbChannels,
+            80,
+            40,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            compression: 3);
+    }
+
     public static string WriteZip16(string directory, string name = "rgb16-zip.psd")
     {
         var planes = BuildRgbQuadrants(80, 40, 16);
@@ -183,6 +202,101 @@ internal static class PsdFixtures
             hasMerged: true,
             withLayerSection: false,
             compression: 2);
+    }
+
+    public static string WriteRgbAlpha(
+        string directory,
+        bool withMtrn = true,
+        string name = "rgb-alpha.psd")
+    {
+        const int width = 80;
+        const int height = 40;
+        const int planeBytes = width * height;
+        var planes = new byte[4 * planeBytes];
+        var halfWidth = width / 2;
+        var halfHeight = height / 2;
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var (red, green, blue) = (x < halfWidth, y < halfHeight) switch
+                {
+                    (true, true) => (220, 40, 40),
+                    (false, true) => (40, 200, 80),
+                    (true, false) => (40, 80, 220),
+                    _ => (240, 210, 60)
+                };
+
+                var offset = y * width + x;
+                planes[offset] = (byte)red;
+                planes[planeBytes + offset] = (byte)green;
+                planes[2 * planeBytes + offset] = (byte)blue;
+                planes[3 * planeBytes + offset] = (byte)(x < halfWidth ? 128 : 64);
+            }
+        }
+
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            8,
+            4,
+            width,
+            height,
+            planes,
+            rle: true,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            layerMaskSection: withMtrn ? MergedTransparencySection() : null);
+    }
+
+    public static byte[] MergedTransparencySection()
+    {
+        using var stream = new MemoryStream();
+        WriteUInt32(stream, 0); // layer info length
+        WriteUInt32(stream, 0); // global layer mask length
+        stream.Write(Encoding.ASCII.GetBytes("8BIM"));
+        stream.Write(Encoding.ASCII.GetBytes("Mtrn"));
+        WriteUInt32(stream, 0);
+        return stream.ToArray();
+    }
+
+    public static string WriteThumbnailOnly(
+        string directory,
+        string name = "thumbnail-only.psd",
+        byte[]? jpeg = null)
+    {
+        const int width = 80;
+        const int height = 40;
+        jpeg ??= File.ReadAllBytes(
+            Path.Combine(AppContext.BaseDirectory, "Assets", "orientation-1.jpg"));
+        var resource = new byte[28 + jpeg.Length];
+        BinaryPrimitives.WriteUInt32BigEndian(resource.AsSpan(0, 4), 1);
+        BinaryPrimitives.WriteUInt32BigEndian(resource.AsSpan(4, 4), width);
+        BinaryPrimitives.WriteUInt32BigEndian(resource.AsSpan(8, 4), height);
+        BinaryPrimitives.WriteUInt32BigEndian(resource.AsSpan(12, 4), 0);
+        BinaryPrimitives.WriteUInt32BigEndian(resource.AsSpan(16, 4), (uint)jpeg.Length);
+        BinaryPrimitives.WriteUInt32BigEndian(resource.AsSpan(20, 4), (uint)jpeg.Length);
+        BinaryPrimitives.WriteUInt16BigEndian(resource.AsSpan(24, 2), 24);
+        BinaryPrimitives.WriteUInt16BigEndian(resource.AsSpan(26, 2), 1);
+        jpeg.CopyTo(resource.AsSpan(28));
+
+        var planes = new byte[width * height * 3];
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            8,
+            3,
+            width,
+            height,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: false,
+            withLayerSection: false,
+            thumbnailResource: resource);
     }
 
     public static string WriteLab(string directory, string name = "lab.psd")
@@ -239,7 +353,9 @@ internal static class PsdFixtures
         bool withIcc,
         bool hasMerged,
         bool withLayerSection,
-        int compression = -1)
+        int compression = -1,
+        byte[]? layerMaskSection = null,
+        byte[]? thumbnailResource = null)
     {
         var bytesPerSample = depth / 8;
         var expected = (long)channels * width * height * bytesPerSample;
@@ -255,11 +371,16 @@ internal static class PsdFixtures
         WriteHeader(stream, channels, width, height, depth, colorMode);
         WriteUInt32(stream, 0); // color mode data section
 
-        var resources = BuildResources(withIcc, hasMerged);
+        var resources = BuildResources(withIcc, hasMerged, thumbnailResource);
         WriteUInt32(stream, (uint)resources.Length);
         stream.Write(resources);
 
-        if (withLayerSection)
+        if (layerMaskSection is not null)
+        {
+            WriteUInt32(stream, (uint)layerMaskSection.Length);
+            stream.Write(layerMaskSection);
+        }
+        else if (withLayerSection)
         {
             WriteUInt32(stream, 20);
             stream.Write(new byte[20]);
@@ -303,12 +424,18 @@ internal static class PsdFixtures
         var payload = (byte[])planes.Clone();
         if (compression == 3)
         {
-            if (depth != 8)
+            if (depth == 8)
             {
-                throw new ArgumentException("The prediction fixture only supports 8-bit planes.", nameof(depth));
+                ApplyPrediction(payload, width, height, channels);
             }
-
-            ApplyPrediction(payload, width, height, channels);
+            else if (depth == 16)
+            {
+                ApplyPrediction16(payload, width, height, channels);
+            }
+            else
+            {
+                throw new ArgumentException("The prediction fixture only supports 8 and 16-bit planes.", nameof(depth));
+            }
         }
 
         using var zlib = new ZLibStream(stream, CompressionLevel.Optimal, leaveOpen: true);
@@ -325,6 +452,27 @@ internal static class PsdFixtures
                 for (var x = width - 1; x >= 1; x--)
                 {
                     data[offset + x] = (byte)(data[offset + x] - data[offset + x - 1]);
+                }
+            }
+        }
+    }
+
+    private static void ApplyPrediction16(byte[] data, int width, int height, int channels)
+    {
+        var rowBytes = width * 2;
+        for (var channel = 0; channel < channels; channel++)
+        {
+            for (var y = 0; y < height; y++)
+            {
+                var rowStart = (channel * height + y) * rowBytes;
+                for (var x = width - 1; x >= 1; x--)
+                {
+                    var offset = rowStart + x * 2;
+                    var current = (data[offset] << 8) | data[offset + 1];
+                    var previous = (data[offset - 2] << 8) | data[offset - 1];
+                    var difference = (current - previous) & 0xFFFF;
+                    data[offset] = (byte)(difference >> 8);
+                    data[offset + 1] = (byte)difference;
                 }
             }
         }
@@ -375,7 +523,7 @@ internal static class PsdFixtures
         BinaryPrimitives.WriteUInt16BigEndian(destination.AsSpan(offset, 2), sample);
     }
 
-    private static byte[] BuildResources(bool withIcc, bool hasMerged)
+    private static byte[] BuildResources(bool withIcc, bool hasMerged, byte[]? thumbnailResource)
     {
         using var stream = new MemoryStream();
         if (withIcc)
@@ -383,6 +531,11 @@ internal static class PsdFixtures
             var profile = File.ReadAllBytes(
                 Path.Combine(AppContext.BaseDirectory, "Assets", "profiles", "DisplayP3.icc"));
             WriteResource(stream, 1039, profile);
+        }
+
+        if (thumbnailResource is not null)
+        {
+            WriteResource(stream, 1036, thumbnailResource);
         }
 
         if (hasMerged)

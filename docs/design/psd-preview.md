@@ -1,8 +1,8 @@
 # PSD 预览可行性评估
 
 > 状态：spike 已实现（分支 `spike/psd-composite`）。只读合并图，纯托管实现；
-> 支持 RGB/灰度/CMYK/Lab 8/16 位 raw/RLE/ZIP（8 位 prediction）；Indexed、32 位、
-> PSB、alpha 和 1036 缩略图回退仍在范围外。
+> 支持 RGB/灰度/CMYK/Lab 8/16 位 raw/RLE/ZIP（8/16 位 prediction）、`Mtrn` alpha、
+> RGB ICC 和 1036 缩略图回退；Indexed、32 位和 PSB 仍在范围外。
 > 评估对象是 AirGlance 0.8.0 的源码树。
 
 | 问题 | 结论 |
@@ -12,7 +12,7 @@
 | 新依赖 | 无；纯托管，AOT/三平台/30 MB 包预算不受影响 |
 | 工作量 | MVP 4–6 人日；完整版 15–22 人日 |
 | 最大风险 | 关闭 Maximize Compatibility 的 PSD 没有合并图；CMYK/Lab 颜色只能近似 |
-| 建议 | 保留 spike 范围，按第 11 节继续补 Lab/alpha/缩略图，或用真实文件验收后决定 |
+| 建议 | 保留 spike 范围，按第 11 节继续补 Indexed/Bitmap/32 位/PSB，或用真实文件验收后决定 |
 
 ## 结论
 
@@ -33,8 +33,9 @@
    `Activator.CreateInstance`，和 NativeAOT 规则冲突；psd_sdk 只支持 RGB/灰度，且要
    维护六个 RID 的原生构建；Magick.NET 的 Q8 包是 97.19 MB（AnyCPU）或 41.71 MB
    （x64），会撞破 30 MB 的 zip 预算。
-7. **Spike 已按该范围执行。** 真实样本验证了合并图存在性、画面和耗时；RGB/灰度/CMYK
-   8/16 位 raw、RLE 与 ZIP 已能预览，Lab/alpha/1036 等按第 11 节的后续项处理。
+7. **Spike 已按该范围执行。** 真实样本验证了合并图存在性、画面和耗时；RGB/灰度/CMYK/Lab
+   8/16 位 raw、RLE 与 ZIP、`Mtrn` alpha、RGB ICC 和 1036 回退已能工作，Indexed/32 位/PSB
+   等按第 11 节的后续项处理。
 
 ## 1. 需求边界
 
@@ -111,7 +112,7 @@ Image data        (2 B 压缩方式 + 合并图数据)      ← 只读这一段
 
 | mode | 名称 | 预览策略 | 阶段 |
 | --- | --- | --- | --- |
-| 3 | RGB | 3 或更多通道；基准 3 通道是颜色，多出的通道可能是透明，也可能是保存的 alpha/专色 | 已实现（不透明） |
+| 3 | RGB | 3 或更多通道；基准 3 通道是颜色，多出的通道可能是透明，也可能是保存的 alpha/专色 | 已实现（`Mtrn` alpha 可选） |
 | 1 | Grayscale | 1 或 2 通道；复制到 RGB | 已实现 |
 | 4 | CMYK | 存的是**倒置**值；先取反，再做朴素换算 | 已实现 |
 | 9 | Lab | L 0–255 → 0–100，a/b 0–255 → −128…127；Lab → XYZ → sRGB | 已实现（D50 近似） |
@@ -124,7 +125,7 @@ Image data        (2 B 压缩方式 + 合并图数据)      ← 只读这一段
 透明还是保存的选区和专色。把第 4 通道一律当 alpha，会把“不透明背景 + 一个保存的
 alpha 通道”显示成透明空洞。可靠信号是 layer/mask 段里的 `Mtrn` / `Mt16` / `Mt32`
 tagged block（“Saving Merged Transparency”）：出现才说明合并图保存了透明。
-spike 先按不透明输出，P1 再解析这几个 tag 决定是否预乘 alpha。
+spike 已解析这几个 tag：存在时把第一个额外通道当 alpha 并预乘；不存在时按不透明输出。
 
 CMYK 的倒置有公开实现佐证：psd-tools 在转 PIL 图像时明确执行
 `ImageChops.invert(image)`（[pil_io.py](https://github.com/psd-tools/psd-tools/blob/main/src/psd_tools/api/pil_io.py)）。
@@ -150,12 +151,13 @@ CMYK 的倒置有公开实现佐证：psd-tools 在转 PIL 图像时明确执行
 | Lab 8/16-bit（D50 近似） | ✓ | | |
 | Raw + RLE + ZIP（2） | ✓ | | |
 | RGB/灰度/CMYK 16-bit | ✓ | | |
-| ZIP + prediction（3） | 8-bit ✓ | 16-bit | |
+| ZIP + prediction（3） | 8/16-bit ✓ | | |
 | 截断 image data（best effort） | ✓ | | |
-| 内嵌 1036 缩略图回退 | | ✓ | |
+| 内嵌 1036 缩略图回退（无合并图） | ✓ | | |
+| RGB ICC → sRGB | ✓ | | |
+| 透明通道（`Mtrn` 判定） | ✓ | | |
+| 1036 快路径（有合并图时） | | ✓ | |
 | Indexed / Bitmap | | ✓ | |
-| RGB ICC → sRGB | | ✓ | |
-| 透明通道（`Mtrn` 判定） | | ✓ | |
 | PSB（`.psb`） | | | ✓ |
 | 32-bit float | | | ✓ |
 | 100% tile 流式（>40 MP） | | | ✓ |
@@ -229,7 +231,7 @@ SkiaSharp 4.157 的 `SKCodec` 没有 PSD 解码器；只把 `.psd` 加进 `Suppo
   颜色模式转换、错误分类。
 - `src/AirGlance.Core/Imaging/ImageDecoder.Psd.cs`：`DecodePsdRaw` 转发。
 - `tests/AirGlance.Core.Tests/PsdFixtures.cs`、`PsdPreviewTests.cs`：运行时 fixture
-  和 16 条测试。
+  和 21 条测试。
 - `docs/design/psd-preview.md`：本评估与 spike 记录。
 
 ### 4.2 预览解码流水线
@@ -252,9 +254,9 @@ OpenRead (FileShare.ReadWrite | Delete, RandomAccess)
 RLE 行表允许 seek 跳过不需要的行；ZIP 只能顺序解压，但仍然逐行写入目标平面。
 全分辨率解码才分配 `width × height × 4` 的 BGRA。
 
-**缩略图。** 目前没有 1036 快路径；160 px 请求仍走合并图采样。对 10.6 MB/185 层的
-文件，行采样只解 160 行左右，实测 AOT 下约 10 ms；但 16-bit/ZIP 大文件会慢，P1 再
-补内嵌缩略图。
+**缩略图。** 无合并图但有 1036 JPEG 时，`Decode` 返回缩略图并把格式标为
+`PSD thumbnail`；有合并图时仍走合并图，1036 快路径留作 P1。160 px 请求目前解合并图，
+对 10.6 MB/185 层的文件 AOT 下约 10 ms。
 
 ### 4.3 全分辨率与 100%
 
@@ -271,15 +273,16 @@ image data 看压缩字段是否有效，用来判断有没有合并图；不解
 - `FormatName = "PSD"`；
 - `BitDepth = header.Depth`（1/8/16/32）；
 - `RawWidth/Height`、`DisplayWidth/Height` 相同，`Orientation = TopLeft`；
-- `IccDescription` 从 1039 读出后交给 `IccProfile.ReadDescription`；
-  `IccAppliedToPixels = false`；
+- `IccDescription` 从 1039 读出后交给 `IccProfile.ReadDescription`；RGB profile 能建
+  色彩空间时 `IccAppliedToPixels = true`，CMYK/Lab 为 false；
 - `FrameCount = 1`；
-- `HasAlpha` 暂不报告，输出固定不透明。
+- 没有合并图但有 1036 时 `FormatName = "PSD thumbnail"`；
+- `HasAlpha` 由 `Mtrn`/`Mt16`/`Mt32` 决定，输出预乘 alpha。
 
 ### 4.5 颜色策略
 
-- **RGB + ICC**：P1 用 `SKColorSpace.CreateIcc` 建源色彩空间，把解码后的 BGRA
-  画进 sRGB surface，让 Skia 做转换；这不需要新依赖。
+- **RGB + ICC**：已实现。用 `SKColorSpace.CreateIcc` 建源色彩空间，把解码后的 BGRA
+  画进 sRGB surface；`IccAppliedToPixels = true`。
 - **CMYK**：已实现倒置 + 朴素换算（`R = 255 − min(255, C + K)` 等），不应用 CMYK
   ICC，`IccAppliedToPixels = false`。
 - **Lab**：已实现 D50 白点 → XYZ → D65/sRGB 的近似转换；不应用 Lab ICC。
@@ -299,8 +302,9 @@ image data 看压缩字段是否有效，用来判断有没有合并图；不解
 | 通道 | 1–56；合并图通道数以 header 为准，数据不足即 `Corrupt`，多出的通道忽略 |
 | 行表 | 每项 ≤ 文件剩余字节；总行字节 ≤ 文件剩余字节 |
 | PackBits 行 | 解码输出必须恰好等于行字节数（Bitmap 是 `ceil(width/8)`），超出即 `Corrupt` |
-| zlib | 已支持 ZIP 2 与 8 位 prediction；16 位 prediction 报 `UnsupportedVariant`；解压上限 512 MiB |
+| zlib | 已支持 ZIP 2 与 8/16 位 prediction；解压上限 512 MiB |
 | ICC | ≤4 MiB，和现有 `ImageHeaderReader` 的上限一致 |
+| 缩略图 | 1036 的 JPEG ≤4 MiB；只支持 format 1 |
 | 资源块 | 数量 ≤10,000，每块长度 ≤ 文件剩余字节 |
 | 图层段 | 长度 ≤ 文件剩余字节；只 seek，不分配 |
 | 偏移 | 全部用 `long`；`FileStream` 用 `FileOptions.RandomAccess` |
@@ -329,7 +333,7 @@ image data 看压缩字段是否有效，用来判断有没有合并图；不解
 | `docs/architecture.md` / `architecture.zh-CN.md` | 解码器列表 |
 | `docs/shipping.md` / `shipping.zh-CN.md` | MSIX 文件关联列表 |
 | `CHANGELOG.md` | Unreleased 条目 |
-| `tests/AirGlance.Core.Tests` | fixture 和 16 条测试 |
+| `tests/AirGlance.Core.Tests` | fixture 和 21 条测试 |
 
 `SupportedFormats.Extensions` 同时被文件夹扫描、打开对话框、拖放、命令行和
 双视图的路径检查使用，所以加一个扩展名就自动覆盖这些入口。
@@ -359,7 +363,7 @@ RLE 行：行表计数 16，PackBits 解出 1024 字节，与 1024 px 行宽一�
 | 24 MP 16-bit ZIP，fit 预览 | ≤1.2 s | ≤250 MB | zlib 全流解压 + 16→8 转换 |
 | 100 MP RGB 8-bit RLE，fit 预览 | ≤2.0 s | ≤300 MB | 按行采样，不分配 400 MB 全图 |
 | 24 MP 全分辨率 | ≤1.5 s | ≤200 MB | 96 MB BGRA + 行缓冲 |
-| 160 px 缩略图 | ≤30 ms | ≤10 MB | 从合并图采样；内嵌 1036 尚未实现 |
+| 160 px 缩略图 | ≤30 ms | ≤10 MB | 无合并图时用 1036；有合并图时仍解合并图 |
 
 参照现有目标：24 MP JPEG 首帧 ≤500 ms、峰值 ≤250 MB；Windows zip ≤30 MB
 （[performance.md](../performance.md)、[README](../../README.md)）。
@@ -368,8 +372,9 @@ RLE 行：行表计数 16，PackBits 解出 1024 字节，与 1024 px 行宽一�
 
 | 风险 | 影响 | 概率 | 对策 |
 | --- | --- | --- | --- |
-| 关闭 Maximize Compatibility，没有合并图 | 打不开 | 中 | 读 1057 + image data 为空；报 `NoComposite`；P1 回退 1036 缩略图 |
-| CMYK/Lab 没有 ICC，颜色偏 | 画面不准 | 中 | 朴素换算 + 信息面板标注；RGB ICC 用 Skia；以后可选 lcms2 |
+| 关闭 Maximize Compatibility，没有合并图 | 打不开或只有缩略图 | 中 | 有 1036 时回退缩略图并标 `PSD thumbnail`；没有才报 `NoComposite` |
+| CMYK/Lab 没有 ICC，颜色偏 | 画面不准 | 中 | RGB ICC 已用 Skia；CMYK/Lab 仍是朴素换算，信息面板标注 |
+| 4 通道但没有 `Mtrn` | 透明被忽略 | 中 | 只认 `Mtrn`/`Mt16`/`Mt32`，不做启发式，避免把专色当透明 |
 | 16/32-bit ZIP 内存峰值 | 大文件 OOM | 中低 | 有界 zlib、逐行采样、预览预算、拒绝超大源 |
 | 恶意/损坏 PSD | 崩溃或内存放大 | 低 | 长度/行数/输出上限、corrupt fixtures、fuzz |
 | >40 MP 的 100% | 只能看预览 | 低 | 状态栏说明；P2 加 tile 流式 |
@@ -395,8 +400,12 @@ RLE 行：行表计数 16，PackBits 解出 1024 字节，与 1024 px 行宽一�
 | RGB 16-bit raw | 16 位大端取样 |
 | CMYK 8-bit raw | 倒置与朴素换算 |
 | ZIP（2） | zlib 平面解压 |
-| ZIP + prediction（3） | 8 位逐行差分还原 |
+| ZIP + prediction（3） | 8/16 位逐行差分还原 |
 | 16-bit ZIP（2） | 16 位大端取样 |
+| Mtrn alpha | 额外通道识别、预乘 |
+| 无 Mtrn 的 4 通道 | 第 4 通道按专色忽略、输出不透明 |
+| RGB ICC | Display P3 → sRGB 像素变化 |
+| 1036 缩略图 | 无合并图时回退，格式报告 `PSD thumbnail` |
 | 截断 image data | best-effort，缺失尾部填黑 |
 | 带 ICC 资源 | 1039 元数据描述 |
 | 非空图层段 | 按长度跳过 |
@@ -405,10 +414,10 @@ RLE 行：行表计数 16，PackBits 解出 1024 字节，与 1024 px 行宽一�
 
 ### 8.2 单元测试
 
-`PsdPreviewTests` 16 条：RLE/raw/ZIP 四象限、8 位 prediction、16 位 ZIP、预览缩放、
-灰度、16 位、图层段跳过、ICC 元数据、无合并图、截断 best-effort、CMYK、Lab、
-`DecodeFullRaw`、扩展名门禁。
-Core 全套 **318 passed**，App **92 passed**。
+`PsdPreviewTests` 21 条：RLE/raw/ZIP 四象限、8/16 位 prediction、16 位 ZIP、预览缩放、
+灰度、16 位、图层段跳过、ICC 元数据与转换、Mtrn alpha、无合并图、1036 回退、截断
+best-effort、CMYK、Lab、`DecodeFullRaw`、扩展名门禁。
+Core 全套 **323 passed**，App **92 passed**。
 
 ### 8.3 真实文件验收
 
@@ -419,7 +428,7 @@ Core 全套 **318 passed**，App **92 passed**。
 - `rgb16.psd`（4 × 4，16-bit RGB）：解码成功；
 - `cmyk16.psd`（4 × 4，16-bit CMYK）：解码成功；
 - `lab8-4x4.psd`（4 × 4，8-bit Lab）：解码成功；
-- 用户样本目录的全部 13 个 synthetic 文件：除 `no-composite.psd` 外都能解码；
+- 用户样本目录的 17 个 synthetic 文件：除 `no-composite.psd` 外都能解码；
 - 用户 real 目录的 5 个文件：全部成功打开。
 
 尚未覆盖：关闭 Maximize Compatibility 的真实文件、PSB、100+ MP、真实 Photoshop
@@ -428,8 +437,8 @@ Core 全套 **318 passed**，App **92 passed**。
 
 ### 8.4 应用级与发布
 
-- AOT `win-x64` 发布通过；0.8.3 包的 AOT 二进制打开 `Adidas1.psd` 首帧 264.8 ms，
-  decode 11.0 ms，峰值 52.7 MB。
+- AOT `win-x64` 发布通过；0.8.4 包的 AOT 二进制打开 `Adidas1.psd` 首帧 338.0 ms，
+  decode 11.2 ms，峰值 72.5 MB。
 - `--bench=decode` 的 JIT/AOT 结果见第 11 节。
 - 打包脚本的 30 MB 预算通过（21.54 MB）；MSIX 关联未在本分支实测。
 
@@ -451,10 +460,10 @@ MVP 约 1–1.5 周；完整版约 3–4.5 周（一个人、熟悉代码库）�
 
 1. 用 5 个真实 Photoshop 文件验收（RGB8、16-bit、CMYK、关闭兼容性、10 MB+ 多图层），
    记录到 `docs/psd-validation.md`；
-2. 补 Indexed/Bitmap、16 位 ZIP prediction 和 ICC 转换，这是剩余的真实文件长尾；
-3. 补 `Mtrn` alpha 判定和 1036 缩略图回退；
+2. 补 Indexed/Bitmap、32 位和 CMYK/Lab ICC 转换，这是剩余的真实文件长尾；
+3. 补 1036 快路径（有合并图时）和 40 MP 以上的 tile/100%；
 4. 优化 40 MP 的 100% 路径，避免 `DecodeRaw` 同时保留托管和非托管两份输出；
-5. PSB 和 tile 流式按真实需求排期。
+5. PSB 按真实需求排期。
 
 停止条件（如果要继续投入）：
 
@@ -472,14 +481,15 @@ MVP 约 1–1.5 周；完整版约 3–4.5 周（一个人、熟悉代码库）�
 
 ### 已实现
 
-- `PsdPreviewDecoder`：26 B header、resources（1039/1057）、跳过 layer/mask、raw/RLE/ZIP
-  合并图、RGB/灰度/CMYK/Lab 8/16 位、8 位 ZIP prediction、截断 image data 的
-  best-effort 预览、`NoComposite` / `UnsupportedVariant` / `Corrupt`。
+- `PsdPreviewDecoder`：26 B header、resources（1036/1039/1057）、跳过 layer/mask、
+  raw/RLE/ZIP 合并图、RGB/灰度/CMYK/Lab 8/16 位、8/16 位 ZIP prediction、`Mtrn` alpha、
+  RGB ICC → sRGB、1036 缩略图回退、截断 image data 的 best-effort 预览、
+  `NoComposite` / `UnsupportedVariant` / `Corrupt`。
 - `.psd` 进入 `SupportedFormats`；`Decode` / `ReadMetadata` / `DecodeFullRaw` 路由；
   `DecodeAnimation` 返回 null。
 - App：`NoComposite` / `UnsupportedVariant` 的中英文错误和提示；MSIX、macOS、Linux
   文件关联。
-- 测试：`PsdPreviewTests` 16 条，Core 318、App 92 通过。
+- 测试：`PsdPreviewTests` 21 条，Core 323、App 92 通过。
 - AOT `win-x64` 发布通过。
 
 ### 实测
@@ -506,22 +516,25 @@ RGB 8-bit raw/RLE。
 在 `Adidas1.psd` + `test.psd` 两个文件上 `thumbnail_ms=26.5`、并行 2.9 ms、
 `peak_ws_mb=31.1`。
 
-本地包验证：`packaging/scripts/pack.ps1 -Version 0.8.3-psdspike -Runtime win-x64 -Aot`
-生成 `artifacts/psd-spike/AirGlance-0.8.3-psdspike-win-x64.zip`，**21.54 MB**
-（SHA256 `f1cb84a7f7e41acffcf741f5ee0da7961ffaa7c7fbd138520d628b14a598e041`），
+本地包验证：`packaging/scripts/pack.ps1 -Version 0.8.4-psdspike -Runtime win-x64 -Aot`
+生成 `artifacts/psd-spike/AirGlance-0.8.4-psdspike-win-x64.zip`，**21.54 MB**
+（SHA256 `7ce61a245c358190dd2e19992973f4f7e889a162c41d1cf5f8b0861dc96ae245`），
 解压后没有 PDB，包含 `LICENSE` 和 `THIRD-PARTY-NOTICES.md`。解压出的
-`AirGlance.exe --bench=startup Adidas1.psd` 首帧 **264.8 ms**、decode **11.0 ms**、
-峰值 52.7 MB。用户 real 目录的 5 个文件全部打开；synthetic 目录的 13 个文件里，
-除 `no-composite.psd` 外全部解码成功（ZIP、CMYK、16 位 ZIP、prediction、截断和 Lab）。
+`AirGlance.exe --bench=startup Adidas1.psd` 首帧 **338.0 ms**、decode **11.2 ms**、
+峰值 72.5 MB。用户 real 目录的 5 个文件全部打开；synthetic 目录的 17 个文件里，
+除 `no-composite.psd` 外全部解码成功（ZIP/16 位 ZIP/prediction、CMYK/Lab、Mtrn alpha、
+RGB ICC、1036 回退和截断）。
 
 ### 未做 / 当前限制
 
 - 不合成图层，不读图层像素；图层段只按长度跳过。
-- 支持 RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（含 8 位 prediction）；Indexed、
-  Bitmap、32-bit、PSB 和 16 位 ZIP prediction 报 `UnsupportedVariant`。
+- 支持 RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（含 8/16 位 prediction）；`Mtrn`
+  alpha、RGB ICC 和 1036 回退已实现。Indexed、Bitmap、32-bit 和 PSB 报
+  `UnsupportedVariant`。
 - 截断的 image data 按可用行预览，缺失尾部填黑；头部/资源/行表损坏仍报 `Corrupt`。
-- 合并图一律不透明输出；没有 1036 缩略图回退。
-- 没有 ICC → sRGB 转换；`IccAppliedToPixels=false`。
+- 有合并图时 1036 不作为快路径；胶片条仍解合并图。
+- CMYK/Lab 的 ICC 未应用；RGB ICC 已应用。`IccAppliedToPixels` 只在 RGB + 有效
+  profile + 合并图时为 true。
 - 预览是最近邻采样，不是 box/Lanczos；24 MP 全分辨率 205 MB，略高于 200 MB 预算。
 - 40 MP 的 `DecodeFullRaw` 会同时保留托管输出和非托管副本，峰值更高；P2 直接写
   非托管内存。
@@ -529,8 +542,8 @@ RGB 8-bit raw/RLE。
 
 ### 下一步
 
-1. 补 Indexed/Bitmap、16 位 ZIP prediction 和 ICC 转换。
-2. 用 `Mtrn`/`Mt16`/`Mt32` 判断透明，支持 alpha；补 1036 缩略图回退。
+1. 补 Indexed/Bitmap、32 位和 CMYK/Lab ICC 转换。
+2. 补有合并图时的 1036 快路径；把 alpha 信息显示在信息面板。
 3. 优化全分辨率路径和 100% tile 流式。
 4. 用 5 个真实 Photoshop 文件验收，记录到 `docs/psd-validation.md`。
 

@@ -142,9 +142,29 @@ public sealed class PsdPreviewTests
         Assert.Equal(40, metadata.DisplayHeight);
         Assert.Equal(8, metadata.BitDepth);
         Assert.Equal(1, metadata.FrameCount);
-        Assert.False(metadata.IccAppliedToPixels);
+        Assert.True(metadata.IccAppliedToPixels);
         Assert.NotNull(metadata.IccDescription);
         Assert.Contains("P3", metadata.IccDescription, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Rgb_icc_is_converted_to_srgb()
+    {
+        using var folder = new TempFolder();
+        var plainPath = PsdFixtures.WriteRgb(folder.Path, name: "plain.psd");
+        var iccPath = PsdFixtures.WriteRgb(folder.Path, withIcc: true, name: "icc.psd");
+
+        var plain = ImageDecoder.DecodeFull(plainPath);
+        var converted = ImageDecoder.DecodeFull(iccPath);
+        var plainPixel = Pixel(plain, 4, 4);
+        var convertedPixel = Pixel(converted, 4, 4);
+
+        Assert.True(
+            convertedPixel.R > plainPixel.R + 10,
+            $"converted red {convertedPixel.R} should exceed {plainPixel.R}");
+        Assert.True(
+            convertedPixel.G < plainPixel.G,
+            $"converted green {convertedPixel.G} should be below {plainPixel.G}");
     }
 
     [Fact]
@@ -166,6 +186,27 @@ public sealed class PsdPreviewTests
 
         var metadata = ImageDecoder.ReadMetadata(path);
         Assert.Equal(80, metadata.DisplayWidth);
+
+        var exception = Assert.Throws<ImageLoadException>(() =>
+        {
+            _ = ImageDecoder.DecodeFull(path);
+        });
+        Assert.Equal(ImageLoadFailure.NoComposite, exception.Failure);
+    }
+
+    [Fact]
+    public void Missing_composite_with_thumbnail_uses_the_thumbnail()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteThumbnailOnly(folder.Path);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal("PSD thumbnail", metadata.FormatName);
+
+        var bitmap = ImageDecoder.Decode(path, 160, 160);
+        Assert.Equal(80, bitmap.Width);
+        Assert.Equal(40, bitmap.Height);
+        Assert.True(bitmap.IsProxy);
 
         var exception = Assert.Throws<ImageLoadException>(() =>
         {
@@ -227,6 +268,17 @@ public sealed class PsdPreviewTests
     }
 
     [Fact]
+    public void Sixteen_bit_predicted_zip_composite_decodes_its_quadrants()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteZipPredicted16(folder.Path);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
     public void Sixteen_bit_zip_composite_decodes_its_quadrants()
     {
         using var folder = new TempFolder();
@@ -254,6 +306,37 @@ public sealed class PsdPreviewTests
         Assert.True(red.R > 150, $"red channel was {red.R}");
         Assert.True(red.G < 140, $"green channel was {red.G}");
         Assert.True(red.B < 140, $"blue channel was {red.B}");
+    }
+
+    [Fact]
+    public void Rgb_alpha_with_mtrn_is_premultiplied()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgbAlpha(folder.Path, withMtrn: true);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.True(bitmap.HasAlpha);
+        var pixel = Pixel(bitmap, 4, 4);
+        Assert.Equal(128, pixel.A);
+        Assert.InRange(pixel.R, 108, 112);
+        Assert.InRange(pixel.G, 18, 22);
+        Assert.InRange(pixel.B, 18, 22);
+
+        using var buffer = ImageDecoder.DecodeFullRaw(path);
+        Assert.True(buffer.HasAlpha);
+    }
+
+    [Fact]
+    public void Rgb_alpha_without_mtrn_stays_opaque()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgbAlpha(folder.Path, withMtrn: false);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.False(bitmap.HasAlpha);
+        AssertPixel(bitmap, 4, 4, blue: 40, green: 40, red: 220);
     }
 
     [Fact]
