@@ -88,6 +88,58 @@ internal static class PsdFixtures
             psb: true);
     }
 
+    public static string WriteRgb32(
+        string directory,
+        int compression = 0,
+        bool withAlpha = false,
+        string name = "rgb32.psd",
+        bool psb = false)
+    {
+        const int width = 4;
+        const int height = 4;
+        var channels = withAlpha ? 4 : 3;
+        var planeBytes = width * height * 4;
+        var planes = new byte[channels * planeBytes];
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var (red, green, blue) = (x < 2, y < 2) switch
+                {
+                    (true, true) => (1f, 0f, 0f),
+                    (false, true) => (0f, 1f, 0f),
+                    (true, false) => (0f, 0f, 1f),
+                    _ => (0.5f, 0.5f, 0.5f)
+                };
+                var offset = (y * width + x) * 4;
+                WriteFloat(planes, offset, red);
+                WriteFloat(planes, planeBytes + offset, green);
+                WriteFloat(planes, 2 * planeBytes + offset, blue);
+                if (withAlpha)
+                {
+                    WriteFloat(planes, 3 * planeBytes + offset, x < 2 ? 1f : 0.5f);
+                }
+            }
+        }
+
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            32,
+            channels,
+            width,
+            height,
+            planes,
+            rle: compression == 1,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            compression: compression,
+            layerMaskSection: withAlpha ? MergedTransparencySection(psb) : null,
+            psb: psb);
+    }
+
     public static string WriteGray(
         string directory,
         int width = 80,
@@ -478,9 +530,13 @@ internal static class PsdFixtures
             {
                 ApplyPrediction16(payload, width, height, channels);
             }
+            else if (depth == 32)
+            {
+                ApplyPrediction32(payload, width, height, channels);
+            }
             else
             {
-                throw new ArgumentException("The prediction fixture only supports 8 and 16-bit planes.", nameof(depth));
+                throw new ArgumentException("The prediction fixture only supports 8, 16 and 32-bit planes.", nameof(depth));
             }
         }
 
@@ -523,6 +579,37 @@ internal static class PsdFixtures
             }
         }
     }
+
+    private static void ApplyPrediction32(byte[] data, int width, int height, int channels)
+    {
+        var rowBytes = width * 4;
+        var encoded = new byte[rowBytes];
+        for (var channel = 0; channel < channels; channel++)
+        {
+            for (var y = 0; y < height; y++)
+            {
+                var rowStart = (channel * height + y) * rowBytes;
+                for (var x = 0; x < width; x++)
+                {
+                    var source = rowStart + x * 4;
+                    encoded[x] = data[source];
+                    encoded[width + x] = data[source + 1];
+                    encoded[2 * width + x] = data[source + 2];
+                    encoded[3 * width + x] = data[source + 3];
+                }
+
+                for (var index = rowBytes - 1; index >= 1; index--)
+                {
+                    encoded[index] = (byte)(encoded[index] - encoded[index - 1]);
+                }
+
+                Array.Copy(encoded, 0, data, rowStart, rowBytes);
+            }
+        }
+    }
+
+    private static void WriteFloat(byte[] data, int offset, float value) =>
+        BinaryPrimitives.WriteSingleBigEndian(data.AsSpan(offset, 4), value);
 
     private static byte[] BuildRgbQuadrants(int width, int height, int depth)
     {
@@ -682,7 +769,7 @@ internal static class PsdFixtures
             while (index + literal < row.Length && literal < 128)
             {
                 if (useRuns &&
-                    literal + 2 < row.Length &&
+                    index + literal + 2 < row.Length &&
                     row[index + literal] == row[index + literal + 1] &&
                     row[index + literal] == row[index + literal + 2])
                 {

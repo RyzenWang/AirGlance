@@ -60,6 +60,60 @@ public sealed class PsdPreviewTests
         AssertPixel(bitmap, right, bottom, blue: 60, green: 210, red: 240);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Thirty_two_bit_composite_decodes_as_srgb(int compression)
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb32(folder.Path, compression);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        AssertPixel(bitmap, 0, 0, blue: 0, green: 0, red: 255);
+        AssertPixel(bitmap, 2, 0, blue: 0, green: 255, red: 0);
+        AssertPixel(bitmap, 0, 2, blue: 255, green: 0, red: 0);
+        AssertPixel(bitmap, 2, 2, blue: 188, green: 188, red: 188);
+    }
+
+    [Fact]
+    public void Thirty_two_bit_alpha_with_mtrn_is_premultiplied()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb32(folder.Path, withAlpha: true);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.True(bitmap.HasAlpha);
+        var opaque = Pixel(bitmap, 0, 0);
+        Assert.Equal(255, opaque.A);
+        Assert.Equal(255, opaque.R);
+
+        var half = Pixel(bitmap, 2, 0);
+        Assert.Equal(128, half.A);
+        Assert.InRange(half.R, 0, 2);
+        Assert.InRange(half.G, 126, 130);
+    }
+
+    [Fact]
+    public void Thirty_two_bit_psb_composite_decodes()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgb32(
+            folder.Path,
+            compression: 3,
+            name: "rgb32.psb",
+            psb: true);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal("PSB", metadata.FormatName);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        AssertPixel(bitmap, 0, 0, blue: 0, green: 0, red: 255);
+    }
+
     [Fact]
     public void Psb_rle_composite_decodes_its_quadrants()
     {

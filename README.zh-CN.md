@@ -74,7 +74,7 @@ AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。�
 | ICO | `.ico` | 由编解码器从图标中选择一张图片。 |
 | TIFF | `.tif`、`.tiff` | 只显示第一页。支持常见 LZW、Deflate 和 JPEG 压缩 TIFF；处理方向、透明通道和 16 位源。 |
 | SVG | `.svg` | 静态矢量图，由 Svg.Skia 按显示尺寸光栅化。渲染 CSS，不执行 JavaScript。 |
-| PSD / PSB（spike） | `.psd`、`.psb` | 显示 Photoshop 保存时写入的合并图；不合成图层。PSD 上限 30,000 px，PSB 上限 300,000 px；PSB 使用 8 字节图层段长度和 4 字节 RLE 行计数。RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（8/16 位 ZIP prediction）；`Mtrn` alpha；RGB ICC 转 sRGB；无合并图时回退 1036 缩略图。Indexed、Bitmap、32 位、CMYK/Lab ICC 和有合并图时的 1036 快路径暂不支持。 |
+| PSD / PSB（spike） | `.psd`、`.psb` | 显示 Photoshop 保存时写入的合并图；不合成图层。PSD 上限 30,000 px，PSB 上限 300,000 px；PSB 使用 8 字节图层段长度和 4 字节 RLE 行计数。RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（8/16 位 ZIP prediction）；RGB/灰度 32 位 float 线性→sRGB 预览；`Mtrn` alpha；RGB ICC 转 sRGB；无合并图时回退 1036 缩略图。Indexed、Bitmap、32 位 CMYK/Lab、CMYK/Lab ICC 和有合并图时的 1036 快路径暂不支持。 |
 | 相机 RAW | `.dng`、`.cr2`、`.cr3`、`.nef`、`.arw`、`.raf`、`.orf`、`.rw2` | 显示相机内嵌的 JPEG 预览，**不是显影结果**：传感器数据不解码，白平衡、色调曲线和镜头校正都由相机决定。报告的是预览自身尺寸——部分机型等于传感器尺寸，另一些只有 1616 × 1080（索尼 A7R IV）或 4000 × 3000（富士 GFX 100）。相机、镜头、曝光、光圈、ISO、焦距和拍摄时间都从容器读取：富士 RAF 从预览自带的 Exif 块，佳能 CR3 从 CMT1/CMT2 box——CR3 的方向也来自那里，竖拍才能显示正确。松下 RW2 的预览与 ISO 放在私有 IFD0 标签里，也已读取。已用每个品牌一张真实文件验证（佳能 CR2/CR3、尼康 NEF、索尼 ARW、宾得 DNG、奥林巴斯 ORF、松下 RW2、富士 RAF）：全部通过内嵌预览打开，适应窗口解码 93–216 ms。 |
 
 不支持：
@@ -200,7 +200,7 @@ Windows x64 版本也通过 [Microsoft Store](https://apps.microsoft.com/detail/
 - AVIF 只显示第一帧，动画 AVIF 不播放，另存副本也不能写 AVIF。
 - 动画 GIF 和动画 WebP 会播放；APNG 仍是静态图。视频不支持。
 - TIFF 只显示第一页。BigTIFF 已支持并有夹具测试；部分特殊压缩变体不在支持范围内；托管 LibTiff 路径覆盖 stripped、tiled、pyramidal 和 planar 文件，包括 8/16 位 RGB、CMYK、RGBA、浮点和调色板数据。
-- PSD/PSB 只做预览：显示合并图，不是图层渲染；关闭 “Maximize Compatibility” 的文件优先用内嵌 1036 缩略图，没有才报“没有合并图”。本次 spike 解码 RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（8/16 位 prediction）、`Mtrn` alpha 和 RGB ICC；Indexed、Bitmap、32 位、CMYK/Lab ICC 和有合并图时的 1036 快路径暂不解码。PSB 支持 300,000 px 上限、8 字节图层长度和 4 字节 RLE 行计数。
+- PSD/PSB 只做预览：显示合并图，不是图层渲染；关闭 “Maximize Compatibility” 的文件优先用内嵌 1036 缩略图，没有才报“没有合并图”。本次 spike 解码 RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（8/16 位 prediction）；RGB/灰度 32 位 float 按线性→sRGB 转换，超过 1 的高光裁剪；`Mtrn` alpha 和 RGB ICC 已支持。Indexed、Bitmap、32 位 CMYK/Lab、CMYK/Lab ICC 和有合并图时的 1036 快路径暂不解码。PSB 支持 300,000 px 上限、8 字节图层长度和 4 字节 RLE 行计数。
 - 没有图库、数据库、标签、评分、搜索、批量转换或重命名、滤镜、图层、文字、拼接、云同步或账号。
 - 没有标签页。双画布是一个窗口内明确的 A/B 两块画布，不是标签栏。没有托盘图标。再次启动时会把路径转发给已在运行的窗口，而不是再开一个进程（按设置目录隔离）。
 - 双画布两侧都加载有界预览；逐画布旋转/翻转、另存副本和幻灯片暂缓。不支持两张 100 MP 图片同时 100%，也不包含成对前进（左 N / 右 N+1）。
