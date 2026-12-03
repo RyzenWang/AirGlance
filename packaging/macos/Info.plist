@@ -46,6 +46,11 @@
         <string>com.compuserve.gif</string>
         <string>com.adobe.photoshop-image</string>
       </array>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>psd</string>
+        <string>psb</string>
+      </array>
     </dict>
   </array>
 </dict>

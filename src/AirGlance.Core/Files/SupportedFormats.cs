@@ -22,7 +22,8 @@ public static class SupportedFormats
         ".svg",
         ".tif",
         ".tiff",
-        ".psd"
+        ".psd",
+        ".psb"
     ];
 
     /// <summary>Camera RAW containers, shown through the JPEG the camera embedded.</summary>
@@ -74,11 +75,17 @@ public static class SupportedFormats
         string.Equals(Path.GetExtension(path), ".avif", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// A Photoshop document. Only the flattened composite is decoded; layers are never
-    /// composited.
+    /// A Photoshop document, either the 30,000-pixel PSD container or the 300,000-pixel
+    /// PSB container. Only the flattened composite is decoded; layers are never composited.
     /// </summary>
     public static bool IsPsd(string? path) =>
-        string.Equals(Path.GetExtension(path), ".psd", StringComparison.OrdinalIgnoreCase);
+        IsPsdExtension(Path.GetExtension(path)) || IsPsb(path);
+
+    public static bool IsPsb(string? path) =>
+        string.Equals(Path.GetExtension(path), ".psb", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsPsdExtension(string? extension) =>
+        string.Equals(extension, ".psd", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// A TIFF-based camera RAW container. These show the camera's embedded JPEG preview;
@@ -140,6 +147,7 @@ public static class SupportedFormats
             ".svg" => "SVG",
             ".tif" or ".tiff" => "TIFF",
             ".psd" => "PSD",
+            ".psb" => "PSB",
             _ => extension is { Length: > 1 } ? extension[1..].ToUpperInvariant() : "Unknown"
         };
     }

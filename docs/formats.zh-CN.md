@@ -61,7 +61,7 @@ AirGlance 在图像显示到屏幕之前会做两项检查：
 | GIF | `.gif` | 8 位 BGRA 输出；按 GIF 处置规则合成每一帧 | 全部帧 | 通过合成输出保留；没有专门的透明度测试夹具 | 未读取 | 未读取 | `animated.gif` |
 | ICO | `.ico` | 由编解码器选择的一幅图像 | 1 | 沿 BGRA 解码路径保留；未做测试夹具验证 | 未读取 | 未读取 | 无测试夹具 |
 | TIFF | `.tif`、`.tiff` | 第一页，由 LibTiff.NET 解码为 RGBA；测试覆盖 LZW、Deflate 和 JPEG 压缩 | 1（第一页） | 保留 | 从 TIFF 方向标签读取并应用 | 为信息面板读取标签；像素不做 TIFF ICC 色彩管理 | `rgb-lzw.tif`、`alpha.tif`、`orientation-6.tif` |
-| PSD（spike） | `.psd` | 文件末尾的合并图；图层/蒙版段按长度跳过。RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（8/16 位 prediction）；`Mtrn` alpha 和 RGB ICC 转换；无合并图时回退 1036 缩略图 | 1 | 只在存在合并透明标签 `Mtrn`/`Mt16`/`Mt32` 时解码，输出预乘 | 不适用 | RGB 转 sRGB；CMYK/Lab 配置只显示、不应用 | 测试时由 `PsdFixtures.cs` 生成；真实文件 `Adidas1.psd`（185 层）、`test.psd`（254 层）、CMYK 和 Lab 样本已人工查看 |
+| PSD / PSB（spike） | `.psd`、`.psb` | 文件末尾的合并图；图层/蒙版段按长度跳过。PSD 上限 30,000 px，PSB 上限 300,000 px；PSB 使用 8 字节图层段长度和 4 字节 RLE 行计数。RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（8/16 位 prediction）；`Mtrn` alpha 和 RGB ICC 转换；无合并图时回退 1036 缩略图 | 1 | 只在存在合并透明标签 `Mtrn`/`Mt16`/`Mt32` 时解码，输出预乘 | 不适用 | RGB 转 sRGB；CMYK/Lab 配置只显示、不应用 | 测试时由 `PsdFixtures.cs` 生成；真实文件 `Adidas1.psd`（185 层）、`test.psd`（254 层）、CMYK/Lab 样本和真实 PSB 已人工查看 |
 | SVG | `.svg` | 由 Svg.Skia 按请求的显示尺寸光栅化 | 1 | 保留透明背景 | 不适用 | 未读取 | `vector.svg` |
 | 相机 RAW | `.dng`、`.cr2`、`.cr3`、`.nef`、`.arw`、`.raf`、`.orf`、`.rw2` | 相机内嵌的 JPEG 预览：三条策略（IFD 链、RAF 头与 CR3 box、最后是有界扫描），传感器数据从不解码 | 1 | 预览自身携带的内容 | 从 IFD0 应用一次，除非预览自带 EXIF 方向 | 不读取（忽略预览的 ICC） | `preview-two-of-them.dng`、`preview-in-subifd.nef`、`preview-in-box.cr3`、`preview-private-tag.rw2`、`preview-missing.orf`，另有每个品牌一张真实文件（见 [raw-validation.md](raw-validation.md)） |
 
@@ -74,16 +74,16 @@ PSD。它读取 26 字节头、图像资源（ICC 1039、`hasRealMergedData` 105
 图层/蒙版段按声明长度跳过，所以一个 10.6 MB、185 层的文件约 70 ms（JIT）就能生成预览，
 不会碰图层像素。
 
-- 本次 spike 支持：RGB/灰度/CMYK/Lab、8/16 位、raw、RLE 与 ZIP（含 8/16 位
-  prediction）；`Mtrn`/`Mt16`/`Mt32` alpha；RGB ICC 转 sRGB；无合并图时的 1036
-  缩略图回退。
-- 暂不支持：Indexed、Bitmap、32 位、PSB、有合并图时的 1036 快路径，以及 CMYK/Lab
-  的 ICC 转换。
+- 本次 spike 支持：PSD 和 PSB、RGB/灰度/CMYK/Lab、8/16 位、raw、RLE 与 ZIP（含
+  8/16 位 prediction）；`Mtrn`/`Mt16`/`Mt32` alpha；RGB ICC 转 sRGB；无合并图时的
+  1036 缩略图回退。PSB 支持 300,000 像素上限、8 字节图层段长度和 4 字节 RLE 行计数。
+- 暂不支持：Indexed、Bitmap、32 位、有合并图时的 1036 快路径，以及 CMYK/Lab 的
+  ICC 转换。
 - 截断的 image data 会 best effort 预览：已经到达的行照常解码，缺失的尾部填黑；头部、
   资源或 RLE 行表损坏仍报 `Corrupt`。
 - 关闭 “Maximize Compatibility” 的文件没有合并图：如果有 1036 JPEG 缩略图，就显示
-  缩略图并把格式报告为 `PSD thumbnail`；否则报 `NoComposite`。Indexed、Bitmap、
-  32 位和 PSB 报 `UnsupportedVariant`，不是“格式不支持”。
+  缩略图并把格式报告为 `PSD thumbnail` 或 `PSB thumbnail`；否则报 `NoComposite`。
+  Indexed、Bitmap 和 32 位报 `UnsupportedVariant`，不是“格式不支持”。
 - 测试夹具由 `tests/AirGlance.Core.Tests/PsdFixtures.cs` 在测试时生成，不提交到
   `tests/Assets`。
 
@@ -265,7 +265,7 @@ XMP、IPTC、厂商注释以及 `eXIf` 之外的 PNG 文本块不会被读取。
 - 16 位 PNG 测试检查的是所报告的位深，而不是 8 位结果的精度。
 - 格式测试在 `build.yml` 中的每个主机上运行（Windows、Linux 和 macOS），但没有按操作系统分开的测试夹具或预期结果矩阵。
 - 相机 RAW 的夹具是合成的容器：IFD 链、SubIFD、CR3 的 box、RW2 的私有标签和无预览的负例都有覆盖，但没有真实相机文件入库，也没有逐机型的预期结果矩阵。八个品牌十六个真实文件的结果记录在 [raw-validation.md](raw-validation.md)，MIE 读取器覆盖 TIF 家族、RAF、CR3 与 RW2 的四种元数据来源，MakerNote 里的预览和 CR3/RAF 的 raw frame 尺寸仍未读取。
-- PSD 的覆盖范围是 spike 范围：RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（8/16 位 prediction）、`Mtrn` alpha、RGB ICC 和 1036 回退，截断的 image data 采用 best effort。Indexed、Bitmap、32 位、PSB、CMYK/Lab ICC 和有合并图时的 1036 快路径尚未覆盖；测试夹具在测试时生成，不提交入库。
+- PSD/PSB 的覆盖范围是 spike 范围：RGB/灰度/CMYK/Lab 8/16 位 raw、RLE 与 ZIP（8/16 位 prediction）、`Mtrn` alpha、RGB ICC 和 1036 回退，截断的 image data 采用 best effort。Indexed、Bitmap、32 位、CMYK/Lab ICC 和有合并图时的 1036 快路径尚未覆盖；测试夹具在测试时生成，不提交入库。
 - `tools/testdata/photo-100mp.jpg` 和 `photo-24mp.jpg` 是基准测试图像，不是格式测试夹具，并且被 gitignore 忽略。
 
 ## 运行格式测试

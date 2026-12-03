@@ -47,6 +47,47 @@ internal static class PsdFixtures
             compression);
     }
 
+    public static string WritePsb(
+        string directory,
+        string name = "rgb8-rle.psb")
+    {
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            8,
+            RgbChannels,
+            80,
+            40,
+            BuildRgbQuadrants(80, 40, 8),
+            rle: true,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            psb: true);
+    }
+
+    public static string WritePsb16ZipPrediction(
+        string directory,
+        string name = "rgb16-zip-predicted.psb")
+    {
+        return Write(
+            directory,
+            name,
+            RgbMode,
+            16,
+            RgbChannels,
+            80,
+            40,
+            BuildRgbQuadrants(80, 40, 16),
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            compression: 3,
+            psb: true);
+    }
+
     public static string WriteGray(
         string directory,
         int width = 80,
@@ -207,7 +248,8 @@ internal static class PsdFixtures
     public static string WriteRgbAlpha(
         string directory,
         bool withMtrn = true,
-        string name = "rgb-alpha.psd")
+        string name = "rgb-alpha.psd",
+        bool psb = false)
     {
         const int width = 80;
         const int height = 40;
@@ -248,24 +290,26 @@ internal static class PsdFixtures
             withIcc: false,
             hasMerged: true,
             withLayerSection: false,
-            layerMaskSection: withMtrn ? MergedTransparencySection() : null);
+            layerMaskSection: withMtrn ? MergedTransparencySection(psb) : null,
+            psb: psb);
     }
 
-    public static byte[] MergedTransparencySection()
+    public static byte[] MergedTransparencySection(bool psb = false)
     {
         using var stream = new MemoryStream();
-        WriteUInt32(stream, 0); // layer info length
+        WriteSectionLength(stream, 0, psb); // layer info length
         WriteUInt32(stream, 0); // global layer mask length
         stream.Write(Encoding.ASCII.GetBytes("8BIM"));
         stream.Write(Encoding.ASCII.GetBytes("Mtrn"));
-        WriteUInt32(stream, 0);
+        WriteSectionLength(stream, 0, psb);
         return stream.ToArray();
     }
 
     public static string WriteThumbnailOnly(
         string directory,
         string name = "thumbnail-only.psd",
-        byte[]? jpeg = null)
+        byte[]? jpeg = null,
+        bool psb = false)
     {
         const int width = 80;
         const int height = 40;
@@ -296,7 +340,8 @@ internal static class PsdFixtures
             withIcc: false,
             hasMerged: false,
             withLayerSection: false,
-            thumbnailResource: resource);
+            thumbnailResource: resource,
+            psb: psb);
     }
 
     public static string WriteLab(string directory, string name = "lab.psd")
@@ -355,7 +400,8 @@ internal static class PsdFixtures
         bool withLayerSection,
         int compression = -1,
         byte[]? layerMaskSection = null,
-        byte[]? thumbnailResource = null)
+        byte[]? thumbnailResource = null,
+        bool psb = false)
     {
         var bytesPerSample = depth / 8;
         var expected = (long)channels * width * height * bytesPerSample;
@@ -368,7 +414,7 @@ internal static class PsdFixtures
         var path = Path.Combine(directory, name);
 
         using var stream = new MemoryStream();
-        WriteHeader(stream, channels, width, height, depth, colorMode);
+        WriteHeader(stream, channels, width, height, depth, colorMode, psb);
         WriteUInt32(stream, 0); // color mode data section
 
         var resources = BuildResources(withIcc, hasMerged, thumbnailResource);
@@ -377,17 +423,17 @@ internal static class PsdFixtures
 
         if (layerMaskSection is not null)
         {
-            WriteUInt32(stream, (uint)layerMaskSection.Length);
+            WriteSectionLength(stream, layerMaskSection.Length, psb);
             stream.Write(layerMaskSection);
         }
         else if (withLayerSection)
         {
-            WriteUInt32(stream, 20);
+            WriteSectionLength(stream, 20, psb);
             stream.Write(new byte[20]);
         }
         else
         {
-            WriteUInt32(stream, 0);
+            WriteSectionLength(stream, 0, psb);
         }
 
         if (hasMerged)
@@ -396,7 +442,7 @@ internal static class PsdFixtures
             WriteUInt16(stream, actualCompression);
             if (actualCompression == 1)
             {
-                WriteRleImageData(stream, width, height, channels, depth, planes);
+                WriteRleImageData(stream, width, height, channels, depth, planes, psb);
             }
             else if (actualCompression == 0)
             {
@@ -571,13 +617,14 @@ internal static class PsdFixtures
         int height,
         int channels,
         int depth,
-        byte[] planes)
+        byte[] planes,
+        bool psb)
     {
         var bytesPerSample = depth / 8;
         var rowBytes = width * bytesPerSample;
         var planeBytes = width * height * bytesPerSample;
         var rows = new byte[channels * height][];
-        var counts = new ushort[channels * height];
+        var counts = new int[channels * height];
 
         for (var channel = 0; channel < channels; channel++)
         {
@@ -587,13 +634,20 @@ internal static class PsdFixtures
                 Array.Copy(planes, channel * planeBytes + y * rowBytes, row, 0, rowBytes);
                 var encoded = EncodePackBits(row, useRuns: true);
                 rows[channel * height + y] = encoded;
-                counts[channel * height + y] = (ushort)encoded.Length;
+                counts[channel * height + y] = encoded.Length;
             }
         }
 
         foreach (var count in counts)
         {
-            WriteUInt16(stream, count);
+            if (psb)
+            {
+                WriteUInt32(stream, (uint)count);
+            }
+            else
+            {
+                WriteUInt16(stream, count);
+            }
         }
         foreach (var row in rows)
         {
@@ -656,16 +710,29 @@ internal static class PsdFixtures
         int width,
         int height,
         int depth,
-        int colorMode)
+        int colorMode,
+        bool psb = false)
     {
         stream.Write(Encoding.ASCII.GetBytes("8BPS"));
-        WriteUInt16(stream, 1);
+        WriteUInt16(stream, psb ? 2 : 1);
         stream.Write(new byte[6]);
         WriteUInt16(stream, (ushort)channels);
         WriteUInt32(stream, (uint)height);
         WriteUInt32(stream, (uint)width);
         WriteUInt16(stream, (ushort)depth);
         WriteUInt16(stream, (ushort)colorMode);
+    }
+
+    private static void WriteSectionLength(Stream stream, int length, bool psb)
+    {
+        if (psb)
+        {
+            WriteUInt64(stream, (ulong)length);
+        }
+        else
+        {
+            WriteUInt32(stream, (uint)length);
+        }
     }
 
     private static void WriteUInt16(Stream stream, int value)
@@ -679,6 +746,13 @@ internal static class PsdFixtures
     {
         Span<byte> buffer = stackalloc byte[4];
         BinaryPrimitives.WriteUInt32BigEndian(buffer, value);
+        stream.Write(buffer);
+    }
+
+    private static void WriteUInt64(Stream stream, ulong value)
+    {
+        Span<byte> buffer = stackalloc byte[8];
+        BinaryPrimitives.WriteUInt64BigEndian(buffer, value);
         stream.Write(buffer);
     }
 }

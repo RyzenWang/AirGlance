@@ -61,6 +61,74 @@ public sealed class PsdPreviewTests
     }
 
     [Fact]
+    public void Psb_rle_composite_decodes_its_quadrants()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WritePsb(folder.Path);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal("PSB", metadata.FormatName);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Psb_sixteen_bit_zip_prediction_decodes_its_quadrants()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WritePsb16ZipPrediction(folder.Path);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        AssertQuadrants(bitmap);
+    }
+
+    [Fact]
+    public void Psb_alpha_with_mtrn_is_premultiplied()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteRgbAlpha(
+            folder.Path,
+            withMtrn: true,
+            name: "rgb-alpha.psb",
+            psb: true);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+
+        Assert.True(bitmap.HasAlpha);
+        var pixel = Pixel(bitmap, 4, 4);
+        Assert.Equal(128, pixel.A);
+        Assert.InRange(pixel.R, 108, 112);
+    }
+
+    [Fact]
+    public void Psb_missing_composite_uses_the_thumbnail()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteThumbnailOnly(
+            folder.Path,
+            name: "thumbnail-only.psb",
+            psb: true);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal("PSB thumbnail", metadata.FormatName);
+
+        var bitmap = ImageDecoder.Decode(path, 160, 160);
+        Assert.Equal(80, bitmap.Width);
+        Assert.Equal(40, bitmap.Height);
+        Assert.True(bitmap.IsProxy);
+    }
+
+    [Fact]
+    public void Psb_extension_is_supported()
+    {
+        Assert.True(SupportedFormats.IsSupported("image.psb"));
+        Assert.True(SupportedFormats.IsPsd("image.psb"));
+        Assert.True(SupportedFormats.IsPsb("image.psb"));
+        Assert.Equal("PSB", SupportedFormats.Describe("image.psb"));
+    }
+
+    [Fact]
     public void Rgb_rle_composite_decodes_its_quadrants()
     {
         using var folder = new TempFolder();

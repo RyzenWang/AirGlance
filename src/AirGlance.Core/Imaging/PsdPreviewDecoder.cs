@@ -16,7 +16,8 @@ internal static class PsdPreviewDecoder
 {
     private const int HeaderLength = 26;
     private const int MaxChannels = 56;
-    private const int MaxDimension = 30_000;
+    private const int MaxPsdDimension = 30_000;
+    private const int MaxPsbDimension = 300_000;
     private const int MaxIccBytes = 4 * 1024 * 1024;
     private const long PreviewSourcePixelBudget = 512_000_000;
     private const long FullRasterPixelBudget = 40_000_000;
@@ -56,8 +57,8 @@ internal static class PsdPreviewDecoder
             DisplayHeight = header.Height,
             Orientation = ImageOrientation.TopLeft,
             FormatName = !layout.HasComposite && layout.Thumbnail is not null
-                ? "PSD thumbnail"
-                : "PSD",
+                ? header.Version == 2 ? "PSB thumbnail" : "PSD thumbnail"
+                : header.Version == 2 ? "PSB" : "PSD",
             FrameCount = 1,
             BitDepth = header.Depth,
             IccDescription = IccProfile.ReadDescription(layout.IccProfile),
@@ -336,7 +337,9 @@ internal static class PsdPreviewDecoder
         if (compression == CompressionRle)
         {
             var rowCount = checked(header.Channels * header.Height);
-            var tableBytes = (long)rowCount * 2;
+            var rowCountBytes = header.Version == 2 ? 4 : 2;
+            var maxRowBytes = rowBytes + (rowBytes >> 7) + 2;
+            var tableBytes = (long)rowCount * rowCountBytes;
             if (dataStart + tableBytes > layout.FileLength)
             {
                 throw Failure(
@@ -348,7 +351,18 @@ internal static class PsdPreviewDecoder
             rowCounts = new int[rowCount];
             for (var index = 0; index < rowCount; index++)
             {
-                rowCounts[index] = ReadUInt16(stream);
+                var rowCountValue = header.Version == 2
+                    ? ReadUInt32(stream)
+                    : ReadUInt16(stream);
+                if (rowCountValue > (uint)maxRowBytes)
+                {
+                    throw Failure(
+                        ImageLoadFailure.Corrupt,
+                        "The PSD RLE row is larger than one scanline.",
+                        path);
+                }
+
+                rowCounts[index] = (int)rowCountValue;
             }
 
             rowOffsets = new long[rowCount + 1];
@@ -940,15 +954,21 @@ internal static class PsdPreviewDecoder
             var (iccProfile, hasRealMergedData, thumbnail) = ReadResources(stream, resourcesEnd, path);
             stream.Position = resourcesEnd;
 
-            var layerMaskLength = ReadUInt32(stream);
+            var layerMaskLength = header.Version == 2
+                ? ReadUInt64(stream)
+                : ReadUInt32(stream);
             var layerMaskStart = stream.Position;
-            var layerMaskEnd = layerMaskStart + layerMaskLength;
-            if (layerMaskEnd > stream.Length)
+            if (layerMaskLength > (ulong)(stream.Length - layerMaskStart))
             {
                 throw Failure(ImageLoadFailure.Corrupt, "The PSD layer section is truncated.", path);
             }
 
-            var hasMergedTransparency = ReadMergedTransparency(stream, layerMaskStart, layerMaskEnd);
+            var layerMaskEnd = layerMaskStart + (long)layerMaskLength;
+            var hasMergedTransparency = ReadMergedTransparency(
+                stream,
+                layerMaskStart,
+                layerMaskEnd,
+                header.Version);
             stream.Position = layerMaskEnd;
             var imageDataOffset = stream.Position;
             var hasComposite = hasRealMergedData != false &&
@@ -973,9 +993,14 @@ internal static class PsdPreviewDecoder
         }
     }
 
-    private static bool ReadMergedTransparency(FileStream stream, long sectionStart, long sectionEnd)
+    private static bool ReadMergedTransparency(
+        FileStream stream,
+        long sectionStart,
+        long sectionEnd,
+        int version)
     {
-        if (sectionEnd - sectionStart < 8)
+        var minimumSection = version == 2 ? 12 : 8;
+        if (sectionEnd - sectionStart < minimumSection)
         {
             return false;
         }
@@ -983,13 +1008,15 @@ internal static class PsdPreviewDecoder
         try
         {
             stream.Position = sectionStart;
-            var layerInfoLength = ReadUInt32(stream);
-            if (layerInfoLength > sectionEnd - stream.Position)
+            var layerInfoLength = version == 2
+                ? ReadUInt64(stream)
+                : ReadUInt32(stream);
+            if (layerInfoLength > (ulong)(sectionEnd - stream.Position))
             {
                 return false;
             }
 
-            stream.Position += layerInfoLength;
+            stream.Position += (long)layerInfoLength;
             if (stream.Position + 4 > sectionEnd)
             {
                 return false;
@@ -1004,7 +1031,7 @@ internal static class PsdPreviewDecoder
             stream.Position += globalMaskLength;
             Span<byte> signature = stackalloc byte[4];
             Span<byte> key = stackalloc byte[4];
-            while (stream.Position + 12 <= sectionEnd)
+            while (stream.Position + 8 <= sectionEnd)
             {
                 stream.ReadExactly(signature);
                 if (!signature.SequenceEqual("8BIM"u8) && !signature.SequenceEqual("8B64"u8))
@@ -1013,8 +1040,10 @@ internal static class PsdPreviewDecoder
                 }
 
                 stream.ReadExactly(key);
-                var dataLength = ReadUInt32(stream);
-                if (dataLength > sectionEnd - stream.Position)
+                var bigLength = version == 2 &&
+                                (signature.SequenceEqual("8B64"u8) || IsBigKey(key));
+                long dataLength = bigLength ? (long)ReadUInt64(stream) : ReadUInt32(stream);
+                if (dataLength < 0 || dataLength > sectionEnd - stream.Position)
                 {
                     return false;
                 }
@@ -1039,6 +1068,20 @@ internal static class PsdPreviewDecoder
         return false;
     }
 
+    private static bool IsBigKey(ReadOnlySpan<byte> key) =>
+        key.SequenceEqual("LMsk"u8) ||
+        key.SequenceEqual("Lr16"u8) ||
+        key.SequenceEqual("Lr32"u8) ||
+        key.SequenceEqual("Mt16"u8) ||
+        key.SequenceEqual("Mt32"u8) ||
+        key.SequenceEqual("Mtrn"u8) ||
+        key.SequenceEqual("Alph"u8) ||
+        key.SequenceEqual("FMsk"u8) ||
+        key.SequenceEqual("Lnk2"u8) ||
+        key.SequenceEqual("FEid"u8) ||
+        key.SequenceEqual("Fxid"u8) ||
+        key.SequenceEqual("PxSD"u8);
+
     private static PsdHeader ReadHeader(FileStream stream, string path)
     {
         Span<byte> header = stackalloc byte[HeaderLength];
@@ -1053,16 +1096,12 @@ internal static class PsdPreviewDecoder
         }
 
         var version = BinaryPrimitives.ReadUInt16BigEndian(header[4..6]);
-        if (version == 2)
-        {
-            throw Failure(ImageLoadFailure.UnsupportedVariant, "PSB files are not supported by this build.", path);
-        }
-
-        if (version != 1)
+        if (version is not (1 or 2))
         {
             throw Failure(ImageLoadFailure.Corrupt, "The PSD version is not recognised.", path);
         }
 
+        var maxDimension = version == 2 ? MaxPsbDimension : MaxPsdDimension;
         var channels = BinaryPrimitives.ReadUInt16BigEndian(header[12..14]);
         var height = BinaryPrimitives.ReadUInt32BigEndian(header[14..18]);
         var width = BinaryPrimitives.ReadUInt32BigEndian(header[18..22]);
@@ -1074,9 +1113,19 @@ internal static class PsdPreviewDecoder
             throw Failure(ImageLoadFailure.Corrupt, "The PSD channel count is invalid.", path);
         }
 
-        if (width is 0 or > MaxDimension || height is 0 or > MaxDimension)
+        if (width is 0 or > 300_000 || height is 0 or > 300_000)
         {
             throw Failure(ImageLoadFailure.Corrupt, "The PSD dimensions are invalid.", path);
+        }
+
+        if (width > (uint)maxDimension || height > (uint)maxDimension)
+        {
+            throw Failure(
+                ImageLoadFailure.Corrupt,
+                version == 2
+                    ? "The PSB dimensions exceed the 300,000 pixel limit."
+                    : "The PSD dimensions exceed the 30,000 pixel limit.",
+                path);
         }
 
         if (depth is not (1 or 8 or 16 or 32))
@@ -1089,7 +1138,7 @@ internal static class PsdPreviewDecoder
             throw Failure(ImageLoadFailure.Corrupt, "The PSD color mode is invalid.", path);
         }
 
-        return new PsdHeader((int)width, (int)height, (int)channels, (int)depth, (int)colorMode);
+        return new PsdHeader((int)width, (int)height, (int)channels, (int)depth, (int)colorMode, version);
     }
 
     private static (byte[]? IccProfile, bool? HasRealMergedData, PsdThumbnail? Thumbnail) ReadResources(
@@ -1209,14 +1258,32 @@ internal static class PsdPreviewDecoder
         return BinaryPrimitives.ReadUInt32BigEndian(buffer);
     }
 
+    private static ulong ReadUInt64(FileStream stream)
+    {
+        Span<byte> buffer = stackalloc byte[8];
+        stream.ReadExactly(buffer);
+        return BinaryPrimitives.ReadUInt64BigEndian(buffer);
+    }
+
     private static ImageLoadException Failure(
         ImageLoadFailure failure,
         string message,
         string path,
         Exception? inner = null) =>
-        new(failure, message, path, ".psd", inner);
+        new(
+            failure,
+            message,
+            path,
+            Path.GetExtension(path) is { Length: > 0 } extension ? extension : ".psd",
+            inner);
 
-    private sealed record PsdHeader(int Width, int Height, int Channels, int Depth, int ColorMode);
+    private sealed record PsdHeader(
+        int Width,
+        int Height,
+        int Channels,
+        int Depth,
+        int ColorMode,
+        int Version);
 
     private sealed record PsdThumbnail(int Width, int Height, byte[] Jpeg);
 
