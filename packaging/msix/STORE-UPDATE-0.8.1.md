@@ -4,24 +4,24 @@
 
 | 项目 | 值 |
 | --- | --- |
-| 应用版本 | `0.8.1` |
+| 应用版本 | `0.8.1`（`ProductVersion 0.8.1+0f11ad2`，tag `v0.8.1`） |
 | Store 包版本 | `1.0.6.0`（上次 Store 包为 `1.0.5.0`，对应应用 `0.8.0`） |
 | 架构 | `x64` |
 | 文件 | `artifacts/msix-0.8.1/AirGlance_1.0.6.0_x64.msix` |
-| 大小 | 构建后填写 |
-| SHA-256 | 构建后填写 |
+| 大小 | 22.15 MiB（23,222,108 字节） |
+| SHA-256 | `0AE80FCA29C6201AC5136F6F1EDABBA1B578E3F97C75ED8E45E50BE28046C789` |
 | 签名 | **未签名**；Microsoft Store 认证通过后由 Store 重新签名 |
 
-包内确认包含：
+包内确认包含（12 个 payload 文件；解包后另有清单/block map）：
 
-- `AirGlance.exe` — 0.8.1 NativeAOT
+- `AirGlance.exe` — 0.8.1 NativeAOT（34,117,632 字节）
 - `airglance_avif.dll` — libavif + dav1d 的 Windows x64 解码器
 - `libSkiaSharp.dll`、`libHarfBuzzSharp.dll`、`av_libglesv2.dll`
 - `Assets/` 下的四个 logo、`LICENSE`、`THIRD-PARTY-NOTICES.md`
 - `AppxManifest.xml`：版本 `1.0.6.0`、架构 `x64`、标识 `RyzenWang.AirGlance`、publisher identity 未变
   （`CN=D87D6846-5A2B-4D82-BDB7-8E739EB3F35B`），PSD/PSB 及其余图像文件关联保留
 
-构建命令：
+构建命令（在 `v0.8.1` 工作树中执行；`-MsixVersion` 只控制 Store 包版本）：
 
 ```powershell
 ./packaging/scripts/pack.ps1 `
@@ -32,8 +32,8 @@
   -OutputDir artifacts/msix-0.8.1
 ```
 
-应用版本从 `Directory.Build.props` 读取为 `0.8.1`；`-MsixVersion` 只控制 Store 包版本，
-两者独立。
+应用版本从 `Directory.Build.props` 读取为 `0.8.1`；`ProductVersion` 为
+`0.8.1+0f11ad2`，与 tag `v0.8.1` 一致。
 
 ## Store 列表用的「此版本新增功能」
 
