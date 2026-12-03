@@ -7,8 +7,8 @@ application model: it executes the normal `AirGlance.exe` with the
 restricted capability.
 
 The current Store submission is documented in
-[STORE-UPDATE-0.8.0.md](STORE-UPDATE-0.8.0.md); the earlier notes stay as history
-([0.7.2](STORE-UPDATE-0.7.2.md), [0.7.1](STORE-UPDATE-0.7.1.md), [0.7.0](STORE-UPDATE-0.7.0.md)).
+[STORE-UPDATE-0.8.1.md](STORE-UPDATE-0.8.1.md); the earlier notes stay as history
+([0.8.0](STORE-UPDATE-0.8.0.md), [0.7.2](STORE-UPDATE-0.7.2.md), [0.7.1](STORE-UPDATE-0.7.1.md), [0.7.0](STORE-UPDATE-0.7.0.md)).
 
 ## Layout
 
