@@ -140,6 +140,195 @@ internal static class PsdFixtures
             psb: psb);
     }
 
+    public static string WriteIndexed(
+        string directory,
+        bool withTransparencyIndex = false,
+        string name = "indexed.psd")
+    {
+        const int width = 4;
+        const int height = 4;
+        var palette = new byte[768];
+        palette[0] = 255;
+        palette[3] = 0;
+        palette[4] = 255;
+        palette[5] = 0; // Green
+        palette[6] = 0;
+        palette[7] = 0;
+        palette[8] = 255; // Blue
+        palette[9] = 255;
+        palette[10] = 255;
+        palette[11] = 255; // White
+
+        var indices = new byte[width * height];
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                indices[y * width + x] = (byte)((x < 2, y < 2) switch
+                {
+                    (true, true) => 0,
+                    (false, true) => 1,
+                    (true, false) => 2,
+                    _ => 3
+                });
+            }
+        }
+
+        return Write(
+            directory,
+            name,
+            2,
+            8,
+            1,
+            width,
+            height,
+            indices,
+            rle: true,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            colorModeData: palette,
+            transparencyIndex: withTransparencyIndex ? 0 : null);
+    }
+
+    public static string WriteBitmap(
+        string directory,
+        bool rle = false,
+        string name = "bitmap.psd")
+    {
+        const int width = 8;
+        const int height = 4;
+        var rowBytes = (width + 7) / 8;
+        var planes = new byte[rowBytes * height];
+        for (var y = 0; y < height; y++)
+        {
+            planes[y] = y % 2 == 0 ? (byte)0b10101010 : (byte)0b01010101;
+        }
+
+        return Write(
+            directory,
+            name,
+            0,
+            1,
+            1,
+            width,
+            height,
+            planes,
+            rle,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false);
+    }
+
+    public static string WriteDuotone(string directory, string name = "duotone.psd")
+    {
+        var planes = new byte[16];
+        for (var index = 0; index < planes.Length; index++)
+        {
+            planes[index] = (byte)(index * 16);
+        }
+
+        return Write(
+            directory,
+            name,
+            8,
+            8,
+            1,
+            4,
+            4,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false);
+    }
+
+    public static string WriteMultichannel(string directory, string name = "multichannel.psd")
+    {
+        var planes = new byte[16 * 3];
+        for (var index = 0; index < 16; index++)
+        {
+            planes[index] = (byte)(index * 16);
+            planes[16 + index] = 200;
+            planes[32 + index] = 100;
+        }
+
+        return Write(
+            directory,
+            name,
+            7,
+            8,
+            3,
+            4,
+            4,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false);
+    }
+
+    public static string WriteCmyk32(string directory, string name = "cmyk32.psd")
+    {
+        const int width = 4;
+        const int height = 4;
+        const int planeBytes = width * height * 4;
+        var planes = new byte[4 * planeBytes];
+        for (var index = 0; index < width * height; index++)
+        {
+            var (c, m, y, k) = index == 0 ? (1f, 1f, 1f, 1f) : (1f, 0f, 0f, 1f);
+            WriteFloat(planes, index * 4, c);
+            WriteFloat(planes, planeBytes + index * 4, m);
+            WriteFloat(planes, 2 * planeBytes + index * 4, y);
+            WriteFloat(planes, 3 * planeBytes + index * 4, k);
+        }
+
+        return Write(
+            directory,
+            name,
+            4,
+            32,
+            4,
+            width,
+            height,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            compression: 2);
+    }
+
+    public static string WriteLab32(string directory, string name = "lab32.psd")
+    {
+        const int width = 4;
+        const int height = 4;
+        const int planeBytes = width * height * 4;
+        var planes = new byte[3 * planeBytes];
+        for (var index = 0; index < width * height; index++)
+        {
+            var (l, a, b) = index == 0 ? (1f, 0.5f, 0.5f) : (0f, 0.5f, 0.5f);
+            WriteFloat(planes, index * 4, l);
+            WriteFloat(planes, planeBytes + index * 4, a);
+            WriteFloat(planes, 2 * planeBytes + index * 4, b);
+        }
+
+        return Write(
+            directory,
+            name,
+            9,
+            32,
+            3,
+            width,
+            height,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false,
+            compression: 2);
+    }
+
     public static string WriteGray(
         string directory,
         int width = 80,
@@ -453,10 +642,13 @@ internal static class PsdFixtures
         int compression = -1,
         byte[]? layerMaskSection = null,
         byte[]? thumbnailResource = null,
-        bool psb = false)
+        bool psb = false,
+        byte[]? colorModeData = null,
+        int? transparencyIndex = null)
     {
-        var bytesPerSample = depth / 8;
-        var expected = (long)channels * width * height * bytesPerSample;
+        var bytesPerSample = depth == 1 ? 0 : depth / 8;
+        var rowBytes = depth == 1 ? (width + 7) / 8 : width * bytesPerSample;
+        var expected = (long)channels * rowBytes * height;
         if (planes.Length != expected)
         {
             throw new ArgumentException($"Expected {expected} plane bytes, got {planes.Length}.", nameof(planes));
@@ -467,9 +659,17 @@ internal static class PsdFixtures
 
         using var stream = new MemoryStream();
         WriteHeader(stream, channels, width, height, depth, colorMode, psb);
-        WriteUInt32(stream, 0); // color mode data section
+        WriteUInt32(stream, (uint)(colorModeData?.Length ?? 0));
+        if (colorModeData is not null)
+        {
+            stream.Write(colorModeData);
+        }
 
-        var resources = BuildResources(withIcc, hasMerged, thumbnailResource);
+        var resources = BuildResources(
+            withIcc,
+            hasMerged,
+            thumbnailResource,
+            transparencyIndex);
         WriteUInt32(stream, (uint)resources.Length);
         stream.Write(resources);
 
@@ -656,7 +856,11 @@ internal static class PsdFixtures
         BinaryPrimitives.WriteUInt16BigEndian(destination.AsSpan(offset, 2), sample);
     }
 
-    private static byte[] BuildResources(bool withIcc, bool hasMerged, byte[]? thumbnailResource)
+    private static byte[] BuildResources(
+        bool withIcc,
+        bool hasMerged,
+        byte[]? thumbnailResource,
+        int? transparencyIndex)
     {
         using var stream = new MemoryStream();
         if (withIcc)
@@ -669,6 +873,13 @@ internal static class PsdFixtures
         if (thumbnailResource is not null)
         {
             WriteResource(stream, 1036, thumbnailResource);
+        }
+
+        if (transparencyIndex is not null)
+        {
+            Span<byte> value = stackalloc byte[2];
+            BinaryPrimitives.WriteUInt16BigEndian(value, (ushort)transparencyIndex.Value);
+            WriteResource(stream, 1047, value.ToArray());
         }
 
         if (hasMerged)
@@ -707,9 +918,9 @@ internal static class PsdFixtures
         byte[] planes,
         bool psb)
     {
-        var bytesPerSample = depth / 8;
-        var rowBytes = width * bytesPerSample;
-        var planeBytes = width * height * bytesPerSample;
+        var bytesPerSample = depth == 1 ? 0 : depth / 8;
+        var rowBytes = depth == 1 ? (width + 7) / 8 : width * bytesPerSample;
+        var planeBytes = rowBytes * height;
         var rows = new byte[channels * height][];
         var counts = new int[channels * height];
 

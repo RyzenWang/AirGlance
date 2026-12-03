@@ -115,6 +115,92 @@ public sealed class PsdPreviewTests
     }
 
     [Fact]
+    public void Indexed_palette_and_transparency_index_are_applied()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteIndexed(folder.Path, withTransparencyIndex: true);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal("Indexed", metadata.ColorModeName);
+        Assert.True(metadata.HasAlpha);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        Assert.True(bitmap.HasAlpha);
+
+        var transparent = Pixel(bitmap, 0, 0);
+        Assert.Equal(0, transparent.A);
+
+        AssertPixel(bitmap, 2, 0, blue: 0, green: 255, red: 0);
+        AssertPixel(bitmap, 0, 2, blue: 255, green: 0, red: 0);
+        AssertPixel(bitmap, 2, 2, blue: 255, green: 255, red: 255);
+    }
+
+    [Fact]
+    public void Bitmap_mode_decodes_a_set_bit_as_black()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteBitmap(folder.Path);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal("Bitmap", metadata.ColorModeName);
+        Assert.Equal(1, metadata.BitDepth);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        AssertPixel(bitmap, 0, 0, blue: 0, green: 0, red: 0);
+        AssertPixel(bitmap, 1, 0, blue: 255, green: 255, red: 255);
+    }
+
+    [Fact]
+    public void Duotone_mode_renders_as_grayscale()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteDuotone(folder.Path);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal("Duotone", metadata.ColorModeName);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        AssertPixel(bitmap, 0, 0, blue: 0, green: 0, red: 0);
+        AssertPixel(bitmap, 1, 0, blue: 16, green: 16, red: 16);
+    }
+
+    [Fact]
+    public void Multichannel_mode_uses_the_first_channel_as_gray()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteMultichannel(folder.Path);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+        Assert.Equal("Multichannel", metadata.ColorModeName);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        AssertPixel(bitmap, 0, 0, blue: 0, green: 0, red: 0);
+        AssertPixel(bitmap, 1, 0, blue: 16, green: 16, red: 16);
+    }
+
+    [Fact]
+    public void Thirty_two_bit_cmyk_is_decoded()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteCmyk32(folder.Path);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        AssertPixel(bitmap, 0, 0, blue: 255, green: 255, red: 255);
+        AssertPixel(bitmap, 1, 0, blue: 0, green: 0, red: 255);
+    }
+
+    [Fact]
+    public void Thirty_two_bit_lab_is_decoded()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteLab32(folder.Path);
+
+        var bitmap = ImageDecoder.DecodeFull(path);
+        AssertPixel(bitmap, 0, 0, blue: 255, green: 255, red: 255);
+        AssertPixel(bitmap, 1, 0, blue: 0, green: 0, red: 0);
+    }
+
+    [Fact]
     public void Psb_rle_composite_decodes_its_quadrants()
     {
         using var folder = new TempFolder();

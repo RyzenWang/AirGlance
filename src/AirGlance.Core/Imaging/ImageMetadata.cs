@@ -54,6 +54,21 @@ public sealed class ImageMetadata
 
     public int BitDepth { get; init; } = 8;
 
+    /// <summary>The source colour mode, for example RGB, CMYK, Indexed or Grayscale.</summary>
+    public string? ColorModeName { get; init; }
+
+    /// <summary>True when the decoded composite carries an alpha channel or a transparent palette index.</summary>
+    public bool HasAlpha { get; init; }
+
+    /// <summary>Number of layers when the container reports it; zero when unknown.</summary>
+    public int LayerCount { get; init; }
+
+    /// <summary>Horizontal resolution in dots per inch, or zero when the file does not state it.</summary>
+    public double HorizontalResolution { get; init; }
+
+    /// <summary>Vertical resolution in dots per inch, or zero when the file does not state it.</summary>
+    public double VerticalResolution { get; init; }
+
     /// <summary>Description of the embedded ICC profile, or null when the file has none.</summary>
     public string? IccDescription { get; init; }
 
@@ -104,6 +119,11 @@ public sealed class ImageMetadata
             FormatName = FormatName,
             FrameCount = FrameCount,
             BitDepth = BitDepth,
+            ColorModeName = ColorModeName,
+            HasAlpha = HasAlpha,
+            LayerCount = LayerCount,
+            HorizontalResolution = HorizontalResolution,
+            VerticalResolution = VerticalResolution,
             IccDescription = IccDescription,
             IccAppliedToPixels = IccAppliedToPixels,
             Exif = Exif

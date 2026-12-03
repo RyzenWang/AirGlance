@@ -2099,6 +2099,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             new(localization.T("L.InfoFormat"), metadata.FormatName),
             new(localization.T("L.InfoBitDepth"), localization.Format("L.BitDepthFormat", metadata.BitDepth), isMono: true)
         };
+        if (!string.IsNullOrWhiteSpace(metadata.ColorModeName))
+        {
+            imageRows.Add(new InfoRow(localization.T("L.InfoColorMode"), metadata.ColorModeName!));
+        }
+        if (metadata.LayerCount > 0)
+        {
+            imageRows.Add(new InfoRow(
+                localization.T("L.InfoLayers"),
+                metadata.LayerCount.ToString(CultureInfo.InvariantCulture),
+                isMono: true));
+        }
+        if (metadata.HorizontalResolution > 0 || metadata.VerticalResolution > 0)
+        {
+            var horizontal = metadata.HorizontalResolution > 0 ? metadata.HorizontalResolution : metadata.VerticalResolution;
+            var vertical = metadata.VerticalResolution > 0 ? metadata.VerticalResolution : horizontal;
+            var resolution = Math.Abs(horizontal - vertical) < 0.05
+                ? string.Format(CultureInfo.InvariantCulture, "{0:0.#} dpi", horizontal)
+                : string.Format(CultureInfo.InvariantCulture, "{0:0.#} × {1:0.#} dpi", horizontal, vertical);
+            imageRows.Add(new InfoRow(localization.T("L.InfoResolution"), resolution, isMono: true));
+        }
         if (metadata.HasLargerRawFrame)
         {
             imageRows.Add(new InfoRow(
@@ -2127,6 +2147,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (metadata.HasIccProfile)
         {
             colorRows.Add(new InfoRow(localization.T("L.InfoIcc"), metadata.IccDescription!));
+        }
+        if (metadata.HasAlpha)
+        {
+            colorRows.Add(new InfoRow(localization.T("L.InfoAlpha"), localization.T("L.InfoYes")));
         }
 
         sections.Add(new InfoSection(localization.T("L.SectionColor"), colorRows));
