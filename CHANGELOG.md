@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The wheel now zooms anywhere on the canvas, not only over the image. The canvas
+  keeps a 56/42/56/58 px safe-area inset so the chrome never covers a photo, and
+  the viewer spans only the area inside it, so a wheel in that band reached the
+  canvas border and was dropped: a wide dead ring around a fitted image, and the
+  whole band once the dock faded out. The canvas and each dual pane now forward
+  their own wheel to the viewer, which keeps the pointer-anchored zoom, the Shift
+  pan and the anchor clamp, so a wheel in the margin zooms towards the nearest
+  image edge. Crop mode keeps its previous behaviour, and the dock, filmstrip and
+  panels keep theirs. Two headless tests cover the single canvas and a dual pane.
+
 ## [0.8.1] - 2026-12-03
 
 ### Added

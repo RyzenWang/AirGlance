@@ -82,6 +82,81 @@ public sealed class MainWindowTests
     }
 
     [AvaloniaFact]
+    public async Task The_wheel_zooms_from_the_canvas_margin_outside_the_image()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage && window.Bounds.Width > 0);
+
+        var viewer = window.GetVisualDescendants().OfType<ImageViewer>().First();
+        var canvas = window.GetVisualDescendants()
+            .OfType<Border>()
+            .Single(border => border.Classes.Contains("canvas"));
+        Assert.Equal(ViewerZoomMode.FitWindow, viewer.ZoomMode);
+
+        // The canvas insets the viewer by 56 px on the left, so this point is on the canvas
+        // border and not on the image. It is below the previous/next capsule and left of the
+        // bottom dock, so nothing else can claim the wheel.
+        var margin = canvas.TranslatePoint(new Point(16, canvas.Bounds.Height * 0.75), window);
+        Assert.NotNull(margin);
+        var viewerOrigin = viewer.TranslatePoint(new Point(0, 0), window);
+        Assert.NotNull(viewerOrigin);
+        Assert.True(
+            margin!.Value.X < viewerOrigin!.Value.X,
+            "The probe point is supposed to sit in the canvas margin, outside the viewer.");
+
+        var zoomBefore = viewer.ZoomFactor;
+        window.MouseMove(margin.Value);
+        window.MouseWheel(margin.Value, new Vector(0, 1));
+
+        Assert.Equal(ViewerZoomMode.Manual, viewer.ZoomMode);
+        await WaitUntilAsync(() => viewer.ZoomFactor > zoomBefore);
+    }
+
+    [AvaloniaFact]
+    public async Task The_wheel_zooms_from_a_dual_pane_margin_outside_the_image()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+
+        window.KeyPressQwerty(PhysicalKey.D, RawInputModifiers.None);
+        await WaitUntilAsync(() =>
+        {
+            var dual = window.GetVisualDescendants().OfType<DualCanvasView>().FirstOrDefault();
+            return dual is { IsVisible: true } &&
+                   dual.GetVisualDescendants().OfType<ImageViewer>().Count(viewer => viewer.Source is not null) == 2;
+        });
+
+        var dualView = window.GetVisualDescendants().OfType<DualCanvasView>().Single();
+        var pane = dualView.GetVisualDescendants()
+            .OfType<Border>()
+            .First(border => border.Classes.Contains("dual-pane"));
+        var viewer = pane.GetVisualDescendants().OfType<ImageViewer>().First();
+
+        // The pane insets its viewer by 30 px on the left and 72 px on top, so this point is
+        // on the pane host instead of the image. It avoids the header strip and the nav capsule.
+        var margin = pane.TranslatePoint(new Point(8, pane.Bounds.Height * 0.8), dualView);
+        Assert.NotNull(margin);
+        var viewerOrigin = viewer.TranslatePoint(new Point(0, 0), dualView);
+        Assert.NotNull(viewerOrigin);
+        Assert.True(
+            margin!.Value.X < viewerOrigin!.Value.X,
+            "The probe point is supposed to sit in the pane margin, outside the viewer.");
+
+        var zoomBefore = viewer.ZoomFactor;
+        window.MouseMove(margin.Value);
+        window.MouseWheel(margin.Value, new Vector(0, 1));
+
+        Assert.Equal(ViewerZoomMode.Manual, viewer.ZoomMode);
+        await WaitUntilAsync(() => viewer.ZoomFactor > zoomBefore);
+    }
+
+    [AvaloniaFact]
     public async Task Lock_zoom_keeps_an_explicit_zoom_across_navigation()
     {
         using var fixture = new WindowFixture();

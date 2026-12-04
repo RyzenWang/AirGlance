@@ -770,24 +770,39 @@ public sealed class ImageViewer : Control
     {
         base.OnPointerWheelChanged(e);
 
+        if (ApplyWheel(e.GetPosition(this), e.Delta, e.KeyModifiers))
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Applies one wheel step at a point in this viewer's coordinates and reports whether it
+    /// was consumed. The canvas calls this for a wheel that lands on the inset band around the
+    /// viewer, so the whole canvas zooms and not only the rectangle the image happens to fill.
+    /// The point may sit outside <see cref="Visual.Bounds"/>; the zoom anchor is clamped to the
+    /// image, so a wheel in the margin zooms towards the nearest edge.
+    /// </summary>
+    public bool ApplyWheel(Point point, Vector delta, KeyModifiers modifiers)
+    {
         if (!HasImage)
         {
-            return;
+            return false;
         }
 
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        if (modifiers.HasFlag(KeyModifiers.Shift))
         {
-            PanBy(e.Delta.Y * 80 + e.Delta.X * 80, 0);
+            PanBy(delta.Y * 80 + delta.X * 80, 0);
         }
         else
         {
             // The wheel zooms around the pointer. Paging stays on the arrow keys,
             // PgUp/PgDn, Space/Backspace and the edge buttons.
-            var factor = Math.Pow(1.25, e.Delta.Y);
-            ZoomAt(e.GetPosition(this), factor);
+            var factor = Math.Pow(1.25, delta.Y);
+            ZoomAt(point, factor);
         }
 
-        e.Handled = true;
+        return true;
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

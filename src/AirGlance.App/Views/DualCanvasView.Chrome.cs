@@ -58,6 +58,26 @@ public sealed partial class DualCanvasView
 
         host.Child = content;
         viewer.PointerWheelChanged += (_, _) => SetActive(index);
+
+        // The viewer carries a margin, so a wheel in that band used to reach the pane host and
+        // do nothing. Forward it to the viewer it belongs to, and make that pane active first.
+        host.AddHandler(
+            PointerWheelChangedEvent,
+            (_, e) =>
+            {
+                if (ReferenceEquals(e.Source, viewer))
+                {
+                    return;
+                }
+
+                SetActive(index);
+                if (viewer.ApplyWheel(e.GetPosition(viewer), e.Delta, e.KeyModifiers))
+                {
+                    e.Handled = true;
+                }
+            },
+            RoutingStrategies.Tunnel);
+
         host.AddHandler(PointerPressedEvent, (_, args) =>
         {
             if (args.GetCurrentPoint(host).Properties.IsRightButtonPressed)

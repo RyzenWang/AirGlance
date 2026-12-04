@@ -93,6 +93,10 @@ public partial class MainWindow
             PointerReleasedEvent,
             OnCropCanvasPointerReleased,
             RoutingStrategies.Tunnel);
+        CanvasBorder.AddHandler(
+            PointerWheelChangedEvent,
+            OnCanvasWheel,
+            RoutingStrategies.Tunnel);
         root.Children.Add(CanvasBorder);
 
         // Empty / error card.

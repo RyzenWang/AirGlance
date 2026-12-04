@@ -551,6 +551,25 @@ public partial class MainWindow
         e.Handled = true;
     }
 
+    /// <summary>
+    /// The canvas keeps a safe-area inset around the image so the chrome never covers it, and
+    /// the viewer only spans the area inside that inset. Without this the wheel did nothing in
+    /// the margin, which is a wide band around a fitted image. The viewer keeps handling its own
+    /// wheel; this only covers the wheel that lands on the inset itself.
+    /// </summary>
+    private void OnCanvasWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (_cropMode || ReferenceEquals(e.Source, Viewer))
+        {
+            return;
+        }
+
+        if (Viewer.ApplyWheel(e.GetPosition(Viewer), e.Delta, e.KeyModifiers))
+        {
+            e.Handled = true;
+        }
+    }
+
     private void OnCanvasPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(CanvasBorder).Properties.IsRightButtonPressed)
