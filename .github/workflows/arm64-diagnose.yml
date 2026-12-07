@@ -100,7 +100,7 @@ jobs:
           $entry = [Runtime.InteropServices.NativeLibrary]::GetExport($handle, "airglance_avif_probe")
           $probe = [Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($entry, [ProbeDelegate])
           Write-Host ("probe={0}" -f $probe.Invoke())
-'@ | Set-Content -Path $probeScript -Encoding utf8
+          '@ | Set-Content -Path $probeScript -Encoding utf8
           & (Get-Command pwsh).Source -NoProfile -File $probeScript -Dll (Join-Path $root "airglance_avif.dll")
           Write-Host ("probe child exit={0}" -f $LASTEXITCODE)
 
