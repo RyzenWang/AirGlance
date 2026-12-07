@@ -15,11 +15,12 @@
     used.
 
     The comparison targets apply only to a NativeAOT publish of the 24 MP test
-    image with 10 runs. Run packaging/scripts/pack.ps1 first for representative
-    numbers.
+    image with 10 runs. -EnforceTargets applies them at any run count and fails
+    the process instead of only printing a verdict. Run
+    packaging/scripts/pack.ps1 first for representative numbers.
 
 .PARAMETER Runs
-    Number of samples. Defaults to 10.
+    Number of measured samples. Defaults to 10.
 
 .PARAMETER Exe
     AirGlance.exe path. Defaults to publish/win-x64/AirGlance.exe, then
@@ -27,6 +28,15 @@
 
 .PARAMETER Image
     Image passed to --bench=startup. Defaults to tools/testdata/photo-24mp.jpg.
+
+.PARAMETER Warmup
+    Runs one extra start before the measured samples and discards its numbers, so
+    the first measured run does not pay for a cold page cache.
+
+.PARAMETER EnforceTargets
+    Compares the medians against the 24 MP budgets (first frame <= 500 ms, peak
+    working set <= 250 MB) and exits 1 on a miss. Requires -Image to be
+    photo-24mp.jpg. Without this switch the comparison prints only at -Runs 10.
 
 .PARAMETER OutputJson
     Optional path for a machine-readable result. The parent directory is created
@@ -36,7 +46,10 @@
     ./tools/bench.ps1
 
 .EXAMPLE
-    ./tools/bench.ps1 -Runs 20 -OutputJson artifacts/bench-startup.json
+    ./tools/bench.ps1 -Runs 20 -Warmup -OutputJson artifacts/bench-startup.json
+
+.EXAMPLE
+    ./tools/bench.ps1 -Runs 10 -Warmup -EnforceTargets
 #>
 [CmdletBinding()]
 param(
@@ -46,6 +59,10 @@ param(
     [string]$Exe,
 
     [string]$Image,
+
+    [switch]$Warmup,
+
+    [switch]$EnforceTargets,
 
     [string]$OutputJson
 )
@@ -279,6 +296,10 @@ $machine = Get-MachineInfo
 $date = (Get-Date).ToString("o", [Globalization.CultureInfo]::InvariantCulture)
 $is24MpImage = [IO.Path]::GetFileName($ImagePath) -ieq "photo-24mp.jpg"
 
+if ($EnforceTargets -and -not $is24MpImage) {
+    throw "-EnforceTargets compares against the 24 MP budgets, so -Image must be photo-24mp.jpg."
+}
+
 Write-Output "AirGlance startup benchmark"
 Write-Output ("  Machine:  {0} (version {1})" -f $machine["os_caption"], $machine["os_version"])
 Write-Output ("  CPU:      {0}" -f $machine["cpu_name"])
@@ -300,16 +321,23 @@ Write-Output ("  Exe:      {0}" -f $ExePath)
 Write-Output ("  Image:    {0} ({1} MB, {2} bytes)" -f $ImagePath, (Format-MetricValue -Value ($imageInfo.Length / 1MB) -Format "0.00"), $imageInfo.Length)
 Write-Output ("  Date:     {0}" -f $date)
 Write-Output ("  Runs:     {0}" -f $Runs)
+if ($Warmup) {
+    Write-Output "  Warmup:   one extra start, discarded"
+}
 Write-Output ""
 
 $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("airglance-bench-" + [guid]::NewGuid().ToString("N"))
 $runRecords = @()
 $missingFirstFrame = $false
+$warmupFailed = $false
+$totalRunCount = if ($Warmup) { $Runs + 1 } else { $Runs }
 
 try {
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
 
-    for ($runNumber = 1; $runNumber -le $Runs; $runNumber++) {
+    for ($runNumber = 1; $runNumber -le $totalRunCount; $runNumber++) {
+        $isWarmup = $Warmup -and $runNumber -eq 1
+        $measuredRunNumber = if ($Warmup) { $runNumber - 1 } else { $runNumber }
         $stdoutPath = Join-Path $tempRoot ("run-{0}.stdout.txt" -f $runNumber)
         $stderrPath = Join-Path $tempRoot ("run-{0}.stderr.txt" -f $runNumber)
         $errorMessage = $null
@@ -318,7 +346,12 @@ try {
         $stderr = ""
         $metrics = @{}
 
-        Write-Host ("Run {0}/{1}..." -f $runNumber, $Runs)
+        if ($isWarmup) {
+            Write-Host "Warmup run (not measured)..."
+        }
+        else {
+            Write-Host ("Run {0}/{1}..." -f $measuredRunNumber, $Runs)
+        }
 
         $stopwatch = [Diagnostics.Stopwatch]::StartNew()
         try {
@@ -391,6 +424,26 @@ try {
             $errorMessage = $stderr.Trim()
         }
 
+        if ($isWarmup) {
+            if ($null -ne $errorMessage) {
+                $warmupFailed = $true
+                Write-Host ("  warmup failed: {0}" -f $errorMessage)
+            }
+            else {
+                Write-Host "  warmup run presented the first frame"
+            }
+
+            if ($null -ne $process) {
+                $process.Dispose()
+            }
+
+            if ($warmupFailed) {
+                break
+            }
+
+            continue
+        }
+
         $firstWindow = $null
         if ($metrics.ContainsKey("first_window_ms")) {
             $firstWindow = $metrics["first_window_ms"]
@@ -428,7 +481,7 @@ try {
 
         $wallMs = [math]::Round($stopwatch.Elapsed.TotalMilliseconds, 1)
         $runRecords += [pscustomobject]@{
-            run             = $runNumber
+            run             = $measuredRunNumber
             first_window_ms = $firstWindow
             first_frame_ms  = $firstFrame
             decode_ms       = $decode
@@ -454,6 +507,11 @@ finally {
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
+}
+
+if ($warmupFailed) {
+    [Console]::Error.WriteLine("error: the warmup run did not present a first frame.")
+    exit 1
 }
 
 $firstWindowStats = Get-MetricStats -Records $runRecords -PropertyName "first_window_ms"
@@ -482,7 +540,10 @@ Write-Output ("  first_frame_ms  : median {0} ms, p95 {1} ms, n={2}" -f (Format-
 Write-Output ("  decode_ms       : median {0} ms, p95 {1} ms, n={2}" -f (Format-MetricValue -Value $decodeStats.median), (Format-MetricValue -Value $decodeStats.p95), $decodeStats.samples)
 Write-Output ("  peak_ws_mb      : median {0} MB, p95 {1} MB, n={2}" -f (Format-MetricValue -Value $peakStats.median), (Format-MetricValue -Value $peakStats.p95), $peakStats.samples)
 
-if ($Runs -eq 10 -and $is24MpImage) {
+$targetsMet = $true
+$compareAgainstTargets = ($Runs -eq 10 -and $is24MpImage) -or $EnforceTargets
+
+if ($compareAgainstTargets) {
     Write-Output ""
     Write-Output "24 MP startup target comparisons (median):"
     if ($null -ne $firstFrameStats.median) {
@@ -490,9 +551,13 @@ if ($Runs -eq 10 -and $is24MpImage) {
         if ($firstFrameStats.median -le 500) {
             $firstFrameVerdict = "PASS"
         }
+        else {
+            $targetsMet = $false
+        }
         Write-Output ("  first frame: {0} ms (target <= 500 ms) -> {1}" -f (Format-MetricValue -Value $firstFrameStats.median), $firstFrameVerdict)
     }
     else {
+        $targetsMet = $false
         Write-Output "  first frame: no valid samples (target <= 500 ms)"
     }
 
@@ -501,9 +566,13 @@ if ($Runs -eq 10 -and $is24MpImage) {
         if ($peakStats.median -le 250) {
             $memoryVerdict = "PASS"
         }
+        else {
+            $targetsMet = $false
+        }
         Write-Output ("  memory:      {0} MB peak working set (target <= 250 MB) -> {1}" -f (Format-MetricValue -Value $peakStats.median), $memoryVerdict)
     }
     else {
+        $targetsMet = $false
         Write-Output "  memory:      no valid samples (target <= 250 MB)"
     }
 }
@@ -559,6 +628,11 @@ if (-not [string]::IsNullOrWhiteSpace($OutputJson)) {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [IO.File]::WriteAllText($jsonPath, $json + [Environment]::NewLine, $utf8NoBom)
     Write-Output ("JSON written to: {0}" -f $jsonPath)
+}
+
+if ($EnforceTargets -and -not $targetsMet) {
+    [Console]::Error.WriteLine("error: the 24 MP startup targets were not met.")
+    exit 1
 }
 
 if ($missingFirstFrame) {

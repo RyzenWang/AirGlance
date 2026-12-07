@@ -25,10 +25,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up .NET 10
+      # The SDK version comes from global.json: the release is built with the same
+      # toolchain the project pins, not whatever 10.0.x happens to be current.
+      - name: Set up .NET from global.json
         uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
@@ -82,7 +82,16 @@ jobs:
         run: dotnet build AirGlance.sln -c Release --no-restore
 
       - name: Test
-        run: dotnet test AirGlance.sln -c Release --no-build --logger console
+        run: dotnet test AirGlance.sln -c Release --no-build --logger console --logger trx --results-directory artifacts/test-results --collect:"XPlat Code Coverage"
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-release
+          path: artifacts/test-results
+          if-no-files-found: warn
+          retention-days: 14
 
   package:
     name: Package ${{ matrix.rid }}
@@ -125,11 +134,15 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
-      - name: Set up .NET 10
-        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          # pack.sh stamps the macOS CFBundleVersion from the git commit count, so a
+          # shallow clone would stamp 1 for every release.
+          fetch-depth: 0
+
+      # The SDK version comes from global.json: the release is built with the same
+      # toolchain the project pins, not whatever 10.0.x happens to be current.
+      - name: Set up .NET from global.json
+        uses: actions/setup-dotnet@v4
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
@@ -195,6 +208,23 @@ jobs:
         if: matrix.platform != 'windows'
         shell: bash
         run: bash ./packaging/scripts/pack.sh "$VERSION" "${{ matrix.rid }}"
+
+      - name: Install Xvfb for the smoke test
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb
+
+      # Packaging is not a launch test. Unpack the archive this job just built and
+      # start it once. Windows arm64 is cross-built on an x64 runner and has no
+      # runner that can execute it, so it is the only target without this check.
+      - name: Smoke-test the packaged archive
+        if: matrix.rid != 'win-arm64'
+        shell: pwsh
+        run: |
+          $archives = @(Get-ChildItem "artifacts/AirGlance-*-${{ matrix.rid }}.${{ matrix.extension }}" -File)
+          if ($archives.Count -ne 1) {
+            throw "Expected exactly one archive for ${{ matrix.rid }}, found $($archives.Count)."
+          }
+          ./tools/smoke-test.ps1 -Archive $archives[0].FullName -Image tests/Assets/orientation-1.jpg
 
       - name: Upload release archive
         uses: actions/upload-artifact@v4

@@ -35,10 +35,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up .NET 10
+      # The SDK version comes from global.json, so a build cannot silently move to
+      # a newer feature band than the one the project pins.
+      - name: Set up .NET from global.json
         uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
@@ -120,9 +120,9 @@ jobs:
         run: dotnet build AirGlance.sln -c Release --no-restore
 
       - name: Test
-        run: dotnet test AirGlance.sln -c Release --no-build --logger console --logger trx --results-directory artifacts/test-results
+        run: dotnet test AirGlance.sln -c Release --no-build --logger console --logger trx --results-directory artifacts/test-results --collect:"XPlat Code Coverage"
 
-      - name: Upload test results
+      - name: Upload test results and coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:

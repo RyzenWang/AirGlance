@@ -2,7 +2,7 @@
 
 **English** · [简体中文](shipping.zh-CN.md)
 
-This is the release procedure for AirGlance. It covers the packaging scripts, NativeAOT builds, signing limits, the MSIX packages used for the Microsoft Store submission, WACK and the Store listing. The walkthrough below uses the 0.7.0 release (2026-11-23) as its example, which is why the commands and artifact names carry that number; the current release is 0.8.0 (2026-11-30) and the steps have not changed since.
+This is the release procedure for AirGlance. It covers the packaging scripts, NativeAOT builds, signing limits, the MSIX packages used for the Microsoft Store submission, WACK and the Store listing. The walkthrough below uses the 0.7.0 release (2026-11-23) as its example, which is why the commands and artifact names carry that number; the current release is 0.8.1 (2026-12-03) and the steps have not changed since.
 
 A release is a portable, unsigned desktop release. It has no installer, updater or tray icon. A second launch forwards its path to the running window; see the [architecture](architecture.md) note. The Windows x64 build is also live in the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); no signing certificate is stored in the repository.
 
@@ -17,40 +17,40 @@ A release is a portable, unsigned desktop release. It has no installer, updater 
 | Linux x64 | `AirGlance-0.7.0-linux-x64.tar.gz` | None | `packaging/scripts/pack.sh` on `ubuntu-22.04` | GitHub release |
 | Linux arm64 | `AirGlance-0.7.0-linux-arm64.tar.gz` | None | `packaging/scripts/pack.sh` on `ubuntu-24.04-arm` | GitHub release |
 | Windows x64 MSIX | `AirGlance_1.0.2.0_x64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
-| Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
+| Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` locally; `store.yml` builds x64 only | Not submitted to the Store |
 
-The names above are the 0.7.0 snapshot. Archive names use the three-part product version and MSIX names use the four-part package version, so the current release's files are `AirGlance-0.8.0-*.zip` and `AirGlance_1.0.5.0_x64.msix`. `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64` and `linux-arm64` are .NET runtime identifiers.
+The names above are the 0.7.0 snapshot. Archive names use the three-part product version and MSIX names use the four-part package version, so the current release's files are `AirGlance-0.8.1-*.zip` and `AirGlance_1.0.6.0_x64.msix`. `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64` and `linux-arm64` are .NET runtime identifiers.
 
-> **Current submission (0.8.0):** the Store package is `AirGlance_1.0.5.0_x64.msix`; the walkthrough below uses the 0.7.0 release as its example, and the current upload is documented in [packaging/msix/STORE-UPDATE-0.8.0.md](../packaging/msix/STORE-UPDATE-0.8.0.md).
+> **Current submission (0.8.1):** the Store package is `AirGlance_1.0.6.0_x64.msix`; the walkthrough below uses the 0.7.0 release as its example, and the current upload is documented in [packaging/msix/STORE-UPDATE-0.8.1.md](../packaging/msix/STORE-UPDATE-0.8.1.md).
 
 The release workflow publishes exactly six portable archives: Windows x64/arm64 zip, macOS x64/arm64 zip and Linux x64/arm64 tar.gz. It rejects MSIX files, so the Store packages never appear on a public GitHub release. The MSIX files are built by `store.yml` for Store review and Partner Center.
 
 ## Runtime verification status
 
-The release matrix is about artifacts, not runtime coverage. The v0.8.0 status is:
+The release matrix is about artifacts, not runtime coverage. The current status is:
 
 | Target | Artifact built | AOT binary run |
 | --- | --- | --- |
 | Windows x64 | yes | **yes** — the 0.8.0 local AOT build launched and rendered a JPEG first frame |
 | Linux x64 | yes | **yes** — verified by the maintainer against 0.8.0 outside this repository's CI |
+| macOS arm64 | yes | **yes** — verified by the maintainer against 0.8.1 on Apple silicon: images opened normally and startup stayed under 100 ms |
 | Windows arm64 | yes | unverified |
-| macOS arm64 | yes | unverified |
 | macOS x64 | yes | unverified |
 | Linux arm64 | yes | unverified |
 
-Two further gaps are recorded rather than claimed as passing:
+Three further gaps are recorded rather than claimed as passing:
 
 - Clipboard image copy was checked on Windows x64 with an unmodified PNG and JPEG. The Windows clipboard contained `image/png` or `image/jpeg` alongside `CF_DIB`, `CF_DIBV5`, `CF_BITMAP` and a bitmap payload. The copy-path action and pasting the original bytes into a second application were not separately exercised.
 - Windows display scaling at 125%, 150% and 200% was not tested. The reference machine runs at 100% (96 DPI); text clipping at higher scaling is unverified.
 - The Microsoft Store listing is live at https://apps.microsoft.com/detail/9p30h2pjg0f6. A WACK report and a local signed-MSIX install are not recorded in this repository; Store certification performs the authoritative checks.
 
-The macOS and arm64 archives remain published because they are useful for testing, but treat them as unverified until someone runs them on that platform.
+The Windows arm64, macOS x64 and Linux arm64 archives remain published because they are useful for testing, but treat them as unverified until someone runs them on that platform.
 
 At 100 percent, a 100 MP JPEG creates a temporary tile file of about 400 MB under the system temp directory. The file is deleted when the image is closed; files abandoned by a crash are removed after one day at the next startup.
 
 ## Build prerequisites
 
-- .NET SDK 10.0.100. `global.json` uses `rollForward: latestFeature` with `allowPrerelease: false`.
+- .NET SDK 10.0.100. `global.json` pins that version with `rollForward: latestPatch` and `allowPrerelease: false`, and all three workflows install it through `actions/setup-dotnet`, which reads `global.json` when no `dotnet-version` is passed.
 - NativeAOT native toolchain on each build host:
   - Windows: Visual Studio 2022 C++ desktop workload and a Windows SDK.
   - macOS: Xcode command line tools. `pack.sh` also uses `/usr/libexec/PlistBuddy` and `ditto`.
@@ -137,7 +137,7 @@ The current `Info.plist` declares:
 - `CFBundleIdentifier` = `dev.airworks.AirGlance`;
 - `CFBundleName` and `CFBundleDisplayName` = `AirGlance`;
 - `CFBundleShortVersionString` = `0.7.0`, stamped by `pack.sh` from the version argument;
-- `CFBundleVersion` = `1`, not stamped per build;
+- `CFBundleVersion` = the git commit count at pack time, stamped by `pack.sh` (override with `AIRGLANCE_BUILD_NUMBER`); the checked-in `Info.plist` carries `1` only as a placeholder;
 - `CFBundleIconFile` = `airglance.icns`;
 - `LSMinimumSystemVersion` = `12.0`;
 - document types for JPEG, PNG, WebP, BMP and GIF, with `LSHandlerRank` = `Alternate`.
@@ -175,19 +175,23 @@ The Store output is `AirGlance_1.0.2.0_x64.msix`; an arm64 package can be built 
 
 ## Smoke test
 
-Packaging is not a launch test. Run the benchmark from each extracted artifact before publishing:
+Packaging is not a launch test. `release.yml` runs `tools/smoke-test.ps1` on every
+archive the runner can execute: the script extracts the artifact, starts the packaged
+binary with `--bench=startup tests/Assets/orientation-1.jpg`, and fails the job unless
+the process exits 0 and prints `first_window_ms`, `first_frame_ms` and the rest. Windows
+arm64 is the only target left out, because it is cross-built on an x64 runner that
+cannot execute it. On Linux the script starts the binary through `xvfb-run`, so the
+workflow installs Xvfb.
+
+Run the same check by hand against a local archive:
 
 ```powershell
-./AirGlance.exe --bench=startup tests/Assets/orientation-1.jpg
+./tools/smoke-test.ps1 -Archive artifacts/AirGlance-0.8.1-win-x64.zip
 ```
 
-```sh
-./AirGlance --bench=startup tests/Assets/orientation-1.jpg
-```
+A successful run prints `first_window_ms`, `first_frame_ms`, `decode_ms`, `image_mp` and `peak_ws_mb`, writes them to the job summary when `GITHUB_STEP_SUMMARY` is set, and exits 0. A failure prints `error=...` and exits 1. `--version` opens a window rather than writing to the console, so it is not a headless smoke test.
 
-A successful run prints `first_window_ms`, `first_frame_ms`, `decode_ms`, `image_mp` and `peak_ws_mb`, then exits 0. A failure prints `error=...` and exits 1. `--version` opens a window rather than writing to the console, so it is not a headless smoke test.
-
-Also open a folder, navigate with the arrow keys, press `D` to check both canvases (same-folder next image, `Tab`, `X`, divider, fixed 50/50 filmstrip, right-click pane menu with Open folder, information, copy, and the `Esc` order), toggle fullscreen, switch language and save a copy on each OS before publishing. These checks are manual. The CI workflows run the test suite and package the binaries, but they do not launch the packaged app or run `--bench`; no packaged-artifact smoke result is recorded in the repository.
+Also open a folder, navigate with the arrow keys, press `D` to check both canvases (same-folder next image, `Tab`, `X`, divider, fixed 50/50 filmstrip, right-click pane menu with Open folder, information, copy, and the `Esc` order), toggle fullscreen, switch language and save a copy on each OS before publishing. These checks are manual; the automated smoke test only covers the launch and the first frame.
 
 ## Windows 0.7.0: unsigned portable build
 
@@ -408,18 +412,19 @@ Three workflows are checked in:
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `.github/workflows/build.yml` | Push or pull request | Restore, build and test on Windows, Linux and macOS |
-| `.github/workflows/release.yml` | Tag `v*` | Test, package six archives, create `SHA256SUMS.txt`, publish a GitHub release |
-| `.github/workflows/store.yml` | Manual dispatch | Build unsigned x64 and arm64 MSIX packages, run informational WACK, upload artifacts |
+| `.github/workflows/build.yml` | Push or pull request | Restore, build and test on Windows, Linux and macOS; upload the test results and the code-coverage files |
+| `.github/workflows/release.yml` | Tag `v*` | Test, package six archives, smoke-test each runnable archive, create `SHA256SUMS.txt`, publish a GitHub release |
+| `.github/workflows/store.yml` | Manual dispatch | Build an unsigned x64 MSIX package, run an informational WACK preflight, upload the package and reports |
 
 `release.yml`:
 
 1. Runs the test suite on Ubuntu.
 2. Packages `win-x64` and `win-arm64` on `windows-latest`, `osx-arm64` on `macos-15`, `osx-x64` on `macos-15-intel`, `linux-x64` on `ubuntu-22.04` and `linux-arm64` on `ubuntu-24.04-arm`.
-3. Downloads exactly six archives and rejects any MSIX in the release set.
-4. Sorts the archive names and writes `SHA256SUMS.txt`.
-5. Builds release notes from `CHANGELOG.md` for the tag version, falling back to the tag message.
-6. Creates or updates the GitHub release `v0.7.0` with the six archives and `SHA256SUMS.txt`.
+3. Extracts each archive it can execute and launches it once with `tools/smoke-test.ps1`; Windows arm64 is the only target without this check because the x64 runner cannot execute it.
+4. Downloads exactly six archives and rejects any MSIX in the release set.
+5. Sorts the archive names and writes `SHA256SUMS.txt`.
+6. Builds release notes from `CHANGELOG.md` for the tag version, falling back to the tag message.
+7. Creates or updates the GitHub release `v0.7.0` with the six archives and `SHA256SUMS.txt`.
 
 `store.yml` does not submit anything to Partner Center. It builds the MSIX files, runs WACK when the kit is present, and uploads the packages and reports for manual review. The live listing is managed manually in Partner Center.
 
@@ -429,10 +434,10 @@ Three workflows are checked in:
 - macOS release archives are not ad-hoc signed either. `pack.sh` does not call `codesign`. The optional ad-hoc signing command is documented for local testing only.
 - The MSIX publisher is the Partner Center identity `CN=D87D6846-5A2B-4D82-BDB7-8E739EB3F35B` and the package identity is `RyzenWang.AirGlance`. The live listing is https://apps.microsoft.com/detail/9p30h2pjg0f6.
 - The Store listing is live. No WACK report or local signed-MSIX install is recorded in the repository; Store certification performs the authoritative checks.
-- Windows arm64 is built on the x64 `windows-latest` runner. No Windows arm64 hardware launch test is recorded. Linux arm64 and macOS x64 are built on native runners, but no packaged-artifact smoke test is recorded in CI.
-- No packaged-artifact launch test or `--bench` run is part of the workflows. The release workflow tests the source tree, not the extracted zip, tar.gz or app bundle.
+- Windows arm64 is built on the x64 `windows-latest` runner, which cannot execute the artifact, so it is the only archive without an automated launch test. No Windows arm64 hardware launch test is recorded. Linux arm64 and macOS x64 are built and smoke-tested on native runners.
+- The automated smoke test only proves that the packaged app launches and presents the first frame. The manual checks listed under [Smoke test](#smoke-test) are still not run by CI.
 - The Windows zip, macOS app and Linux tar.gz do not include `README.md`. `LICENSE` and `THIRD-PARTY-NOTICES.md` do travel with the binaries: `pack.ps1` and `pack.sh` copy both whenever they are present in the repository root.
-- The macOS `CFBundleVersion` is fixed at `1`; `pack.sh` stamps only `CFBundleShortVersionString`. There is no monotonic build number.
+- The macOS `CFBundleVersion` is the git commit count at pack time. It is monotonic for a normal history, but a shallow clone or a source tarball has no usable history, so those builds must pass `AIRGLANCE_BUILD_NUMBER`; the release workflow checks out the full history for this reason.
 - There is no Windows installer, Linux package format beyond tar.gz, auto-update, crash reporting or telemetry. The absence of telemetry is intentional.
 - There is no tray icon. Single-instance forwarding hands a second launch's path to the running window through a local named pipe; there is no window activation, so the existing window is not raised.
 - The release checksum file is named `SHA256SUMS.txt`, not `SHA256SUMS`. The contents are standard `sha256sum` output.

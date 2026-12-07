@@ -72,6 +72,27 @@ PROJECT="$REPO_ROOT/src/AirGlance.App/AirGlance.App.csproj"
 ARTIFACTS_DIR="$REPO_ROOT/artifacts"
 ARCH="${RID##*-}"
 
+# Apple requires CFBundleVersion to be a build number that increases with every
+# upload, so the static value in Info.plist cannot ship. The git commit count is
+# monotonic for a normal history and is the same on every machine that builds
+# the same commit; a shallow clone or a source tarball has no usable history, so
+# those builds must pass AIRGLANCE_BUILD_NUMBER explicitly instead of silently
+# stamping a number that may not increase.
+BUILD_NUMBER="${AIRGLANCE_BUILD_NUMBER:-}"
+if [[ "$PLATFORM" == "macos" && -z "$BUILD_NUMBER" ]]; then
+    if command -v git >/dev/null 2>&1 && git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+        if [[ "$(git -C "$REPO_ROOT" rev-parse --is-shallow-repository 2>/dev/null)" == "true" ]]; then
+            echo "error: this is a shallow clone, so the commit count is not monotonic. Fetch the full history or set AIRGLANCE_BUILD_NUMBER." >&2
+            exit 1
+        fi
+        BUILD_NUMBER="$(git -C "$REPO_ROOT" rev-list --count HEAD)"
+    fi
+    if [[ ! "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+        echo "error: could not derive a macOS build number from git. Set AIRGLANCE_BUILD_NUMBER to a positive integer." >&2
+        exit 1
+    fi
+fi
+
 if [[ ! -f "$PROJECT" ]]; then
     echo "error: project file not found: $PROJECT" >&2
     exit 1
@@ -99,6 +120,9 @@ mkdir -p "$PUBLISH_DIR" "$ARTIFACTS_DIR"
 echo "AirGlance package"
 echo "  Version: $VERSION"
 echo "  RID:     $RID"
+if [[ "$PLATFORM" == "macos" ]]; then
+    echo "  Build:   $BUILD_NUMBER"
+fi
 echo "  dotnet:  $DOTNET"
 echo "  Output:  $ARTIFACTS_DIR"
 echo ""
@@ -169,7 +193,9 @@ if [[ "$PLATFORM" == "macos" ]]; then
         echo "error: /usr/libexec/PlistBuddy is required to stamp the bundle version." >&2
         exit 1
     fi
-    /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" \
+    /usr/libexec/PlistBuddy \
+        -c "Set :CFBundleShortVersionString $VERSION" \
+        -c "Set :CFBundleVersion $BUILD_NUMBER" \
         "$APP_DIR/Contents/Info.plist"
 
     chmod 0755 "$MACOS_DIR/AirGlance"

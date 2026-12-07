@@ -57,10 +57,15 @@ the same dimensions. The decode work is dominated by pixel count, not compressed
 
 ```powershell
 $env:AIRGLANCE_SETTINGS_DIR = "<empty settings directory>"
-powershell -ExecutionPolicy Bypass -File tools/bench.ps1 -Runs 10
+powershell -ExecutionPolicy Bypass -File tools/bench.ps1 -Runs 10 -Warmup
 powershell -ExecutionPolicy Bypass -File tools/bench.ps1 -Runs 5 `
   -Image tools/testdata/photo-100mp.jpg
 ```
+
+`-Warmup` runs the app one extra time and discards that sample, so the first measured
+run does not pay for a cold page cache. `-EnforceTargets` compares the medians with the
+24 MP budgets (first frame 500 ms, peak working set 250 MB) at any run count and exits 1
+on a miss; without it the comparison only prints, and only at `-Runs 10`.
 
 Pass `-Exe` to point at the published `AirGlance.exe`. Each run starts a fresh process:
 

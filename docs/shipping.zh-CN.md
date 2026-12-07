@@ -2,7 +2,7 @@
 
 [English](shipping.md) · **简体中文**
 
-本文档是 AirGlance 的发布流程。它涵盖打包脚本、NativeAOT 构建、签名方面的限制，以及用于 Microsoft Store 提交、WACK 和上架信息的 MSIX 包。下面的流程以 0.7.0（2026-11-23）为例，所以命令与产物名带的是那个版本号；当前版本是 0.8.0（2026-11-30），步骤没有变化。
+本文档是 AirGlance 的发布流程。它涵盖打包脚本、NativeAOT 构建、签名方面的限制，以及用于 Microsoft Store 提交、WACK 和上架信息的 MSIX 包。下面的流程以 0.7.0（2026-11-23）为例，所以命令与产物名带的是那个版本号；当前版本是 0.8.1（2026-12-03），步骤没有变化。
 
 每个版本都是一个便携、未签名的桌面版本。它没有安装程序、更新程序或托盘图标。第二次启动会把它的路径转发给已经在运行的窗口，细节见[架构](architecture.md)说明。Windows x64 版本也已上架 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6)；仓库中不保存任何签名证书。
 
@@ -17,40 +17,40 @@
 | Linux x64 | `AirGlance-0.7.0-linux-x64.tar.gz` | 无 | `ubuntu-22.04` 上的 `packaging/scripts/pack.sh` | GitHub release |
 | Linux arm64 | `AirGlance-0.7.0-linux-arm64.tar.gz` | 无 | `ubuntu-24.04-arm` 上的 `packaging/scripts/pack.sh` | GitHub release |
 | Windows x64 MSIX | `AirGlance_1.0.2.0_x64.msix` | 仓库中无 | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
-| Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | 仓库中无 | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
+| Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | 仓库中无 | 仅本地用 `packaging/msix/Build-Msix.ps1` 构建；`store.yml` 只构建 x64 | 未提交到 Store |
 
-上表是 0.7.0 的快照。归档文件名使用三段式产品版本，MSIX 文件名使用四段式包版本，所以当前版本的文件是 `AirGlance-0.8.0-*.zip` 与 `AirGlance_1.0.5.0_x64.msix`。`win-x64`、`win-arm64`、`osx-x64`、`osx-arm64`、`linux-x64` 和 `linux-arm64` 是 .NET 的运行时标识符。
+上表是 0.7.0 的快照。归档文件名使用三段式产品版本，MSIX 文件名使用四段式包版本，所以当前版本的文件是 `AirGlance-0.8.1-*.zip` 与 `AirGlance_1.0.6.0_x64.msix`。`win-x64`、`win-arm64`、`osx-x64`、`osx-arm64`、`linux-x64` 和 `linux-arm64` 是 .NET 的运行时标识符。
 
-> **当前提交（0.8.0）：** Store 包为 `AirGlance_1.0.5.0_x64.msix`；下面的流程以 0.7.0 为例，当前的上传说明见 [packaging/msix/STORE-UPDATE-0.8.0.md](../packaging/msix/STORE-UPDATE-0.8.0.md)。
+> **当前提交（0.8.1）：** Store 包为 `AirGlance_1.0.6.0_x64.msix`；下面的流程以 0.7.0 为例，当前的上传说明见 [packaging/msix/STORE-UPDATE-0.8.1.md](../packaging/msix/STORE-UPDATE-0.8.1.md)。
 
 发布工作流只发布六个便携归档：Windows 的 x64/arm64 zip、macOS 的 x64/arm64 zip 和 Linux 的 x64/arm64 tar.gz。它会拒绝 MSIX 文件，因此 Store 包绝不会出现在公开的 GitHub 发布中。MSIX 文件由 `store.yml` 构建，用于 Store 审核和 Partner Center。
 
 ## 运行时验证状态
 
-发布矩阵关注的是产物，而非运行时覆盖情况。v0.8.0 的状态如下：
+发布矩阵关注的是产物，而非运行时覆盖情况。当前状态如下：
 
 | 目标平台 | 产物已构建 | AOT 二进制已运行 |
 | --- | --- | --- |
 | Windows x64 | 是 | **是** — 已启动 0.8.0 本地 AOT 构建并渲染 JPEG 首帧 |
 | Linux x64 | 是 | **是** — 由维护者在本仓库 CI 之外对照 0.8.0 验证 |
+| macOS arm64 | 是 | **是** — 由维护者在 Apple 芯片上对照 0.8.1 验证：图片可正常打开，启动时间在 100 ms 以内 |
 | Windows arm64 | 是 | 未验证 |
-| macOS arm64 | 是 | 未验证 |
 | macOS x64 | 是 | 未验证 |
 | Linux arm64 | 是 | 未验证 |
 
-另外还有两个缺口是记录在案的，而非宣称已通过：
+另外还有三个缺口是记录在案的，而非宣称已通过：
 
 - 剪贴板图像复制已在 Windows x64 上用未修改的 PNG 和 JPEG 进行检查。Windows 剪贴板中包含 `image/png` 或 `image/jpeg`，同时还有 `CF_DIB`、`CF_DIBV5`、`CF_BITMAP` 和一个位图载荷。复制路径操作以及将原始字节粘贴到第二个应用程序中这两项没有单独测试。
 - 125%、150% 和 200% 的 Windows 显示缩放未测试。参照机以 100%（96 DPI）运行；更高缩放下的文本截断情况未验证。
 - Microsoft Store 上架地址为 https://apps.microsoft.com/detail/9p30h2pjg0f6。本仓库未记录 WACK 报告或本地安装签名 MSIX 的结果；以 Store 认证为准。
 
-macOS 和 arm64 归档仍然会发布，因为它们在测试中有用；但在有人于相应平台上运行它们之前，请将其视为未验证。
+Windows arm64、macOS x64 和 Linux arm64 归档仍然会发布，因为它们在测试中有用；但在有人于相应平台上运行它们之前，请将其视为未验证。
 
 在 100% 缩放下，一张 100 MP 的 JPEG 会在系统临时目录下创建约 400 MB 的临时分块文件。图像关闭时该文件会被删除；因崩溃而残留的文件会在下次启动时、一天之后被移除。
 
 ## 构建前提条件
 
-- .NET SDK 10.0.100。`global.json` 使用 `rollForward: latestFeature` 和 `allowPrerelease: false`。
+- .NET SDK 10.0.100。`global.json` 通过 `rollForward: latestPatch` 和 `allowPrerelease: false` 固定该版本；三个工作流都用 `actions/setup-dotnet` 安装它，未传 `dotnet-version` 时该动作会读取 `global.json`。
 - 每台构建主机上的 NativeAOT 本机工具链：
   - Windows：Visual Studio 2022 的 C++ 桌面工作负载和一个 Windows SDK。
   - macOS：Xcode 命令行工具。`pack.sh` 还会使用 `/usr/libexec/PlistBuddy` 和 `ditto`。
@@ -137,7 +137,7 @@ AirGlance.app/Contents/
 - `CFBundleIdentifier` = `dev.airworks.AirGlance`；
 - `CFBundleName` 和 `CFBundleDisplayName` = `AirGlance`；
 - `CFBundleShortVersionString` = `0.7.0`，由 `pack.sh` 根据版本参数写入；
-- `CFBundleVersion` = `1`，不按每次构建写入；
+- `CFBundleVersion` = 打包时的 git 提交数，由 `pack.sh` 写入（可用 `AIRGLANCE_BUILD_NUMBER` 覆盖）；仓库中的 `Info.plist` 里的 `1` 只是占位值；
 - `CFBundleIconFile` = `airglance.icns`；
 - `LSMinimumSystemVersion` = `12.0`；
 - JPEG、PNG、WebP、BMP 和 GIF 的文档类型，`LSHandlerRank` = `Alternate`。
@@ -175,19 +175,17 @@ icons/airglance-512.png
 
 ## 冒烟测试
 
-打包并不等于启动测试。发布前请从每个已解压的产物运行基准测试：
+打包并不等于启动测试。`release.yml` 会对每个运行器能执行的归档运行 `tools/smoke-test.ps1`：脚本解压产物、用 `--bench=startup tests/Assets/orientation-1.jpg` 启动打包后的二进制，并在进程退出码非 0 或没有打印 `first_window_ms`、`first_frame_ms` 等指标时让任务失败。唯一例外是 Windows arm64：它在无法执行该产物的 x64 运行器上交叉构建。在 Linux 上脚本通过 `xvfb-run` 启动二进制，因此工作流会安装 Xvfb。
+
+也可以在本地对归档手动运行同一项检查：
 
 ```powershell
-./AirGlance.exe --bench=startup tests/Assets/orientation-1.jpg
+./tools/smoke-test.ps1 -Archive artifacts/AirGlance-0.8.1-win-x64.zip
 ```
 
-```sh
-./AirGlance --bench=startup tests/Assets/orientation-1.jpg
-```
+成功运行会打印 `first_window_ms`、`first_frame_ms`、`decode_ms`、`image_mp` 和 `peak_ws_mb`；设置了 `GITHUB_STEP_SUMMARY` 时还会写入任务摘要，然后以退出码 0 结束。失败时会打印 `error=...` 并以退出码 1 结束。`--version` 会打开一个窗口而不是向控制台输出，因此它不是无头冒烟测试。
 
-成功运行会打印 `first_window_ms`、`first_frame_ms`、`decode_ms`、`image_mp` 和 `peak_ws_mb`，然后以退出码 0 结束。失败时会打印 `error=...` 并以退出码 1 结束。`--version` 会打开一个窗口而不是向控制台输出，因此它不是无头冒烟测试。
-
-发布前还应在每个操作系统上打开文件夹、用方向键导航；按 `D` 检查双画布（同文件夹下一张、`Tab`、`X`、分隔条、固定 50/50 胶片条、右键画布菜单的“打开文件夹”、信息、复制和 `Esc` 顺序）；切换全屏、切换语言并保存副本。这些检查是手动进行的。CI 工作流会运行测试套件并打包二进制，但不会启动打包后的应用，也不会运行 `--bench`；仓库中没有记录任何打包产物的冒烟测试结果。
+发布前还应在每个操作系统上打开文件夹、用方向键导航；按 `D` 检查双画布（同文件夹下一张、`Tab`、`X`、分隔条、固定 50/50 胶片条、右键画布菜单的“打开文件夹”、信息、复制和 `Esc` 顺序）；切换全屏、切换语言并保存副本。这些检查是手动进行的，自动冒烟测试只覆盖启动和首帧。
 
 ## Windows 0.7.0：未签名便携版本
 
@@ -398,18 +396,19 @@ sha256sum -c SHA256SUMS.txt
 
 | 工作流 | 触发方式 | 作用 |
 | --- | --- | --- |
-| `.github/workflows/build.yml` | 推送或拉取请求 | 在 Windows、Linux 和 macOS 上还原、构建和测试 |
-| `.github/workflows/release.yml` | 打 `v*` 标签 | 测试、打包六个归档、创建 `SHA256SUMS.txt`、发布 GitHub release |
-| `.github/workflows/store.yml` | 手动触发 | 构建未签名的 x64 和 arm64 MSIX 包、运行信息性 WACK、上传产物 |
+| `.github/workflows/build.yml` | 推送或拉取请求 | 在 Windows、Linux 和 macOS 上还原、构建和测试，并上传测试结果与代码覆盖率文件 |
+| `.github/workflows/release.yml` | 打 `v*` 标签 | 测试、打包六个归档、对可运行的归档做冒烟测试、创建 `SHA256SUMS.txt`、发布 GitHub release |
+| `.github/workflows/store.yml` | 手动触发 | 构建未签名的 x64 MSIX 包、运行信息性 WACK、上传包和报告 |
 
 `release.yml`：
 
 1. 在 Ubuntu 上运行测试套件。
 2. 在 `windows-latest` 上打包 `win-x64` 和 `win-arm64`，在 `macos-15` 上打包 `osx-arm64`，在 `macos-15-intel` 上打包 `osx-x64`，在 `ubuntu-22.04` 上打包 `linux-x64`，在 `ubuntu-24.04-arm` 上打包 `linux-arm64`。
-3. 下载恰好六个归档，并拒绝发布集合中的任何 MSIX。
-4. 对归档名称排序并写入 `SHA256SUMS.txt`。
-5. 根据 `CHANGELOG.md` 为标签版本生成发布说明，若不可用则回退到标签消息。
-6. 使用六个归档和 `SHA256SUMS.txt` 创建或更新 GitHub release `v0.7.0`。
+3. 对每个运行器能执行的归档解压并用 `tools/smoke-test.ps1` 启动一次；Windows arm64 是唯一没有这项检查的目标，因为 x64 运行器无法执行它。
+4. 下载恰好六个归档，并拒绝发布集合中的任何 MSIX。
+5. 对归档名称排序并写入 `SHA256SUMS.txt`。
+6. 根据 `CHANGELOG.md` 为标签版本生成发布说明，若不可用则回退到标签消息。
+7. 使用六个归档和 `SHA256SUMS.txt` 创建或更新 GitHub release `v0.7.0`。
 
 `store.yml` 不向 Partner Center 提交任何内容。它构建 MSIX 文件，在存在该工具包时运行 WACK，并上传包和报告以供人工审核。在发布者被替换且包完成签名后，向 Partner Center 提交仍然是手动操作。
 
@@ -419,10 +418,10 @@ sha256sum -c SHA256SUMS.txt
 - macOS 发布归档也没有 ad-hoc 签名。`pack.sh` 不调用 `codesign`。可选的 ad-hoc 签名命令仅在文档中用于本地测试。
 - MSIX 发布者已是 Partner Center 身份 `CN=D87D6846-5A2B-4D82-BDB7-8E739EB3F35B`，包标识为 `RyzenWang.AirGlance`。上架地址为 https://apps.microsoft.com/detail/9p30h2pjg0f6。
 - Microsoft Store 已上架。本仓库未记录 WACK 报告或本地安装签名 MSIX 的结果；以 Store 认证为准。
-- Windows arm64 在 x64 的 `windows-latest` 运行器上构建。没有记录到 Windows arm64 硬件上的启动测试。Linux arm64 和 macOS x64 在原生运行器上构建，但 CI 中没有记录任何打包产物的冒烟测试。
-- 工作流中不包含打包产物的启动测试或 `--bench` 运行。发布工作流测试的是源码树，而不是解压后的 zip、tar.gz 或应用包。
+- Windows arm64 在 x64 的 `windows-latest` 运行器上构建，该运行器无法执行产物，所以它是唯一没有自动启动测试的归档。没有记录到 Windows arm64 硬件上的启动测试。Linux arm64 和 macOS x64 在原生运行器上构建并完成冒烟测试。
+- 自动冒烟测试只能证明打包后的应用能启动并显示首帧。「冒烟测试」一节列出的手动检查仍不在 CI 覆盖范围内。
 - Windows zip、macOS 应用和 Linux tar.gz 不包含 `README.md`。`LICENSE` 和 `THIRD-PARTY-NOTICES.md` 会随二进制一同提供：只要仓库根目录存在这两个文件，`pack.ps1` 和 `pack.sh` 就会复制它们。
-- macOS 的 `CFBundleVersion` 固定为 `1`；`pack.sh` 只写入 `CFBundleShortVersionString`。没有单调递增的构建号。
+- macOS 的 `CFBundleVersion` 是打包时的 git 提交数。正常历史下它是单调递增的，但浅克隆或源码压缩包没有可用历史，这类构建必须传入 `AIRGLANCE_BUILD_NUMBER`；发布工作流因此会拉取完整历史。
 - 没有 Windows 安装程序，没有 tar.gz 之外的 Linux 包格式，也没有自动更新、崩溃报告或遥测。遥测的缺失是有意为之。
 - 没有托盘图标。单实例转发会把第二次启动的路径通过本机命名管道交给已运行的窗口；没有窗口激活，所以已有窗口需要用户自己切过去。
 - 发布校验和文件名为 `SHA256SUMS.txt`，而不是 `SHA256SUMS`。其内容是标准 `sha256sum` 输出。

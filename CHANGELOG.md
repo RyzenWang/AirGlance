@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The release workflow now launches every archive its runner can execute before the
+  GitHub release is published. `tools/smoke-test.ps1` extracts the artifact, starts the
+  packaged binary with `--bench=startup` and fails the job unless `first_window_ms` and
+  `first_frame_ms` are reported. Windows arm64 is the only target left out, because it is
+  cross-built on an x64 runner that cannot execute it.
+- `tools/bench.ps1` gained `-Warmup`, which discards one start so a cold page cache does
+  not bias the first sample, and `-EnforceTargets`, which exits 1 when the 24 MP first
+  frame or memory target is missed at any run count.
+- macOS builds stamp `CFBundleVersion` from the git commit count instead of the fixed
+  `1`; `pack.sh` refuses to stamp a build without git history unless
+  `AIRGLANCE_BUILD_NUMBER` is set, and the release workflow checks out the full history.
+- `global.json` pins the SDK to the 10.0.100 feature band (`rollForward: latestPatch`),
+  and the workflows install that version through `actions/setup-dotnet` instead of
+  asking for `10.0.x`.
+- CI now collects XPlat code coverage from both test projects and uploads the cobertura
+  files with the test results.
+
 ### Fixed
 
 - The wheel now zooms anywhere on the canvas, not only over the image. The canvas

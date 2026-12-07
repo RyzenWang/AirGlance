@@ -36,10 +36,12 @@
 
 ```powershell
 $env:AIRGLANCE_SETTINGS_DIR = "<空的设置目录>"
-powershell -ExecutionPolicy Bypass -File tools/bench.ps1 -Runs 10
+powershell -ExecutionPolicy Bypass -File tools/bench.ps1 -Runs 10 -Warmup
 powershell -ExecutionPolicy Bypass -File tools/bench.ps1 -Runs 5 `
   -Image tools/testdata/photo-100mp.jpg
 ```
+
+`-Warmup` 会额外运行一次应用并丢弃这次结果，因此第一个计入统计的样本不用承担冷页缓存的代价。`-EnforceTargets` 会在任意运行次数下把中位数与 24 MP 预算（首帧 500 ms、峰值工作集 250 MB）比较，未达标时以 1 退出；不加该开关时只打印比较结果，且仅在 `-Runs 10` 时打印。
 
 用 `-Exe` 指向已发布的 `AirGlance.exe`。每次运行都会启动一个全新进程：
 

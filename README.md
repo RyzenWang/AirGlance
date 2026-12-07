@@ -92,7 +92,7 @@ AirGlance uses SkiaSharp for ordinary raster formats, LibTiff for TIFF, Svg.Skia
 
 ## Install
 
-Windows users should install from the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); portable archives for all platforms are on the [v0.7.2 GitHub release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.0). The Store listing can trail the GitHub release.
+Windows users should install from the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); portable archives for all platforms are on the [v0.8.1 GitHub release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.1). The Store listing can trail the GitHub release.
 
 ### Microsoft Store (Windows)
 
@@ -101,20 +101,20 @@ Windows users should install from the [Microsoft Store](https://apps.microsoft.c
 
 ### Windows portable
 
-1. Download `AirGlance-0.8.0-win-x64.zip` (or `win-arm64`).
+1. Download `AirGlance-0.8.1-win-x64.zip` (or `win-arm64`).
 2. Unzip it anywhere and run `AirGlance.exe`.
 
 The Windows portable build is not code-signed, so SmartScreen warns the first time. Choose **More info → Run anyway**. The executable is a NativeAOT build; it does not need a .NET runtime installed.
 
 ### macOS
 
-1. Download `AirGlance-0.7.2-osx-arm64.zip` or `-osx-x64.zip`.
-2. Unzip `AirGlance.app`, then right-click the app and choose **Open** the first time. Gatekeeper will keep blocking a normal double-click until the app is notarised, which 0.8.0 is not.
+1. Download `AirGlance-0.8.1-osx-arm64.zip` or `-osx-x64.zip`.
+2. Unzip `AirGlance.app`, then right-click the app and choose **Open** the first time. Gatekeeper will keep blocking a normal double-click until the app is notarised, which 0.8.1 is not.
 
 ### Linux
 
 ```bash
-tar -xzf AirGlance-0.7.2-linux-x64.tar.gz
+tar -xzf AirGlance-0.8.1-linux-x64.tar.gz
 ./AirGlance
 ```
 
@@ -211,7 +211,7 @@ These are limitations, not a promise list.
 
 ## Build from source
 
-You need the .NET 10 SDK. The solution targets `net10.0` and pins the SDK to 10.0.100 with `rollForward: latestFeature`.
+You need the .NET 10 SDK. The solution targets `net10.0`; `global.json` pins the SDK to 10.0.100 with `rollForward: latestPatch`, and CI installs that pinned version through `actions/setup-dotnet`.
 
 AVIF decoding also needs the bundled native decoder. Windows x64 uses Visual Studio C++ tools, CMake/Ninja, Python + Meson and NASM:
 
