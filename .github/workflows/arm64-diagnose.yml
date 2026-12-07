@@ -84,5 +84,25 @@ jobs:
           }
 
           Invoke-Scenario "with-avif" $exe
+
+          Write-Host "=== Application error events ==="
+          Get-WinEvent -FilterHashtable @{ LogName = "Application"; Id = 1000 } -MaxEvents 5 -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.Message }
+
+          # Call the export in a child process: an access violation kills the child,
+          # not this job, so the exit code proves whether the DLL itself faults.
+          Write-Host "=== probe the AVIF export directly ==="
+          $probeScript = Join-Path $env:RUNNER_TEMP "probe.ps1"
+          @'
+          param([string]$Dll)
+          Add-Type -TypeDefinition "using System.Runtime.InteropServices; public delegate int ProbeDelegate();"
+          $handle = [Runtime.InteropServices.NativeLibrary]::Load($Dll)
+          $entry = [Runtime.InteropServices.NativeLibrary]::GetExport($handle, "airglance_avif_probe")
+          $probe = [Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($entry, [ProbeDelegate])
+          Write-Host ("probe={0}" -f $probe.Invoke())
+'@ | Set-Content -Path $probeScript -Encoding utf8
+          & (Get-Command pwsh).Source -NoProfile -File $probeScript -Dll (Join-Path $root "airglance_avif.dll")
+          Write-Host ("probe child exit={0}" -f $LASTEXITCODE)
+
           Rename-Item (Join-Path $root "airglance_avif.dll") "airglance_avif.dll.disabled" -ErrorAction SilentlyContinue
           Invoke-Scenario "without-avif" $exe
