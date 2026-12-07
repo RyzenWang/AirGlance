@@ -8,7 +8,7 @@ namespace AirGlance.Core.Imaging;
 public static class ImageAnalyzer
 {
     public const int UniqueColorLimit = 65_536;
-    private const int PaletteSampleLimit = 65_536;
+    private const int PaletteSampleLimit = 4_096;
     private const int HueBins = 36;
     private const int SaturationBins = 64;
     private const int DetailEdge = 1024;
@@ -46,6 +46,25 @@ public static class ImageAnalyzer
         var uniqueSet = uniqueBits is null ? new HashSet<int>() : null;
         var uniqueCount = 0;
 
+        // The sharpness/noise pass used to read every pixel a second time. The main
+        // loop now accumulates the same luma box filter into one cell per detail
+        // pixel, so the second pass only reads the small cell grid.
+        var detailFactor = Math.Max(1, (int)Math.Ceiling(Math.Max(width, height) / (double)DetailEdge));
+        var detailWidth = Math.Max(1, width / detailFactor);
+        var detailHeight = Math.Max(1, height / detailFactor);
+        var detailEnabled = width >= 3 && height >= 3 && detailWidth >= 3 && detailHeight >= 3;
+        var detailColumns = detailEnabled ? new int[width] : null;
+        if (detailColumns is not null)
+        {
+            for (var column = 0; column < width; column++)
+            {
+                detailColumns[column] = Math.Min(detailWidth - 1, column / detailFactor);
+            }
+        }
+
+        var detailSums = detailEnabled ? new long[detailWidth * detailHeight] : null;
+        var detailCounts = detailEnabled ? new int[detailWidth * detailHeight] : null;
+
         long pixelCount = 0;
         long transparent = 0;
         long semiTransparent = 0;
@@ -58,12 +77,29 @@ public static class ImageAnalyzer
         double sumBlue = 0;
         double sumSaturation = 0;
         var uniqueCapped = false;
+        var x = 0;
+        var y = 0;
+        var detailRow = 0;
 
         for (var index = 0; index < total; index++)
         {
             if ((index & 0x3FFFF) == 0)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            if (index > 0)
+            {
+                x++;
+                if (x == width)
+                {
+                    x = 0;
+                    y++;
+                    if (detailEnabled)
+                    {
+                        detailRow = Math.Min(detailHeight - 1, y / detailFactor) * detailWidth;
+                    }
+                }
             }
 
             var offset = index * 4;
@@ -89,6 +125,13 @@ public static class ImageAnalyzer
 
             pixelCount++;
             var luminance = Luma(r, g, b);
+            if (detailEnabled)
+            {
+                var detailIndex = detailRow + detailColumns![x];
+                detailSums![detailIndex] += luminance;
+                detailCounts![detailIndex]++;
+            }
+
             luma[luminance]++;
             red[r]++;
             green[g]++;
@@ -171,7 +214,9 @@ public static class ImageAnalyzer
         cancellationToken.ThrowIfCancellationRequested();
 
         var (mean, median, stdDev, entropy) = ComputeLumaStats(luma, pixelCount);
-        var (sharpness, noise) = ComputeDetail(pixels, width, height, cancellationToken);
+        var (sharpness, noise) = detailEnabled
+            ? ComputeDetail(detailSums!, detailCounts!, detailWidth, detailHeight)
+            : (0, 0);
         var palette = BuildPalette(pixels, total, cancellationToken);
 
         var average = pixelCount == 0
@@ -269,69 +314,15 @@ public static class ImageAnalyzer
     }
 
     private static (double Sharpness, double NoiseSigma) ComputeDetail(
-        byte[] pixels,
-        int width,
-        int height,
-        CancellationToken cancellationToken)
+        long[] cellSums,
+        int[] cellCounts,
+        int smallWidth,
+        int smallHeight)
     {
-        if (width < 3 || height < 3)
-        {
-            return (0, 0);
-        }
-
-        var factor = Math.Max(1, (int)Math.Ceiling(Math.Max(width, height) / (double)DetailEdge));
-        var smallWidth = Math.Max(1, width / factor);
-        var smallHeight = Math.Max(1, height / factor);
-        if (smallWidth < 3 || smallHeight < 3)
-        {
-            return (0, 0);
-        }
-
         var small = new byte[smallWidth * smallHeight];
-        for (var y = 0; y < smallHeight; y++)
+        for (var i = 0; i < small.Length; i++)
         {
-            if ((y & 63) == 0)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-            }
-
-            for (var x = 0; x < smallWidth; x++)
-            {
-                long sum = 0;
-                var count = 0;
-                var startY = y * factor;
-                var startX = x * factor;
-                var endY = Math.Min(height, startY + factor);
-                var endX = Math.Min(width, startX + factor);
-                for (var py = startY; py < endY; py++)
-                {
-                    var row = py * width;
-                    for (var px = startX; px < endX; px++)
-                    {
-                        var offset = (row + px) * 4;
-                        var a = pixels[offset + 3];
-                        if (a == 0)
-                        {
-                            continue;
-                        }
-
-                        var b = pixels[offset];
-                        var g = pixels[offset + 1];
-                        var r = pixels[offset + 2];
-                        if (a != 255)
-                        {
-                            b = Unpremultiply(b, a);
-                            g = Unpremultiply(g, a);
-                            r = Unpremultiply(r, a);
-                        }
-
-                        sum += Luma(r, g, b);
-                        count++;
-                    }
-                }
-
-                small[y * smallWidth + x] = count == 0 ? (byte)0 : (byte)(sum / count);
-            }
+            small[i] = cellCounts[i] == 0 ? (byte)0 : (byte)(cellSums[i] / cellCounts[i]);
         }
 
         double lumaSum = 0;

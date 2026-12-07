@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/bench.ps1` gained `-Warmup`, which discards one start so a cold page cache does
   not bias the first sample, and `-EnforceTargets`, which exits 1 when the 24 MP first
   frame or memory target is missed at any run count.
+- The analysis drawer no longer reads the pixels twice: the sharpness/noise pass is
+  accumulated during the main histogram loop, and the palette samples 4 096 pixels
+  instead of 65 536. On the 24 MP fixture `ImageAnalyzer.Analyze` dropped from 886 ms
+  to 840 ms (median of five).
+- The dual canvas shares the process-wide preview cache, so a pane revisits a decoded
+  file instead of decoding it again, and its filmstrip now goes through the same
+  `ThumbnailService` and disk cache as the main filmstrip.
 - Windows arm64 archives no longer include the AVIF decoder. The first hardware run of
   the cross-built DLL faulted during decode (`0xC0000005`) while its probe and a
   JPEG-only folder worked, so the arm64 build hides `.avif` instead of shipping a

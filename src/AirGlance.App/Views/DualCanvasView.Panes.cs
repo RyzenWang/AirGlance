@@ -60,17 +60,24 @@ public sealed partial class DualCanvasView
         try
         {
             // A fixed 2400 x 1600 decode was four to eight times the size a pane actually
-            // shows in a normal window; ask for what the pane can display instead.
+            // shows in a normal window; ask for what the pane can display instead. The
+            // preview cache is shared with the main window, so revisiting a pane or
+            // switching to a file the main canvas already decoded is a bitmap copy.
             var (targetWidth, targetHeight) = PanePreviewTarget(pane);
-            var decoded = await Task.Run(() =>
+            var metadata = await Task.Run(() => ImageDecoder.ReadMetadata(path), token);
+            var animation = metadata.IsAnimated
+                ? await _services.Images.DecodeAnimationAsync(path, targetWidth, targetHeight, token)
+                : null;
+            DecodedBitmap? still = null;
+            if (animation is null)
             {
-                var metadata = ImageDecoder.ReadMetadata(path);
-                var animation = metadata.IsAnimated
-                    ? ImageDecoder.DecodeAnimation(path, targetWidth, targetHeight, token)
-                    : null;
-                var still = animation is null ? ImageDecoder.Decode(path, targetWidth, targetHeight, token) : null;
-                return (metadata, animation, still);
-            }, token);
+                if (!_services.Images.TryGet(path, targetWidth, targetHeight, out still))
+                {
+                    still = await _services.Images.DecodePreviewAsync(path, targetWidth, targetHeight, token);
+                    _services.Images.Store(path, targetWidth, targetHeight, still);
+                }
+            }
+
             if (token.IsCancellationRequested || version != pane.LoadVersion)
             {
                 return;
@@ -78,35 +85,35 @@ public sealed partial class DualCanvasView
 
             var oldBitmap = pane.Bitmap;
             var oldAnimation = pane.Animation;
-            pane.Metadata = decoded.metadata;
+            pane.Metadata = metadata;
             pane.Error = null;
-            if (decoded.animation is not null)
+            if (animation is not null)
             {
-                var frames = new List<WriteableBitmap>(decoded.animation.Frames.Count);
-                foreach (var frame in decoded.animation.Frames)
+                var frames = new List<WriteableBitmap>(animation.Frames.Count);
+                foreach (var frame in animation.Frames)
                 {
                     frames.Add(BitmapFactory.FromDecoded(frame));
                 }
 
-                var first = decoded.animation.Frames[0];
-                var animation = new AnimatedImage(
+                var first = animation.Frames[0];
+                var animated = new AnimatedImage(
                     frames,
-                    decoded.animation.DelaysMilliseconds,
+                    animation.DelaysMilliseconds,
                     first.SourceWidth,
                     first.SourceHeight,
                     first.Scale,
-                    decoded.animation.RepetitionCount);
-                pane.Animation = animation;
+                    animation.RepetitionCount);
+                pane.Animation = animated;
                 pane.Bitmap = null;
-                pane.Viewer.SetAnimation(animation, resetView: true);
+                pane.Viewer.SetAnimation(animated, resetView: true);
             }
             else
             {
-                var bitmap = BitmapFactory.FromDecoded(decoded.still!);
+                var bitmap = BitmapFactory.FromDecoded(still!);
                 pane.Bitmap = bitmap;
                 pane.Animation = null;
-                pane.Viewer.SetImage(bitmap, decoded.metadata.DisplayWidth, decoded.metadata.DisplayHeight,
-                    bitmap.PixelSize.Width / (double)decoded.metadata.DisplayWidth, resetView: true,
+                pane.Viewer.SetImage(bitmap, metadata.DisplayWidth, metadata.DisplayHeight,
+                    bitmap.PixelSize.Width / (double)metadata.DisplayWidth, resetView: true,
                     animateImage: false);
             }
 

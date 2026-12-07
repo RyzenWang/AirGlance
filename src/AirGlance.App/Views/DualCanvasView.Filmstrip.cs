@@ -139,13 +139,20 @@ public sealed partial class DualCanvasView
             try
             {
                 var path = files[itemIndex];
-                var decoded = await Task.Run(() => ImageDecoder.Decode(path, 160, 160, token), token);
+                // Same thumbnail service (and disk cache) as the main filmstrip, so a
+                // folder opened in both views decodes each thumbnail once.
+                var bitmap = await _thumbnailService.LoadThumbnailAsync(path, token);
+                if (bitmap is null)
+                {
+                    continue;
+                }
+
                 if (token.IsCancellationRequested || version != _filmstripVersion)
                 {
+                    bitmap.Dispose();
                     return;
                 }
 
-                var bitmap = BitmapFactory.FromDecoded(decoded);
                 _thumbnailBitmaps.Add(bitmap);
                 image.Source = bitmap;
             }

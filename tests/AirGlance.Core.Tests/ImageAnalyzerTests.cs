@@ -112,6 +112,20 @@ public sealed class ImageAnalyzerTests
     }
 
     [Fact]
+    public void Detail_pass_handles_dimensions_that_do_not_divide_the_cell_size()
+    {
+        // 2050 x 1300 gives a 3 px detail cell, and 1300 is not divisible by 3. The
+        // trailing partial row used to index one cell past the grid during the main pass.
+        var bitmap = CreateBitmap(2050, 1300, (x, y) => (x % 256, y % 256, (x + y) % 256, 255));
+
+        var result = ImageAnalyzer.Analyze(bitmap, new ImageAnalysisContext(1_000_000));
+
+        Assert.Equal(2050L * 1300, result.PixelCount);
+        Assert.True(result.Sharpness >= 0);
+        Assert.True(result.NoiseSigma >= 0);
+    }
+
+    [Fact]
     public void Palette_returns_the_dominant_colours()
     {
         var bitmap = CreateBitmap(

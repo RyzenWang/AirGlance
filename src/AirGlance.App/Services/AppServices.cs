@@ -36,6 +36,12 @@ public sealed class AppServices : IDisposable
 
     public ThumbnailCache Thumbnails { get; }
 
+    /// <summary>
+    /// Process-wide preview cache. The main window and the dual canvas share it, so
+    /// switching between them or revisiting a pane does not decode the same file again.
+    /// </summary>
+    public ImageLoadService Images { get; } = new();
+
     /// <summary>Benchmark runs must not leave settings behind for the next run.</summary>
     public bool SaveSettingsOnDispose { get; set; } = true;
 

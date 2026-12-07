@@ -67,10 +67,10 @@ measured against.
 | P1-2 | **Done.** The full-raster budget is 32 MP and reports `TooLarge`; the 250 MP threshold is gone. |
 | P1-3 | **Done.** A preview is refused past 128 MP, and `OutOfMemoryException` from a codec is translated to `TooLarge` on every path. |
 | P1-4 | **Done.** `Downscale` averages the source block each target pixel covers, with the column map precomputed. |
-| P1-5 | **Partially done.** Distinct colours are counted with a 2 MB presence map instead of a hash insert per pixel. `ComputeDetail` still walks the image a second time and the palette still runs k-means over 65 536 samples. |
+| P1-5 | **Done 2026-12-07.** Distinct colours use the 2 MB presence map; the detail luma box filter is accumulated during the main pass instead of a second full read, and the palette runs k-means over 4 096 samples instead of 65 536. Measured on the 24 MP fixture (median of five, released build): 886 ms → 840 ms, −5 %. |
 | P1-8 | **Done.** A tile-file miss queues the 1 MB read on a worker and returns `null`; the preview shows underneath until the tile arrives. |
 | P1-10 | **Done for the full-resolution path.** The `WriteableBitmap` copy for a full decode is built on the pool and re-checks version, path and region state before presenting. Preview-sized copies stay on the UI thread because they are a few megabytes. |
-| P1-12 | **Partially done.** A pane decodes at its own size instead of a fixed 2400 × 1600. Panes still do not share `ImageLoadService`, and the dual filmstrip still bypasses `ThumbnailService`. |
+| P1-12 | **Done 2026-12-07.** A pane decodes at its own size, uses the process-wide `ImageLoadService` preview cache shared with the main window, and the dual filmstrip loads through `ThumbnailService` and the shared `ThumbnailCache`. The dual view keeps its own cancellation scope. |
 | P1-13 | **Done.** One parse sized from the picture's own rect, drawn straight into the managed buffer, and `SvgGeometry` reads the root with `XmlReader` under a document-size cap. |
 | P1-14 | **Done.** The payload and its parsed metadata are kept for the file opened last (up to 32 MB), so metadata-then-decode reads and parses once. |
 

@@ -108,7 +108,9 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
 
     private TextBlock _activeBadgeText = null!;
 
-    private readonly List<WriteableBitmap> _thumbnailBitmaps = [];
+    private readonly List<Bitmap> _thumbnailBitmaps = [];
+
+    private readonly ThumbnailService _thumbnailService;
 
     private CancellationTokenSource? _filmstripCts;
 
@@ -135,6 +137,7 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
     public DualCanvasView(AppServices services)
     {
         _services = services;
+        _thumbnailService = new ThumbnailService(services.Thumbnails);
         Focusable = true;
         ClipToBounds = true;
 
@@ -397,6 +400,7 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
         _chromeTimer.Stop();
         _a.Dispose();
         _b.Dispose();
+        _thumbnailService.Dispose();
         _filmstripCts?.Cancel();
         _filmstripCts?.Dispose();
         foreach (var bitmap in _thumbnailBitmaps)

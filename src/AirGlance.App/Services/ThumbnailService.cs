@@ -50,6 +50,14 @@ public sealed class ThumbnailService : IDisposable
         _cancellation = null;
     }
 
+    /// <summary>
+    /// Loads one thumbnail through the same disk cache and decode path the main
+    /// filmstrip uses. The dual canvas calls this on its own task, so its cancellation
+    /// and ordering stay separate from the main window's batch.
+    /// </summary>
+    public Task<Bitmap?> LoadThumbnailAsync(string path, CancellationToken cancellationToken) =>
+        Task.Run(() => LoadThumbnail(path, cancellationToken), cancellationToken);
+
     private async Task RunAsync(List<ImageItemViewModel> items, CancellationToken cancellationToken)
     {
         try

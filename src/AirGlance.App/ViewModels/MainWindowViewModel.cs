@@ -71,7 +71,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private const double RegionActivationPercent = 30;
 
     private readonly AppServices _services;
-    private readonly ImageLoadService _loader = new();
+    private readonly ImageLoadService _loader;
     private readonly ImageNavigator _navigator = new([]);
     private readonly Dictionary<string, ImageMetadata> _metadataCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _lifetimeCts = new();
@@ -126,6 +126,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public MainWindowViewModel(AppServices services, Task<PreloadedImage?>? startupPreload = null)
     {
         _services = services;
+        _loader = services.Images;
         _startupPreload = startupPreload;
         _appliedSort = services.Settings.Sort;
         CheckerboardEnabled = services.Settings.Checkerboard;
