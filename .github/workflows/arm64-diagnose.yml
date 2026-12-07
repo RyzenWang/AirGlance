@@ -1,0 +1,88 @@
+name: Windows arm64 diagnose
+
+# Manual tool: reproduces a packaged Windows arm64 failure on a native arm64
+# runner. It is not part of the release path.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run id that produced the AirGlance-win-arm64 artifact
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  diagnose:
+    name: Diagnose the packaged arm64 app
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the Windows arm64 archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download ${{ inputs.run_id }} -n AirGlance-win-arm64 -D artifacts
+          Get-ChildItem artifacts -Recurse | Select-Object FullName, Length
+
+      - name: Run the packaged app with diagnostics
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $root = Join-Path $env:RUNNER_TEMP "arm64-diagnose"
+          Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          Expand-Archive (Get-ChildItem "artifacts/AirGlance-*.zip" -File)[0].FullName -DestinationPath $root -Force
+
+          function Get-PeMachine([string]$path) {
+            $bytes = [IO.File]::ReadAllBytes($path)
+            $peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
+            $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+            switch ($machine) {
+              0x8664 { "x64" }
+              0xAA64 { "arm64" }
+              0x14c { "x86" }
+              default { "0x{0:x4}" -f $machine }
+            }
+          }
+
+          Write-Host "Payload and PE machine types:"
+          Get-ChildItem $root -Filter *.dll | ForEach-Object {
+            "{0,-40} {1,10} {2}" -f $_.Name, $_.Length, (Get-PeMachine $_.FullName)
+          }
+          $exe = Join-Path $root "AirGlance.exe"
+          "{0,-40} {1,10} {2}" -f "AirGlance.exe", (Get-Item $exe).Length, (Get-PeMachine $exe)
+
+          $image = Join-Path $PWD "tests/Assets/orientation-1.jpg"
+          function Invoke-Scenario([string]$label, [string]$exePath) {
+            $out = Join-Path $env:RUNNER_TEMP "$label.stdout.txt"
+            $err = Join-Path $env:RUNNER_TEMP "$label.stderr.txt"
+            Remove-Item $out, $err -ErrorAction SilentlyContinue
+            $env:AIRGLANCE_STARTUP_TRACE = "1"
+            Write-Host "=== $label ==="
+            $process = Start-Process -FilePath $exePath `
+              -ArgumentList @("--bench=startup", "`"$image`"") `
+              -WorkingDirectory (Split-Path -Parent $exePath) `
+              -RedirectStandardOutput $out `
+              -RedirectStandardError $err `
+              -PassThru
+            if (-not $process.WaitForExit(120000)) {
+              $process.Kill()
+              Write-Host "timed out"
+            }
+            Write-Host ("exit={0}" -f $process.ExitCode)
+            Write-Host "stdout:"; Get-Content $out -Raw -ErrorAction SilentlyContinue
+            Write-Host "stderr:"; Get-Content $err -Raw -ErrorAction SilentlyContinue
+          }
+
+          Invoke-Scenario "with-avif" $exe
+          Rename-Item (Join-Path $root "airglance_avif.dll") "airglance_avif.dll.disabled" -ErrorAction SilentlyContinue
+          Invoke-Scenario "without-avif" $exe
