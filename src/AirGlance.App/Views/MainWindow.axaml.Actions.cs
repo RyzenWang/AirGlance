@@ -195,6 +195,44 @@ public partial class MainWindow
         _services.SaveSettings();
     }
 
+    /// <summary>
+    /// Export every image selected in the filmstrip with one set of options. The dialog
+    /// is the same one the edit drawer uses; it receives the target folder instead of a
+    /// single file name, and each image is written as name-edited.ext.
+    /// </summary>
+    private async void OnExportSelectionClick(object? sender, RoutedEventArgs e)
+    {
+        var paths = _viewModel.SelectedPaths;
+        if (paths.Count < 2)
+        {
+            return;
+        }
+
+        var first = paths[0];
+        var width = Math.Max(1, (int)Math.Round((double)Viewer.SourcePixelWidth));
+        var height = Math.Max(1, (int)Math.Round((double)Viewer.SourcePixelHeight));
+        var dialog = new EditExportDialog(
+            _services,
+            first,
+            null,
+            CropRegion.Full,
+            width,
+            height,
+            _services.Settings.ExportOptions(),
+            (options, folder) => _viewModel.ExportBatchAsync(paths, folder, options, CancellationToken.None),
+            sourceNote: _services.Localization.Format("L.BatchExportHint", paths.Count),
+            batchCount: paths.Count);
+
+        var result = await dialog.ShowDialog<string?>(this);
+        if (string.IsNullOrWhiteSpace(result))
+        {
+            return;
+        }
+
+        _services.Settings.RememberExportOptions(dialog.LastOptions);
+        _services.SaveSettings();
+    }
+
     private void ToggleLanguage()
     {
         _services.SetLanguage(

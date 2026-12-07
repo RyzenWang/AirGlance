@@ -43,6 +43,7 @@ internal sealed class EditExportDialog : Window
     private ExportTarget _target;
     private int _formatIndex;
     private bool _busy;
+    private readonly int _batchCount;
 
     private static readonly ExportFormat[] Formats = [ExportFormat.Jpeg, ExportFormat.Png, ExportFormat.WebP];
 
@@ -56,11 +57,13 @@ internal sealed class EditExportDialog : Window
         EditExportOptions defaults,
         Func<EditExportOptions, string, Task<string>> export,
         string? sourceNote = null,
-        IFolderPicker? folderPicker = null)
+        IFolderPicker? folderPicker = null,
+        int batchCount = 0)
     {
         _services = services;
         _sourcePath = sourcePath;
         _export = export;
+        _batchCount = batchCount < 2 ? 1 : batchCount;
         _sourceFolder = Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? Environment.CurrentDirectory;
         _folder = _sourceFolder;
         _folderAvailability = ExportPathPlan.Probe(_folder);
@@ -256,7 +259,10 @@ internal sealed class EditExportDialog : Window
 
         _fileName = new TextBox
         {
-            Text = Path.GetFileNameWithoutExtension(sourcePath) + "-edited.jpg",
+            Text = _batchCount > 1
+                ? loc.Format("L.BatchExportCount", _batchCount)
+                : Path.GetFileNameWithoutExtension(sourcePath) + "-edited.jpg",
+            IsEnabled = _batchCount <= 1,
             Classes = { "export-input" }
         };
         _folderBox = new TextBox
@@ -533,6 +539,14 @@ internal sealed class EditExportDialog : Window
         }
 
         _targetNote.Foreground = _target.Renamed ? Res("Caution") : Res("InkMuted");
+        if (_batchCount > 1)
+        {
+            _targetNote.Foreground = Res("InkMuted");
+            _targetNote.Text = loc.Format("L.BatchExportHint", _batchCount);
+            _exportButton.IsEnabled = true;
+            return;
+        }
+
         if (_target.Renamed)
         {
             _targetNote.Text = loc.Format("L.EditExportNameTaken", _target.FileName);
@@ -644,7 +658,11 @@ internal sealed class EditExportDialog : Window
         }
 
         var extension = Formats[_formatIndex].Extension();
-        _fileName.Text = Path.GetFileNameWithoutExtension(_fileName.Text) + extension;
+        if (_batchCount <= 1)
+        {
+            _fileName.Text = Path.GetFileNameWithoutExtension(_fileName.Text) + extension;
+        }
+
         SyncTarget();
         var isPng = Formats[_formatIndex] == ExportFormat.Png;
         _quality.IsEnabled = !isPng;
@@ -689,7 +707,7 @@ internal sealed class EditExportDialog : Window
             return;
         }
 
-        var target = _target.Path;
+        var target = _batchCount > 1 ? _folder : _target.Path;
         var resizeValue = int.TryParse(_resizeValue.Text, out var parsed)
             ? Math.Clamp(parsed, 64, 200_000)
             : 4096;

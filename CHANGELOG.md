@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Filmstrip images can be selected with Ctrl-click or Shift-click and exported
+  together from the context menu. The batch uses the same export dialog and remembered
+  options as a single save, writes each copy as `<name>-edited.<ext>` with the usual
+  collision suffix, and never overwrites a file.
 - Folders can be sorted by EXIF capture date, ascending or descending. Files without a
   capture date fall back to their modification time, and the choice persists as
   `capture` in the settings file.

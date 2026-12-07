@@ -13,6 +13,7 @@ public partial class FilmstripView : UserControl
     {
         InitializeComponent();
         FilmstripList.AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
+        FilmstripList.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
     }
 
     public void ScrollTo(int index)
@@ -30,6 +31,40 @@ public partial class FilmstripView : UserControl
             FilmstripList.SelectedIndex != viewModel.CurrentIndex)
         {
             _ = viewModel.GoToAsync(FilmstripList.SelectedIndex);
+        }
+    }
+
+    /// <summary>
+    /// Ctrl-click toggles a batch selection and Shift-click extends from the current
+    /// image; a plain click clears the selection and lets the list navigate as usual.
+    /// </summary>
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel ||
+            e.Source is not StyledElement { DataContext: ImageItemViewModel item })
+        {
+            return;
+        }
+
+        var index = viewModel.Images.IndexOf(item);
+        if (index < 0)
+        {
+            return;
+        }
+
+        if ((e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
+            viewModel.ToggleSelection(item);
+            e.Handled = true;
+        }
+        else if ((e.KeyModifiers & KeyModifiers.Shift) != 0)
+        {
+            viewModel.SelectRange(index);
+            e.Handled = true;
+        }
+        else
+        {
+            viewModel.ClearSelection();
         }
     }
 

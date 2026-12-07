@@ -77,6 +77,10 @@
                     CornerRadius="8"
                     IsVisible="{Binding IsCurrent}"
                     IsHitTestVisible="False" />
+            <Border Background="#33FF6B4E"
+                    CornerRadius="8"
+                    IsVisible="{Binding IsSelected}"
+                    IsHitTestVisible="False" />
           </Grid>
         </DataTemplate>
       </ListBox.ItemTemplate>

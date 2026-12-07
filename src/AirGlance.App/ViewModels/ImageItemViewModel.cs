@@ -25,6 +25,10 @@ public partial class ImageItemViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _isCurrent;
 
+    /// <summary>Chosen for a batch action; independent of the current image.</summary>
+    [ObservableProperty]
+    private bool _isSelected;
+
     /// <summary>
     /// Releases the thumbnail. The filmstrip keeps a native bitmap per entry, and a
     /// folder change used to drop up to a thousand of them to the finalizer.

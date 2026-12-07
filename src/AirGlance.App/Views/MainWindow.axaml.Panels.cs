@@ -232,6 +232,8 @@ public partial class MainWindow
         _viewModel.Analysis.PinSample(x, y, color, alpha);
     }
 
+    private MenuItem? _exportSelectionMenuItem;
+
     private ContextMenu BuildContextMenu()
     {
         var localization = _services.Localization;
@@ -258,6 +260,12 @@ public partial class MainWindow
         {
             FillSortMenu(sortMenu);
             FillRecentMenu(recentMenu);
+            var selection = _viewModel.SelectionCount;
+            if (_exportSelectionMenuItem is { } exportItem)
+            {
+                exportItem.Header = localization.Format("L.ExportSelected", selection);
+                exportItem.IsEnabled = selection >= 2;
+            }
         };
 
         menu.Items.Add(new Separator());
@@ -265,6 +273,10 @@ public partial class MainWindow
         Add("L.CopyPath", OnCopyPathClick);
         Add("L.ShowInFolder", OnShowInFolderClick);
         Add("L.OpenWith", OnOpenWithClick);
+
+        _exportSelectionMenuItem = new MenuItem { Header = localization.Format("L.ExportSelected", 0) };
+        _exportSelectionMenuItem.Click += OnExportSelectionClick;
+        menu.Items.Add(_exportSelectionMenuItem);
         menu.Items.Add(new Separator());
 
         _analysisMenu = new MenuItem { Header = localization.T("L.Analyze") };

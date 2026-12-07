@@ -7,8 +7,9 @@ maintainability; this page is about capability.
 Every "missing" claim below was checked in the source, and two of them were measured rather than
 assumed: the APNG probe and the slideshow wrap are noted in the rows.
 
-Capture-date sort, reopening the last folder, remembered export settings and the single export
-dialog shipped in the unreleased 0.8.1 line, so their rows are gone from this page.
+Capture-date sort, reopening the last folder, remembered export settings, the single export
+dialog and batch export shipped in the unreleased 0.8.1 line, so their rows are gone from
+this page.
 
 ## Small: a few hours each, low risk
 
@@ -23,7 +24,6 @@ dialog shipped in the unreleased 0.8.1 line, so their rows are gone from this pa
 | # | Item | Why it matters | Evidence |
 | --- | --- | --- | --- |
 | F-7 | Multi-page TIFF paging | The first page is shown and the rest are unreachable, while `PageUp`/`PageDown` already mean previous/next image | `docs/formats.md` "First page only"; `MainWindow.axaml.Input.cs:262-265` |
-| F-8 | Batch export | Exporting twenty photos the same way means twenty dialogs; the dialog and the writer already exist, the missing part is a selection in the filmstrip and a queue | `ImageExporter`, `EditExportDialog`, single-selection filmstrip |
 | F-9 | Delete or move to trash, with confirmation | The viewer can show a file but not get rid of a bad shot; must use the platform recycle bin, never `File.Delete` | no delete action in any menu; `L.ShowInFolder` shows the menu shape already exists |
 | F-10 | Favourite folders | Ten recent folders are offered, but a user's three photo libraries are not | `AppSettings.RecentFolders` only |
 | F-11 | Straighten, and undo in the edit drawer | Rotation is 90° steps and the only way back is Reset, so a slightly crooked horizon cannot be fixed and a wrong flip loses the crop | `MainWindow.axaml.Edit.cs` (rotate/flip/crop/reset only), `EditTransform` |
@@ -49,12 +49,12 @@ dialog shipped in the unreleased 0.8.1 line, so their rows are gone from this pa
 
 ## Recommended next three
 
-1. **F-8** (batch export): the largest user-visible win here that needs no new dependency, and
-   it builds directly on the export dialog and writer.
-2. **F-9** (delete or move to trash): the most requested missing action once a folder is open,
-   but it must go through the platform recycle bin and ask for confirmation.
-3. **F-2 + F-5** (window position, slideshow shuffle): small, and both are settings-only
+1. **F-9** (delete or move to trash): the most requested missing action once a folder is
+   open, but it must go through the platform recycle bin and ask for confirmation.
+2. **F-2 + F-5** (window position, slideshow shuffle): small, and both are settings-only
    changes that reuse data the app already stores.
+3. **F-7** (multi-page TIFF paging): the reader already knows the page count, and
+   `PageUp`/`PageDown` currently mean previous/next image, so the key mapping needs care.
 
 ## How this page is kept honest
 

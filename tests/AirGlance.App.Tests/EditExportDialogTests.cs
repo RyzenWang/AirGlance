@@ -155,7 +155,24 @@ public sealed class EditExportDialogTests : IDisposable
         Assert.Equal(@"C:\photos", EditExportDialog.Compact(@"C:\photos"));
     }
 
-    private EditExportDialog CreateDialog(string? pickResult = "")
+    [AvaloniaFact]
+    public void Batch_mode_explains_the_suffix_and_enables_export()
+    {
+        var dialog = CreateDialog(batchCount: 4);
+        try
+        {
+            Assert.True(dialog.CanExport);
+            Assert.Equal(
+                _services.Localization.Format("L.BatchExportHint", 4),
+                dialog.TargetNoteText);
+        }
+        finally
+        {
+            dialog.Close();
+        }
+    }
+
+    private EditExportDialog CreateDialog(string? pickResult = "", int batchCount = 0)
     {
         var source = Path.Combine(_sourceFolder, "holiday.jpg");
         if (!File.Exists(source))
@@ -173,7 +190,8 @@ public sealed class EditExportDialogTests : IDisposable
             new EditExportOptions(ExportFormat.Jpeg, 90, EditResizeMode.Original, 4096, KeepMetadata: true),
             (_, target) => Task.FromResult(target),
             sourceNote: null,
-            folderPicker: new FakePicker(pickResult));
+            folderPicker: new FakePicker(pickResult),
+            batchCount: batchCount);
     }
 
     private sealed class FakePicker(string? result) : IFolderPicker

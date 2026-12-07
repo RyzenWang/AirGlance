@@ -65,6 +65,47 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Shift_and_control_build_a_selection()
+    {
+        await _viewModel.OpenPathAsync(Path.Combine(_images, "a.jpg"));
+
+        _viewModel.SelectRange(2);
+        Assert.Equal(3, _viewModel.SelectionCount);
+        Assert.Equal(3, _viewModel.SelectedPaths.Count);
+
+        _viewModel.ToggleSelection(_viewModel.Images[0]);
+        Assert.Equal(2, _viewModel.SelectionCount);
+
+        _viewModel.ClearSelection();
+        Assert.Equal(0, _viewModel.SelectionCount);
+        Assert.Empty(_viewModel.SelectedPaths);
+    }
+
+    [AvaloniaFact]
+    public async Task Batch_export_writes_one_edited_copy_per_selected_image()
+    {
+        await _viewModel.OpenPathAsync(Path.Combine(_images, "a.jpg"));
+        _viewModel.SelectRange(3);
+        var output = Path.Combine(_root, "batch");
+        Directory.CreateDirectory(output);
+        var options = new EditExportOptions(ExportFormat.Jpeg, 80, EditResizeMode.Original, 4096, true);
+
+        var summary = await _viewModel.ExportBatchAsync(
+            _viewModel.SelectedPaths,
+            output,
+            options,
+            CancellationToken.None);
+
+        var files = Directory.GetFiles(output, "*-edited.jpg")
+            .OrderBy(Path.GetFileName, StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal(4, files.Count);
+        Assert.Contains("a-edited.jpg", files.Select(Path.GetFileName));
+        Assert.All(files, file => Assert.True(new FileInfo(file).Length > 0));
+        Assert.Contains("4", summary, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
     public async Task Next_and_previous_wrap_with_a_status_hint()
     {
         await _viewModel.OpenPathAsync(Path.Combine(_images, "a.jpg"));

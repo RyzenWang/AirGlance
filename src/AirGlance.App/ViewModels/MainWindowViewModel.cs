@@ -162,6 +162,52 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<ImageItemViewModel> Images { get; } = [];
 
+    /// <summary>How many filmstrip entries are chosen for a batch action.</summary>
+    public int SelectionCount => Images.Count(item => item.IsSelected);
+
+    public IReadOnlyList<string> SelectedPaths =>
+        Images.Where(item => item.IsSelected).Select(item => item.Path).ToList();
+
+    public void ToggleSelection(ImageItemViewModel item)
+    {
+        item.IsSelected = !item.IsSelected;
+        NotifySelectionChanged();
+    }
+
+    /// <summary>Selects the contiguous range between the current image and <paramref name="index"/>.</summary>
+    public void SelectRange(int index)
+    {
+        if (Images.Count == 0)
+        {
+            return;
+        }
+
+        var start = Math.Min(CurrentIndex, index);
+        var end = Math.Max(CurrentIndex, index);
+        for (var i = 0; i < Images.Count; i++)
+        {
+            Images[i].IsSelected = i >= start && i <= end;
+        }
+
+        NotifySelectionChanged();
+    }
+
+    public void ClearSelection()
+    {
+        foreach (var item in Images)
+        {
+            item.IsSelected = false;
+        }
+
+        NotifySelectionChanged();
+    }
+
+    private void NotifySelectionChanged()
+    {
+        OnPropertyChanged(nameof(SelectionCount));
+        OnPropertyChanged(nameof(SelectedPaths));
+    }
+
     public AnalysisViewModel Analysis { get; }
 
     public string? CurrentFilePath => _currentPath;
@@ -807,6 +853,37 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         ShowMessage(_services.Localization.Format("L.EditExportSucceeded", target));
         return target;
+    }
+
+    /// <summary>
+    /// Exports each selected file with the same options. Names get the <c>-edited</c>
+    /// suffix and never overwrite an existing file. The edited transform is deliberately
+    /// not applied: a batch export is about the files, not the current view.
+    /// </summary>
+    public async Task<string> ExportBatchAsync(
+        IReadOnlyList<string> paths,
+        string folder,
+        EditExportOptions options,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var exported = 0;
+        foreach (var path in paths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var name = Path.GetFileNameWithoutExtension(path) + "-edited" + options.Format.Extension();
+            var target = ImageExporter.NextAvailablePath(Path.Combine(folder, name));
+            await Task.Run(
+                () => ExportManagedFallback(path, EditTransform.None, CropRegion.Full, options, target, cancellationToken),
+                cancellationToken);
+            exported++;
+        }
+
+        var summary = _services.Localization.Format("L.BatchExportSucceeded", exported, folder);
+        ShowMessage(summary);
+        return summary;
     }
 
     private static void ExportManagedFallback(
