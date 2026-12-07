@@ -1,3 +1,5 @@
+using AirGlance.Core.Imaging;
+
 namespace AirGlance.Core.Files;
 
 public static class FolderScanner
@@ -14,7 +16,7 @@ public static class FolderScanner
         CancellationToken cancellationToken = default)
     {
         var files = EnumerateMatching(folder, SupportedFormats.IsSupported, cancellationToken);
-        SortFiles(files, order);
+        SortFiles(files, order, cancellationToken);
         return files;
     }
 
@@ -25,7 +27,10 @@ public static class FolderScanner
         CancellationToken cancellationToken = default) =>
         EnumerateImages(folder, new FolderSortOrder(FolderSortField.Name, descending), cancellationToken);
 
-    private static void SortFiles(List<string> files, FolderSortOrder order)
+    private static void SortFiles(
+        List<string> files,
+        FolderSortOrder order,
+        CancellationToken cancellationToken)
     {
         switch (order.Field)
         {
@@ -33,6 +38,28 @@ public static class FolderScanner
                 files.Sort((left, right) => CompareBy(
                     File.GetLastWriteTimeUtc(left).Ticks,
                     File.GetLastWriteTimeUtc(right).Ticks,
+                    left,
+                    right));
+                break;
+
+            case FolderSortField.CaptureDate:
+                // Reading the EXIF header is far more expensive than a stat call, so every
+                // key is resolved once instead of inside the comparator.
+                var captureTicks = new Dictionary<string, long>(files.Count, StringComparer.Ordinal);
+                var seen = 0;
+                foreach (var file in files)
+                {
+                    if ((seen++ & 63) == 0)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+
+                    captureTicks[file] = CaptureTicks(file);
+                }
+
+                files.Sort((left, right) => CompareBy(
+                    captureTicks[left],
+                    captureTicks[right],
                     left,
                     right));
                 break;
@@ -81,6 +108,35 @@ public static class FolderScanner
         return byKey != 0
             ? byKey
             : NaturalStringComparer.Instance.Compare(Path.GetFileName(left), Path.GetFileName(right));
+    }
+
+    /// <summary>
+    /// The EXIF capture time, or the file's modification time when the header has no date
+    /// (PNG, some cameras) or cannot be read. A broken file must not stop the folder sort.
+    /// </summary>
+    private static long CaptureTicks(string path)
+    {
+        try
+        {
+            var taken = ImageHeaderReader.Read(path).Exif.TakenAt;
+            if (taken is not null)
+            {
+                return taken.Value.ToUniversalTime().Ticks;
+            }
+        }
+        catch
+        {
+            // Fall back to the modification time below.
+        }
+
+        try
+        {
+            return File.GetLastWriteTimeUtc(path).Ticks;
+        }
+        catch
+        {
+            return 0;
+        }
     }
 
     /// <summary>

@@ -115,6 +115,8 @@
               <ComboBoxItem Content="{DynamicResource L.SortSizeDescending}" />
               <ComboBoxItem Content="{DynamicResource L.SortType}" />
               <ComboBoxItem Content="{DynamicResource L.SortTypeDescending}" />
+              <ComboBoxItem Content="{DynamicResource L.SortCapture}" />
+              <ComboBoxItem Content="{DynamicResource L.SortCaptureDescending}" />
             </ComboBox>
           </Grid>
         </StackPanel>

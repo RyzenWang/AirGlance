@@ -6,7 +6,8 @@ public enum FolderSortField
     Name,
     DateModified,
     Size,
-    Type
+    Type,
+    CaptureDate
 }
 
 /// <summary>
@@ -38,6 +39,7 @@ public readonly record struct FolderSortOrder(FolderSortField Field, bool Descen
 
         var field = text.Trim().ToLowerInvariant() switch
         {
+            "capture" or "capture-date" or "taken" or "date-taken" => FolderSortField.CaptureDate,
             "date" or "date-modified" or "modified" or "datecreated" => FolderSortField.DateModified,
             "size" => FolderSortField.Size,
             "type" or "extension" => FolderSortField.Type,
@@ -52,6 +54,7 @@ public readonly record struct FolderSortOrder(FolderSortField Field, bool Descen
     {
         var name = Field switch
         {
+            FolderSortField.CaptureDate => "capture",
             FolderSortField.DateModified => "date",
             FolderSortField.Size => "size",
             FolderSortField.Type => "type",

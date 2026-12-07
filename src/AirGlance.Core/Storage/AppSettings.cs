@@ -1,4 +1,5 @@
 using AirGlance.Core.Files;
+using AirGlance.Core.Imaging;
 
 namespace AirGlance.Core.Storage;
 
@@ -39,6 +40,18 @@ public sealed class AppSettings
     /// <summary><c>fit</c>, <c>fit-width</c>, <c>fit-height</c>, <c>actual</c> or <c>manual</c>.</summary>
     public string ZoomMode { get; set; } = "fit";
 
+    /// <summary>The format the export dialog starts on: <c>jpeg</c>, <c>png</c> or <c>webp</c>.</summary>
+    public string ExportFormatName { get; set; } = "jpeg";
+
+    public int ExportQuality { get; set; } = 90;
+
+    /// <summary><c>original</c>, <c>long-edge</c> or <c>fit-within</c>.</summary>
+    public string ExportResizeMode { get; set; } = "original";
+
+    public int ExportResizeValue { get; set; } = 4096;
+
+    public bool ExportKeepMetadata { get; set; } = true;
+
     public double ZoomFactor { get; set; } = 1.0;
 
     public bool Checkerboard { get; set; } = true;
@@ -52,6 +65,51 @@ public sealed class AppSettings
     public bool SortDescending => FolderSortOrder.Parse(Sort).Descending;
 
     public FolderSortOrder SortOrder => FolderSortOrder.Parse(Sort);
+
+    /// <summary>The defaults the export dialog opens with, remembered from the last export.</summary>
+    public EditExportOptions ExportOptions()
+    {
+        var format = ExportFormatName switch
+        {
+            "png" => ExportFormat.Png,
+            "webp" => ExportFormat.WebP,
+            _ => ExportFormat.Jpeg
+        };
+        var resize = ExportResizeMode switch
+        {
+            "long-edge" => EditResizeMode.LongEdge,
+            "fit-within" => EditResizeMode.FitWithin,
+            _ => EditResizeMode.Original
+        };
+
+        return new EditExportOptions(
+            format,
+            Math.Clamp(ExportQuality, 40, 100),
+            resize,
+            Math.Clamp(ExportResizeValue, 1, 1_000_000),
+            ExportKeepMetadata);
+    }
+
+    public void RememberExportOptions(EditExportOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        ExportFormatName = options.Format switch
+        {
+            ExportFormat.Png => "png",
+            ExportFormat.WebP => "webp",
+            _ => "jpeg"
+        };
+        ExportQuality = options.NormalizedQuality;
+        ExportResizeMode = options.ResizeMode switch
+        {
+            EditResizeMode.LongEdge => "long-edge",
+            EditResizeMode.FitWithin => "fit-within",
+            _ => "original"
+        };
+        ExportResizeValue = Math.Clamp(options.ResizeValue, 1, 1_000_000);
+        ExportKeepMetadata = options.KeepMetadata;
+    }
 
     /// <summary>
     /// Records a folder at the top of the recent list, keeping one entry per path and the
@@ -145,6 +203,24 @@ public sealed class AppSettings
         {
             ZoomFactor = 1.0;
         }
+
+        ExportFormatName = ExportFormatName switch
+        {
+            "png" => "png",
+            "webp" => "webp",
+            _ => "jpeg"
+        };
+
+        ExportQuality = Math.Clamp(ExportQuality, 40, 100);
+
+        ExportResizeMode = ExportResizeMode switch
+        {
+            "long-edge" => "long-edge",
+            "fit-within" => "fit-within",
+            _ => "original"
+        };
+
+        ExportResizeValue = Math.Clamp(ExportResizeValue, 1, 1_000_000);
 
         ZoomFactor = Math.Clamp(ZoomFactor, 0.01, 32.0);
 

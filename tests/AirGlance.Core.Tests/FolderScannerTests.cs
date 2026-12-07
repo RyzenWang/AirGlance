@@ -1,4 +1,5 @@
 using AirGlance.Core.Files;
+using AirGlance.Core.Imaging;
 using Xunit;
 
 namespace AirGlance.Core.Tests;
@@ -22,6 +23,29 @@ public sealed class FolderScannerTests : IDisposable
         {
             // Best effort cleanup.
         }
+    }
+
+    [Fact]
+    public void Capture_date_sort_uses_exif_before_file_modification_time()
+    {
+        var withExif = Path.Combine(_folder, "a-with-exif.jpg");
+        var withoutExif = Path.Combine(_folder, "b-no-exif.jpg");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Assets", "exif-full.jpg"), withExif);
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Assets", "orientation-1.jpg"), withoutExif);
+
+        var taken = ImageHeaderReader.Read(withExif).Exif.TakenAt;
+        Assert.NotNull(taken);
+
+        // The EXIF file has the newest modification time, so a modification-time sort
+        // would put it last; capture-date sort has to put it first.
+        File.SetLastWriteTimeUtc(withExif, DateTime.UtcNow);
+        File.SetLastWriteTimeUtc(withoutExif, taken!.Value.ToUniversalTime().AddDays(1));
+
+        var files = FolderScanner.EnumerateImages(
+            _folder,
+            new FolderSortOrder(FolderSortField.CaptureDate, false));
+
+        Assert.Equal("a-with-exif.jpg", Path.GetFileName(files[0]));
     }
 
     [Fact]

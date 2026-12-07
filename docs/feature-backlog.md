@@ -7,14 +7,14 @@ maintainability; this page is about capability.
 Every "missing" claim below was checked in the source, and two of them were measured rather than
 assumed: the APNG probe and the slideshow wrap are noted in the rows.
 
+Capture-date sort, reopening the last folder, remembered export settings and the single export
+dialog shipped in the unreleased 0.8.1 line, so their rows are gone from this page.
+
 ## Small: a few hours each, low risk
 
 | # | Item | Why it matters | Evidence |
 | --- | --- | --- | --- |
-| F-1 | Sort by capture date | Folders sort by name, modification date, size and type; a camera card or an export folder is best ordered by when the photo was taken, and the capture time is already parsed | `FolderSortOrder.cs:6-9` (four fields), `ExifReader` capture time |
 | F-2 | Remember the window position | Size and maximised state are saved, position is not, so a moved window returns to the centre | `AppSettings.cs` has `WindowWidth`, `WindowHeight`, `WindowMaximized`; `MainWindow.axaml.Chrome.cs:28` starts at `CenterScreen` |
-| F-3 | Reopen the last folder on launch | The ten recent folders are already stored; a viewer that starts on an empty canvas wastes the first click | `AppSettings.RecentFolders`, no start-folder setting |
-| F-4 | Remember the export settings | The dialog opens on JPEG 90 / original pixels / keep metadata every time; a user who exports WebP at 80 re-picks it on every image | `MainWindow.axaml.Edit.cs:239` builds `EditExportOptions` with literals |
 | F-5 | Slideshow shuffle | The slideshow advances in name order and wraps around the folder forever, which is fine; there is no random order and no per-run seed | `MainWindowViewModel.cs:2197` tick calls `NextAsync`, whose navigator wraps; `SlideshowSeconds` is the only option |
 | F-6 | Filmstrip thumbnail size | The strip is one fixed size; 160 px tiles are small on a 4K display and large on a laptop | `ThumbnailCache` stores 160 px entries, no size setting |
 
@@ -27,7 +27,6 @@ assumed: the APNG probe and the slideshow wrap are noted in the rows.
 | F-9 | Delete or move to trash, with confirmation | The viewer can show a file but not get rid of a bad shot; must use the platform recycle bin, never `File.Delete` | no delete action in any menu; `L.ShowInFolder` shows the menu shape already exists |
 | F-10 | Favourite folders | Ten recent folders are offered, but a user's three photo libraries are not | `AppSettings.RecentFolders` only |
 | F-11 | Straighten, and undo in the edit drawer | Rotation is 90° steps and the only way back is Reset, so a slightly crooked horizon cannot be fixed and a wrong flip loses the crop | `MainWindow.axaml.Edit.cs` (rotate/flip/crop/reset only), `EditTransform` |
-| F-12 | One save flow for both dialogs | The edit dialog now takes a folder plus a name; the save-copy dialog still shows one path field opened by a folder picker, which reads the same but behaves differently | `SaveCopyDialog.axaml` vs the new Save to row in `EditExportDialog` |
 
 ## Large: worth planning, not a spare afternoon
 
@@ -50,13 +49,12 @@ assumed: the APNG probe and the slideshow wrap are noted in the rows.
 
 ## Recommended next three
 
-1. **F-4 + F-12** (export settings memory and one save flow): small, and they finish the
-   feature that just shipped instead of leaving two dialogs that read similarly but behave
-   differently.
-2. **F-1 + F-3** (capture-date sort, reopen last folder): both reuse data that is already
-   parsed and stored, and both show up in the first minute of use.
-3. **F-8** (batch export): the largest user-visible win here that needs no new dependency, and
-   it builds directly on the export path.
+1. **F-8** (batch export): the largest user-visible win here that needs no new dependency, and
+   it builds directly on the export dialog and writer.
+2. **F-9** (delete or move to trash): the most requested missing action once a folder is open,
+   but it must go through the platform recycle bin and ask for confirmation.
+3. **F-2 + F-5** (window position, slideshow shuffle): small, and both are settings-only
+   changes that reuse data the app already stores.
 
 ## How this page is kept honest
 

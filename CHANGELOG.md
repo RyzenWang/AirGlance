@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Folders can be sorted by EXIF capture date, ascending or descending. Files without a
+  capture date fall back to their modification time, and the choice persists as
+  `capture` in the settings file.
+- Launching with no path reopens the most recent folder that still exists.
+- The export dialog remembers the last format, quality, resize mode/value and metadata
+  choice. "Save a copy" now uses that dialog and its save-to row instead of a path-only
+  dialog, so both save actions read and behave the same.
+
 ### Changed
 
 - The release workflow now launches every archive its runner can execute before the

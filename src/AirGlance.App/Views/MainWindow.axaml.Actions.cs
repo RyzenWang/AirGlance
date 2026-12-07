@@ -170,18 +170,29 @@ public partial class MainWindow
             return;
         }
 
-        var viewModel = new SaveCopyViewModel(
+        // The edit drawer and "Save a copy" now share one dialog: same format, quality,
+        // resize, metadata and save-to row, and the same remembered defaults.
+        var width = Math.Max(1, (int)Math.Round((double)Viewer.SourcePixelWidth));
+        var height = Math.Max(1, (int)Math.Round((double)Viewer.SourcePixelHeight));
+        var dialog = new EditExportDialog(
+            _services,
             path,
-            _services.Localization,
-            (format, cancellationToken) => _viewModel.EncodeCurrentAsync(format, cancellationToken));
+            _viewModel.CurrentBitmap,
+            CropRegion.Full,
+            width,
+            height,
+            _services.Settings.ExportOptions(),
+            (options, target) => _viewModel.ExportEditedAsync(target, options, CancellationToken.None),
+            sourceNote: _viewModel.CameraPreviewNote);
 
-        var dialog = new SaveCopyDialog(viewModel);
         var savedPath = await dialog.ShowDialog<string?>(this);
-
-        if (!string.IsNullOrWhiteSpace(savedPath))
+        if (string.IsNullOrWhiteSpace(savedPath))
         {
-            _viewModel.ShowMessage(_services.Localization.Format("L.SaveSucceeded", savedPath));
+            return;
         }
+
+        _services.Settings.RememberExportOptions(dialog.LastOptions);
+        _services.SaveSettings();
     }
 
     private void ToggleLanguage()

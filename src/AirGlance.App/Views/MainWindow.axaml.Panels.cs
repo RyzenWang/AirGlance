@@ -46,7 +46,15 @@ public partial class MainWindow
                 return;
             }
 
-            await _viewModel.InitializeAsync(_options.TargetPath);
+            var startupTarget = _options.TargetPath;
+            if (startupTarget is null && _benchmark is null)
+            {
+                // Reopen the last folder unless a path was given. A deleted folder falls
+                // through to the next recent one, and an empty list leaves the canvas empty.
+                startupTarget = _services.Settings.RecentFolders.FirstOrDefault(Directory.Exists);
+            }
+
+            await _viewModel.InitializeAsync(startupTarget);
             StartupTrace.Mark("image-initialized");
             Dispatcher.UIThread.Post(EnsurePanels, DispatcherPriority.Background);
 
@@ -291,7 +299,9 @@ public partial class MainWindow
         new(FolderSortField.Size, false),
         new(FolderSortField.Size, true),
         new(FolderSortField.Type, false),
-        new(FolderSortField.Type, true)
+        new(FolderSortField.Type, true),
+        new(FolderSortField.CaptureDate, false),
+        new(FolderSortField.CaptureDate, true)
     ];
 
     private static string SortLabelKey(FolderSortOrder order) => order switch
@@ -303,7 +313,9 @@ public partial class MainWindow
         { Field: FolderSortField.Size, Descending: false } => "L.SortSize",
         { Field: FolderSortField.Size, Descending: true } => "L.SortSizeDescending",
         { Field: FolderSortField.Type, Descending: false } => "L.SortType",
-        _ => "L.SortTypeDescending"
+        { Field: FolderSortField.Type, Descending: true } => "L.SortTypeDescending",
+        { Field: FolderSortField.CaptureDate, Descending: false } => "L.SortCapture",
+        _ => "L.SortCaptureDescending"
     };
 
     private void FillSortMenu(MenuItem sortMenu)

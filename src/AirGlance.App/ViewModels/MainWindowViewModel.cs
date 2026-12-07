@@ -1018,42 +1018,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    public async Task<byte[]> EncodeCurrentAsync(ExportFormat format, CancellationToken cancellationToken)
-    {
-        var path = _currentPath ?? throw new InvalidOperationException("No image is open.");
-        var edit = _edit;
-
-        return await Task.Run(
-            () =>
-            {
-                var full = ImageDecoder.DecodeFull(path, cancellationToken);
-                var display = edit.IsIdentity ? full : ImageTransform.Apply(full, edit);
-                return ImageExporter.Encode(display, format);
-            },
-            cancellationToken);
-    }
-
-    public async Task<string?> SaveCopyAsync(string requestedPath, byte[] bytes, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var written = await Task.Run(
-                () => ImageExporter.WriteNewFile(requestedPath, bytes),
-                cancellationToken);
-            ShowMessage(_services.Localization.Format("L.SaveSucceeded", written));
-            return written;
-        }
-        catch (OperationCanceledException)
-        {
-            return null;
-        }
-        catch
-        {
-            ShowMessage(_services.Localization.T("L.SaveFailed"));
-            return null;
-        }
-    }
-
     public void Dispose()
     {
         if (_disposed)

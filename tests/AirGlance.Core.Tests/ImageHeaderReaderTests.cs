@@ -14,6 +14,7 @@ public sealed class ImageHeaderReaderTests
 
         Assert.NotNull(header.Jpeg);
         Assert.False(header.Exif.IsEmpty);
+        Assert.NotNull(header.Exif.TakenAt);
         Assert.False(string.IsNullOrEmpty(header.Jpeg!.Subsampling));
     }
 

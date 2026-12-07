@@ -236,12 +236,7 @@ public partial class MainWindow
             return;
         }
 
-        var defaults = new EditExportOptions(
-            ExportFormat.Jpeg,
-            90,
-            EditResizeMode.Original,
-            4096,
-            KeepMetadata: true);
+        var defaults = _services.Settings.ExportOptions();
         var crop = _viewModel.Crop;
         var cropWidth = Math.Max(1, (int)Math.Round(Viewer.SourcePixelWidth * crop.Width));
         var cropHeight = Math.Max(1, (int)Math.Round(Viewer.SourcePixelHeight * crop.Height));
@@ -283,6 +278,9 @@ public partial class MainWindow
         {
             return;
         }
+
+        _services.Settings.RememberExportOptions(dialog.LastOptions);
+        _services.SaveSettings();
 
         await _viewModel.FinishEditAsync();
         _cropMode = false;

@@ -227,7 +227,12 @@ internal sealed class EditExportDialog : Window
                 loc.T("L.EditLongEdge"),
                 loc.T("L.EditFitWithin")
             },
-            SelectedIndex = 0,
+            SelectedIndex = defaults.ResizeMode switch
+            {
+                EditResizeMode.LongEdge => 1,
+                EditResizeMode.FitWithin => 2,
+                _ => 0
+            },
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Classes = { "export-input" }
         };
@@ -235,8 +240,8 @@ internal sealed class EditExportDialog : Window
         {
             Text = Math.Max(64, defaults.ResizeValue).ToString(),
             Width = 92,
-            IsEnabled = false,
-            Opacity = 0.45,
+            IsEnabled = _resize.SelectedIndex != 0,
+            Opacity = _resize.SelectedIndex == 0 ? 0.45 : 1,
             HorizontalAlignment = HorizontalAlignment.Right,
             Classes = { "export-input" }
         };
@@ -435,11 +440,19 @@ internal sealed class EditExportDialog : Window
             }
         };
 
-        SelectFormat(0);
+        var defaultFormatIndex = Array.IndexOf(Formats, defaults.Format);
+        SelectFormat(defaultFormatIndex >= 0 ? defaultFormatIndex : 0);
         SyncTarget();
     }
 
     public string? ExportedPath { get; private set; }
+
+    /// <summary>
+    /// The options of the last export attempt, so the caller can remember the choices the
+    /// next dialog should open with.
+    /// </summary>
+    public EditExportOptions LastOptions { get; private set; } =
+        new(ExportFormat.Jpeg, 90, EditResizeMode.Original, 4096, KeepMetadata: true);
 
     /// <summary>The note under the folder field, exposed so a headless test can read it.</summary>
     internal string TargetNoteText => _targetNote.Text ?? string.Empty;
@@ -694,6 +707,7 @@ internal sealed class EditExportDialog : Window
         _busy = true;
         _exportButton.IsEnabled = false;
         _status.Text = _services.Localization.T("L.EditExporting");
+        LastOptions = options;
         try
         {
             ExportedPath = await _export(options, target);
