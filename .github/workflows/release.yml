@@ -4,9 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  # A manual run packages and smoke-tests the archives without publishing a
+  # release. Use it to exercise the packaging and smoke-test path (including the
+  # Linux xvfb and Windows arm64 runners) before a tag is pushed.
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref_name }}
@@ -23,15 +27,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The SDK version comes from global.json: the release is built with the same
       # toolchain the project pins, not whatever 10.0.x happens to be current.
       - name: Set up .NET from global.json
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
@@ -41,7 +47,7 @@ jobs:
       # The gate that authorises a release must exercise the same tests as PR CI,
       # which means the AVIF decoder has to be present or those tests return early.
       - name: Cache the native AVIF build
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             native/avif/.cache
@@ -86,7 +92,7 @@ jobs:
 
       - name: Upload test results and coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-release
           path: artifacts/test-results
@@ -133,39 +139,45 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # pack.sh stamps the macOS CFBundleVersion from the git commit count, so a
           # shallow clone would stamp 1 for every release.
           fetch-depth: 0
+          persist-credentials: false
 
       # The SDK version comes from global.json: the release is built with the same
       # toolchain the project pins, not whatever 10.0.x happens to be current.
       - name: Set up .NET from global.json
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
-      - name: Extract version from tag
+      - name: Resolve the release version
         id: version
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            # A manual dry run has no tag, so use the version the project declares.
+            version="$(dotnet msbuild src/AirGlance.App/AirGlance.App.csproj -nologo -getProperty:Version | tr -d '\r' | awk 'NF { value = $0 } END { print value }')"
+          fi
           if [[ -z "$version" ]]; then
-            echo "::error::The tag must be v<version>, for example v0.1.0."
+            echo "::error::Could not resolve the release version."
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Cache the native AVIF build
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             native/avif/.cache
@@ -214,8 +226,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb
 
       # Packaging is not a launch test. Unpack the archive this job just built and
-      # start it once. Windows arm64 is cross-built on an x64 runner and has no
-      # runner that can execute it, so it is the only target without this check.
+      # start it once. Windows arm64 is cross-built on an x64 runner and cannot be
+      # executed here; the smoke-arm64 job launches it on a native arm64 runner.
       - name: Smoke-test the packaged archive
         if: matrix.rid != 'win-arm64'
         shell: pwsh
@@ -227,37 +239,80 @@ jobs:
           ./tools/smoke-test.ps1 -Archive $archives[0].FullName -Image tests/Assets/orientation-1.jpg
 
       - name: Upload release archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AirGlance-${{ matrix.rid }}
           path: artifacts/AirGlance-*-${{ matrix.rid }}.${{ matrix.extension }}
           if-no-files-found: error
           retention-days: 7
 
-  release:
-    name: Publish GitHub Release
+  smoke-arm64:
+    name: Smoke-test Windows arm64
     needs: package
-    runs-on: ubuntu-latest
+    # The Win32 arm64 archive is cross-built on the x64 windows-latest runner, which
+    # cannot execute it. This native Windows arm64 runner is the only place the
+    # packaged binary is actually launched.
+    runs-on: windows-11-arm
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the Windows arm64 archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: AirGlance-win-arm64
+          path: artifacts
+
+      - name: Smoke-test the packaged archive
+        shell: pwsh
+        run: |
+          $archives = @(Get-ChildItem "artifacts/AirGlance-*-win-arm64.zip" -File)
+          if ($archives.Count -ne 1) {
+            throw "Expected exactly one Windows arm64 archive, found $($archives.Count)."
+          }
+          ./tools/smoke-test.ps1 -Archive $archives[0].FullName -Image tests/Assets/orientation-1.jpg
+
+  release:
+    name: Publish GitHub Release
+    needs: [package, smoke-arm64]
+    # A manual dispatch is a dry run: it packages and smoke-tests only.
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Only this job writes: the token can create or update the release, and the
+    # test and package jobs keep read-only contents.
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Download release archives
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          # Test results and coverage are attachments of the run, not release assets.
+          pattern: AirGlance-*
           path: dist
           merge-multiple: true
 
-      - name: Extract version from tag
+      - name: Resolve the release version
         id: version
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            # A manual dry run has no tag, so use the version the project declares.
+            version="$(dotnet msbuild src/AirGlance.App/AirGlance.App.csproj -nologo -getProperty:Version | tr -d '\r' | awk 'NF { value = $0 } END { print value }')"
+          fi
           if [[ -z "$version" ]]; then
-            echo "::error::The tag must be v<version>, for example v0.1.0."
+            echo "::error::Could not resolve the release version."
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
