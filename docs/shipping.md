@@ -19,9 +19,9 @@ A release is a portable, unsigned desktop release. It has no installer, updater 
 | Windows x64 MSIX | `AirGlance_1.0.2.0_x64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
 | Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` locally; `store.yml` builds x64 only | Not submitted to the Store |
 
-The names above are the 0.7.0 snapshot. Archive names use the three-part product version and MSIX names use the four-part package version, so the current release's files are `AirGlance-0.8.2-*.zip` and `AirGlance_1.0.6.0_x64.msix` (the Store package still corresponds to 0.8.1). `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64` and `linux-arm64` are .NET runtime identifiers.
+The names above are the 0.7.0 snapshot. Archive names use the three-part product version and MSIX names use the four-part package version, so the current release's files are `AirGlance-0.8.2-*.zip` and `AirGlance_1.0.7.0_x64.msix`. `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64` and `linux-arm64` are .NET runtime identifiers.
 
-> **Current Store submission (0.8.1):** the Store package is `AirGlance_1.0.6.0_x64.msix`; it trails the 0.8.2 GitHub release. The walkthrough below uses the 0.7.0 release as its example, and the current upload is documented in [packaging/msix/STORE-UPDATE-0.8.1.md](../packaging/msix/STORE-UPDATE-0.8.1.md).
+> **Current Store package (0.8.2):** the Store package is `AirGlance_1.0.7.0_x64.msix`, prepared for the 0.8.2 submission. The walkthrough below uses the 0.7.0 release as its example, and the current upload is documented in [packaging/msix/STORE-UPDATE-0.8.2.md](../packaging/msix/STORE-UPDATE-0.8.2.md).
 
 The release workflow publishes exactly six portable archives: Windows x64/arm64 zip, macOS x64/arm64 zip and Linux x64/arm64 tar.gz. It rejects MSIX files, so the Store packages never appear on a public GitHub release. The MSIX files are built by `store.yml` for Store review and Partner Center.
 
