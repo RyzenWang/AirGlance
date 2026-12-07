@@ -47,6 +47,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   asking for `10.0.x`.
 - CI now collects XPlat code coverage from both test projects and uploads the cobertura
   files with the test results.
+- The solution is formatted with `dotnet format`, and `build.yml` gained a `Formatting`
+  job that verifies it. Import order, the UTF-8 BOM in `ExifReader.cs` and trailing
+  whitespace were fixed once.
+- CodeQL analyzes the C# code on every push to `main`, on a weekly schedule and on
+  demand (`codeql.yml`, `codeql-action` pinned to v4.39.5).
+- New tests cover the `ImageLoadService` cache (size key, eviction, clear) and
+  `ImageHeaderReader` JPEG details plus the EXIF orientation fixture.
 
 ### Fixed
 

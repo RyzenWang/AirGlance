@@ -442,7 +442,8 @@ public sealed partial class AnalysisViewModel : ObservableObject, IDisposable
             result.Width,
             result.Height);
 
-    private AnalysisSampleView CreateSample(int x, int y, RgbColor color, byte alpha, int? index)    {
+    private AnalysisSampleView CreateSample(int x, int y, RgbColor color, byte alpha, int? index)
+    {
         var hsl = ColorMath.RgbToHsl(color);
         var lab = ColorMath.RgbToLab(color);
         var culture = _localization.Culture;

@@ -1,7 +1,7 @@
 using System.Globalization;
 using Avalonia;
-using Avalonia.Threading;
 using Avalonia.Controls;
+using Avalonia.Threading;
 
 namespace AirGlance.App.Services;
 
@@ -67,9 +67,9 @@ public sealed class LocalizationService : IDisposable
             ["L.DragUnsupported"] = ("That file type is not supported.", "不支持这种文件类型。"),
 
             ["L.InfoPanel"] = ("Info panel", "信息面板"),
-["L.InfoPanelShort"] = ("Info", "信息"),
+            ["L.InfoPanelShort"] = ("Info", "信息"),
             ["L.Filmstrip"] = ("Filmstrip", "胶片条"),
-["L.FilmstripSummary"] = ("{0} images · click to switch", "{0} 张 · 点击切换"),
+            ["L.FilmstripSummary"] = ("{0} images · click to switch", "{0} 张 · 点击切换"),
             ["L.SwapPanes"] = ("Swap panes", "交换画布"),
             ["L.DualView"] = ("Dual view (D)", "双画布（D）"),
             ["L.NoFolder"] = ("No folder open", "还没有打开文件夹"),
@@ -84,7 +84,7 @@ public sealed class LocalizationService : IDisposable
             ["L.FilmstripTarget"] = ("Targets canvas {0}", "作用于 {0} 画布"),
             ["L.DualEmptyTitle"] = ("Open this canvas", "打开这个画布"),
             ["L.DualEmptyDetail"] = ("Drop a folder or image here. Left and right panes are independent.", "把文件夹或图片拖到这里。左右画布各自独立。"),
-["L.CollapseFilmstrip"] = ("Collapse filmstrip", "收起胶片条"),
+            ["L.CollapseFilmstrip"] = ("Collapse filmstrip", "收起胶片条"),
             ["L.Settings"] = ("Settings", "设置"),
             ["L.Shortcuts"] = ("Keyboard shortcuts", "快捷键"),
             ["L.SectionFile"] = ("FILE", "文件"),
@@ -185,23 +185,23 @@ public sealed class LocalizationService : IDisposable
             ["L.EditExporting"] = ("Exporting…", "正在导出…"),
             ["L.EditExportSucceeded"] = ("Saved to {0}", "已保存到 {0}"),
             ["L.EditExportFailed"] = ("Export failed.", "导出失败。"),
-        ["L.EditExportFolder"] = ("SAVE TO", "保存到"),
-        ["L.EditExportChangeFolder"] = ("Change…", "更改…"),
-        ["L.EditExportWillSaveAs"] = ("Will save as {0}", "将保存为 {0}"),
-        ["L.EditExportWillSaveAsSame"] =
+            ["L.EditExportFolder"] = ("SAVE TO", "保存到"),
+            ["L.EditExportChangeFolder"] = ("Change…", "更改…"),
+            ["L.EditExportWillSaveAs"] = ("Will save as {0}", "将保存为 {0}"),
+            ["L.EditExportWillSaveAsSame"] =
             ("Will save as {0} (same folder as the original)", "将保存为 {0}（与原图相同文件夹）"),
-        ["L.EditExportNameTaken"] =
+            ["L.EditExportNameTaken"] =
             ("A file with this name exists; it will be saved as {0}", "同名文件已存在，将自动保存为 {0}"),
-        ["L.EditExportFolderReadOnly"] =
+            ["L.EditExportFolderReadOnly"] =
             ("This folder is read-only. Choose another folder.", "该文件夹是只读的，请换一个文件夹。"),
-        ["L.EditExportFolderMissing"] =
+            ["L.EditExportFolderMissing"] =
             ("That folder no longer exists. Choose another folder.", "找不到该文件夹，请重新选择。"),
             ["L.EditChooseFolder"] = ("Choose folder…", "选择文件夹…"),
             ["L.EditOverwriteTitle"] = ("File exists", "文件已存在"),
             ["L.EditOverwriteBody"] = ("A file with this name already exists. Choose another name.", "同名文件已存在，请换一个文件名。"),
             ["L.EditFullscreen"] = ("Fullscreen", "全屏"),
             ["L.Fullscreen"] = ("Fullscreen", "全屏"),
-["L.FullscreenHint"] = ("Esc exits fullscreen · move the mouse for controls", "Esc 退出全屏 · 移动鼠标显示控制"),
+            ["L.FullscreenHint"] = ("Esc exits fullscreen · move the mouse for controls", "Esc 退出全屏 · 移动鼠标显示控制"),
             ["L.ExitFullscreen"] = ("Exit fullscreen", "退出全屏"),
             ["L.Slideshow"] = ("Slideshow", "幻灯片"),
             ["L.StopSlideshow"] = ("Stop slideshow", "停止幻灯片"),
@@ -216,18 +216,18 @@ public sealed class LocalizationService : IDisposable
             ["L.SectionAppearance"] = ("APPEARANCE", "外观"),
             ["L.Language"] = ("Language", "语言"),
             ["L.Theme"] = ("Theme", "主题"),
-["L.SwitchToDark"] = ("Switch to dark", "切换到深色"),
-["L.SwitchToLight"] = ("Switch to light", "切换到浅色"),
+            ["L.SwitchToDark"] = ("Switch to dark", "切换到深色"),
+            ["L.SwitchToLight"] = ("Switch to light", "切换到浅色"),
             ["L.ThemeSystem"] = ("Follow system", "跟随系统"),
             ["L.ThemeLight"] = ("Light", "浅色"),
             ["L.ThemeDark"] = ("Dark", "深色"),
-["L.On"] = ("On", "开"),
-["L.Off"] = ("Off", "关"),
+            ["L.On"] = ("On", "开"),
+            ["L.Off"] = ("Off", "关"),
             ["L.SectionViewing"] = ("VIEWING", "查看"),
             ["L.Checkerboard"] = ("Checkerboard behind transparency", "透明背景显示棋盘格"),
             ["L.RememberZoom"] = ("Remember zoom", "记住上次缩放"),
             ["L.SlideshowInterval"] = ("Slideshow interval", "幻灯片间隔"),
-                        ["L.JumpHint"] = ("Type a file name to jump", "输入文件名即可跳转"),
+            ["L.JumpHint"] = ("Type a file name to jump", "输入文件名即可跳转"),
             ["L.JumpMatch"] = ("Jump: {0} \u2192 {1}", "跳转：{0} \u2192 {1}"),
             ["L.JumpNoMatch"] = ("No file matches \u201c{0}\u201d", "没有匹配\u201c{0}\u201d的文件"),
             ["L.ShortcutJump"] = ("Jump to a file by typing its name", "输入文件名跳转到该文件"),

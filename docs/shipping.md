@@ -420,7 +420,8 @@ Three workflows are checked in:
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `.github/workflows/build.yml` | Push or pull request | Restore, build and test on Windows, Linux and macOS; upload the test results and the code-coverage files |
+| `.github/workflows/build.yml` | Push or pull request | Restore, build and test on Windows, Linux and macOS; upload the test results and the code-coverage files; verify formatting |
+| `.github/workflows/codeql.yml` | Push to `main`, weekly schedule or manual dispatch | Run CodeQL analysis for C# and upload the SARIF result |
 | `.github/workflows/release.yml` | Tag `v*` or manual dry run | Test, package six archives, smoke-test each archive (Windows arm64 on a native arm64 runner), create `SHA256SUMS.txt`, publish a GitHub release on a tag |
 | `.github/workflows/store.yml` | Manual dispatch | Build an unsigned x64 MSIX package, run an informational WACK preflight, upload the package and reports |
 

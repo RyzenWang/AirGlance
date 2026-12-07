@@ -84,60 +84,60 @@ public static class IccProfile
         switch (type)
         {
             case "desc":
-            {
-                var count = ReadUInt32(profile, offset + 8);
-                var start = offset + 12;
-                if (count == 0 || start + count > profile.Length)
                 {
-                    return null;
-                }
+                    var count = ReadUInt32(profile, offset + 8);
+                    var start = offset + 12;
+                    if (count == 0 || start + count > profile.Length)
+                    {
+                        return null;
+                    }
 
-                return DecodeAscii(profile.AsSpan(start, (int)Math.Min(count, (uint)(profile.Length - start))));
-            }
+                    return DecodeAscii(profile.AsSpan(start, (int)Math.Min(count, (uint)(profile.Length - start))));
+                }
 
             case "text":
                 return DecodeAscii(profile.AsSpan(offset + 8, size - 8));
 
             case "mluc":
-            {
-                var count = ReadUInt32(profile, offset + 8);
-                if (count is 0 or > 64)
                 {
+                    var count = ReadUInt32(profile, offset + 8);
+                    if (count is 0 or > 64)
+                    {
+                        return null;
+                    }
+
+                    var recordSize = ReadUInt32(profile, offset + 12);
+                    var record = offset + 16;
+                    if (recordSize < 12)
+                    {
+                        return null;
+                    }
+
+                    for (var index = 0; index < count; index++)
+                    {
+                        var entry = record + (int)(index * recordSize);
+                        if (entry + 12 > profile.Length)
+                        {
+                            break;
+                        }
+
+                        var length = ReadUInt32(profile, entry + 4);
+                        var textOffset = ReadUInt32(profile, entry + 8);
+                        var start = offset + (int)textOffset;
+                        if (start + (long)length > profile.Length || length == 0 || length % 2 != 0)
+                        {
+                            continue;
+                        }
+
+                        var text = Encoding.BigEndianUnicode.GetString(profile, start, (int)length);
+                        if (!string.IsNullOrWhiteSpace(text))
+                        {
+                            return text.Trim();
+                        }
+                    }
+
                     return null;
                 }
-
-                var recordSize = ReadUInt32(profile, offset + 12);
-                var record = offset + 16;
-                if (recordSize < 12)
-                {
-                    return null;
-                }
-
-                for (var index = 0; index < count; index++)
-                {
-                    var entry = record + (int)(index * recordSize);
-                    if (entry + 12 > profile.Length)
-                    {
-                        break;
-                    }
-
-                    var length = ReadUInt32(profile, entry + 4);
-                    var textOffset = ReadUInt32(profile, entry + 8);
-                    var start = offset + (int)textOffset;
-                    if (start + (long)length > profile.Length || length == 0 || length % 2 != 0)
-                    {
-                        continue;
-                    }
-
-                    var text = Encoding.BigEndianUnicode.GetString(profile, start, (int)length);
-                    if (!string.IsNullOrWhiteSpace(text))
-                    {
-                        return text.Trim();
-                    }
-                }
-
-                return null;
-            }
 
             default:
                 return null;

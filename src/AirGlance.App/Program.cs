@@ -1,6 +1,6 @@
-using Avalonia;
 using AirGlance.App;
 using AirGlance.App.Services;
+using Avalonia;
 
 namespace AirGlance;
 

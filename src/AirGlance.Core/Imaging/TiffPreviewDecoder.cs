@@ -504,26 +504,26 @@ public static class TiffPreviewDecoder
                 case long[] offsets:
                     return offsets;
                 case int[] ints:
-                {
-                    var offsets = new long[ints.Length];
-                    for (var index = 0; index < ints.Length; index++)
                     {
-                        offsets[index] = ints[index];
-                    }
+                        var offsets = new long[ints.Length];
+                        for (var index = 0; index < ints.Length; index++)
+                        {
+                            offsets[index] = ints[index];
+                        }
 
-                    return offsets;
-                }
+                        return offsets;
+                    }
 
                 case uint[] uints:
-                {
-                    var offsets = new long[uints.Length];
-                    for (var index = 0; index < uints.Length; index++)
                     {
-                        offsets[index] = uints[index];
-                    }
+                        var offsets = new long[uints.Length];
+                        for (var index = 0; index < uints.Length; index++)
+                        {
+                            offsets[index] = uints[index];
+                        }
 
-                    return offsets;
-                }
+                        return offsets;
+                    }
             }
         }
 

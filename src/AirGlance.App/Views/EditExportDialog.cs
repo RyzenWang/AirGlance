@@ -1,6 +1,6 @@
 using AirGlance.App.Controls;
-using AirGlance.App.Styles;
 using AirGlance.App.Services;
+using AirGlance.App.Styles;
 using AirGlance.Core.Imaging;
 using Avalonia;
 using Avalonia.Automation;
@@ -192,7 +192,7 @@ internal sealed class EditExportDialog : Window
             var formatIndex = index;
             var button = new Button
             {
-                    Content = Centered(Formats[index].DisplayName(), 11, FontWeight.SemiBold),
+                Content = Centered(Formats[index].DisplayName(), 11, FontWeight.SemiBold),
                 Classes = { "export-segment" },
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch

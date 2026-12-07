@@ -1,9 +1,9 @@
+using AirGlance.App.Styles;
+using AirGlance.Core.Imaging;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using AirGlance.App.Styles;
-using AirGlance.Core.Imaging;
 
 namespace AirGlance.App.Controls;
 

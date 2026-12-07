@@ -161,27 +161,27 @@ internal static class TiffCodec
                     parts.Add(bytes);
                     break;
                 case short[] shorts:
-                {
-                    var map = new ushort[shorts.Length];
-                    for (var index = 0; index < shorts.Length; index++)
                     {
-                        map[index] = unchecked((ushort)shorts[index]);
-                    }
+                        var map = new ushort[shorts.Length];
+                        for (var index = 0; index < shorts.Length; index++)
+                        {
+                            map[index] = unchecked((ushort)shorts[index]);
+                        }
 
-                    parts.Add(map);
-                    break;
-                }
+                        parts.Add(map);
+                        break;
+                    }
                 case int[] ints:
-                {
-                    var map = new ushort[ints.Length];
-                    for (var index = 0; index < ints.Length; index++)
                     {
-                        map[index] = (ushort)Math.Clamp(ints[index], 0, ushort.MaxValue);
-                    }
+                        var map = new ushort[ints.Length];
+                        for (var index = 0; index < ints.Length; index++)
+                        {
+                            map[index] = (ushort)Math.Clamp(ints[index], 0, ushort.MaxValue);
+                        }
 
-                    parts.Add(map);
-                    break;
-                }
+                        parts.Add(map);
+                        break;
+                    }
             }
         }
 
@@ -330,26 +330,26 @@ internal static class TiffCodec
                 return 0xFF000000u;
         }
     }
-internal static int RawPixelBytes(TiffRawLayout layout) =>
-    layout switch
-    {
-        TiffRawLayout.None => 0,
-        TiffRawLayout.YCbCrSub8 => 0,
-        TiffRawLayout.Rgb or TiffRawLayout.RgbPlanar8 or TiffRawLayout.YCbCr8 => 3,
-        TiffRawLayout.Rgb16 or TiffRawLayout.RgbPlanar16 => 6,
-        TiffRawLayout.Cmyk8 or TiffRawLayout.Rgba8 or TiffRawLayout.CmykPlanar8 or TiffRawLayout.RgbaPlanar8 => 4,
-        TiffRawLayout.CmykPlanar16 => 8,
-        TiffRawLayout.Rgba16 => 8,
-        TiffRawLayout.Float32Gray or TiffRawLayout.Float32GrayInverted => 4,
-        TiffRawLayout.Float32Rgb => 12,
-        TiffRawLayout.Float16Gray or TiffRawLayout.Float16GrayInverted => 2,
-        TiffRawLayout.Float16Rgb => 6,
-        TiffRawLayout.Gray16Int => 2,
-        TiffRawLayout.Rgb16Int => 6,
-        TiffRawLayout.Palette16 => 2,
-        TiffRawLayout.Gray or TiffRawLayout.GrayInverted or TiffRawLayout.Palette8 => 1,
-        _ => 2
-    };
+    internal static int RawPixelBytes(TiffRawLayout layout) =>
+        layout switch
+        {
+            TiffRawLayout.None => 0,
+            TiffRawLayout.YCbCrSub8 => 0,
+            TiffRawLayout.Rgb or TiffRawLayout.RgbPlanar8 or TiffRawLayout.YCbCr8 => 3,
+            TiffRawLayout.Rgb16 or TiffRawLayout.RgbPlanar16 => 6,
+            TiffRawLayout.Cmyk8 or TiffRawLayout.Rgba8 or TiffRawLayout.CmykPlanar8 or TiffRawLayout.RgbaPlanar8 => 4,
+            TiffRawLayout.CmykPlanar16 => 8,
+            TiffRawLayout.Rgba16 => 8,
+            TiffRawLayout.Float32Gray or TiffRawLayout.Float32GrayInverted => 4,
+            TiffRawLayout.Float32Rgb => 12,
+            TiffRawLayout.Float16Gray or TiffRawLayout.Float16GrayInverted => 2,
+            TiffRawLayout.Float16Rgb => 6,
+            TiffRawLayout.Gray16Int => 2,
+            TiffRawLayout.Rgb16Int => 6,
+            TiffRawLayout.Palette16 => 2,
+            TiffRawLayout.Gray or TiffRawLayout.GrayInverted or TiffRawLayout.Palette8 => 1,
+            _ => 2
+        };
 
     internal static TiffRawFormat GetRawFormat(Tiff image)
     {

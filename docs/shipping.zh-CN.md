@@ -402,7 +402,8 @@ sha256sum -c SHA256SUMS.txt
 
 | 工作流 | 触发方式 | 作用 |
 | --- | --- | --- |
-| `.github/workflows/build.yml` | 推送或拉取请求 | 在 Windows、Linux 和 macOS 上还原、构建和测试，并上传测试结果与代码覆盖率文件 |
+| `.github/workflows/build.yml` | 推送或拉取请求 | 在 Windows、Linux 和 macOS 上还原、构建和测试，并上传测试结果与代码覆盖率文件；校验代码格式 |
+| `.github/workflows/codeql.yml` | 推送到 `main`、每周计划或手动触发 | 对 C# 运行 CodeQL 分析并上传 SARIF 结果 |
 | `.github/workflows/release.yml` | 打 `v*` 标签或手动 dry run | 测试、打包六个归档、对每个归档做冒烟测试（Windows arm64 在原生 arm64 运行器上）、创建 `SHA256SUMS.txt`、在打标签时发布 GitHub release |
 | `.github/workflows/store.yml` | 手动触发 | 构建未签名的 x64 MSIX 包、运行信息性 WACK、上传包和报告 |
 

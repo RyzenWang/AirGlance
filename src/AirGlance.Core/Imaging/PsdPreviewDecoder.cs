@@ -1370,116 +1370,116 @@ internal static class PsdPreviewDecoder
         switch (header.ColorMode)
         {
             case ColorModeRgb:
-            {
-                var red = planes[0];
-                var green = planes[1];
-                var blue = planes[2];
-                for (var index = 0; index < pixelCount; index++)
                 {
-                    var offset = index * 4;
-                    pixels[offset] = blue[index];
-                    pixels[offset + 1] = green[index];
-                    pixels[offset + 2] = red[index];
-                    pixels[offset + 3] = 255;
-                }
+                    var red = planes[0];
+                    var green = planes[1];
+                    var blue = planes[2];
+                    for (var index = 0; index < pixelCount; index++)
+                    {
+                        var offset = index * 4;
+                        pixels[offset] = blue[index];
+                        pixels[offset + 1] = green[index];
+                        pixels[offset + 2] = red[index];
+                        pixels[offset + 3] = 255;
+                    }
 
-                break;
-            }
+                    break;
+                }
 
             case ColorModeCmyk:
-            {
-                var cyan = planes[0];
-                var magenta = planes[1];
-                var yellow = planes[2];
-                var black = planes[3];
-                for (var index = 0; index < pixelCount; index++)
                 {
-                    var c = 255 - cyan[index];
-                    var m = 255 - magenta[index];
-                    var y = 255 - yellow[index];
-                    var k = 255 - black[index];
-                    var offset = index * 4;
-                    pixels[offset] = (byte)(255 - Math.Min(255, y + k));
-                    pixels[offset + 1] = (byte)(255 - Math.Min(255, m + k));
-                    pixels[offset + 2] = (byte)(255 - Math.Min(255, c + k));
-                    pixels[offset + 3] = 255;
-                }
+                    var cyan = planes[0];
+                    var magenta = planes[1];
+                    var yellow = planes[2];
+                    var black = planes[3];
+                    for (var index = 0; index < pixelCount; index++)
+                    {
+                        var c = 255 - cyan[index];
+                        var m = 255 - magenta[index];
+                        var y = 255 - yellow[index];
+                        var k = 255 - black[index];
+                        var offset = index * 4;
+                        pixels[offset] = (byte)(255 - Math.Min(255, y + k));
+                        pixels[offset + 1] = (byte)(255 - Math.Min(255, m + k));
+                        pixels[offset + 2] = (byte)(255 - Math.Min(255, c + k));
+                        pixels[offset + 3] = 255;
+                    }
 
-                break;
-            }
+                    break;
+                }
 
             case ColorModeLab:
-            {
-                var lightness = planes[0];
-                var greenRed = planes[1];
-                var blueYellow = planes[2];
-                for (var index = 0; index < pixelCount; index++)
                 {
-                    LabToRgb(
-                        lightness[index],
-                        greenRed[index],
-                        blueYellow[index],
-                        out var red,
-                        out var green,
-                        out var blue);
-                    var offset = index * 4;
-                    pixels[offset] = blue;
-                    pixels[offset + 1] = green;
-                    pixels[offset + 2] = red;
-                    pixels[offset + 3] = 255;
-                }
+                    var lightness = planes[0];
+                    var greenRed = planes[1];
+                    var blueYellow = planes[2];
+                    for (var index = 0; index < pixelCount; index++)
+                    {
+                        LabToRgb(
+                            lightness[index],
+                            greenRed[index],
+                            blueYellow[index],
+                            out var red,
+                            out var green,
+                            out var blue);
+                        var offset = index * 4;
+                        pixels[offset] = blue;
+                        pixels[offset + 1] = green;
+                        pixels[offset + 2] = red;
+                        pixels[offset + 3] = 255;
+                    }
 
-                break;
-            }
+                    break;
+                }
 
             case ColorModeIndexed:
-            {
-                var indices = planes[0];
-                for (var index = 0; index < pixelCount; index++)
                 {
-                    var paletteIndex = indices[index] * 3;
-                    var offset = index * 4;
-                    if (transparencyIndex == indices[index])
+                    var indices = planes[0];
+                    for (var index = 0; index < pixelCount; index++)
                     {
-                        pixels[offset] = 0;
-                        pixels[offset + 1] = 0;
-                        pixels[offset + 2] = 0;
-                        pixels[offset + 3] = 0;
+                        var paletteIndex = indices[index] * 3;
+                        var offset = index * 4;
+                        if (transparencyIndex == indices[index])
+                        {
+                            pixels[offset] = 0;
+                            pixels[offset + 1] = 0;
+                            pixels[offset + 2] = 0;
+                            pixels[offset + 3] = 0;
+                        }
+                        else if (palette is not null && paletteIndex + 2 < palette.Length)
+                        {
+                            pixels[offset] = palette[paletteIndex + 2];
+                            pixels[offset + 1] = palette[paletteIndex + 1];
+                            pixels[offset + 2] = palette[paletteIndex];
+                            pixels[offset + 3] = 255;
+                        }
+                        else
+                        {
+                            pixels[offset] = 0;
+                            pixels[offset + 1] = 0;
+                            pixels[offset + 2] = 0;
+                            pixels[offset + 3] = 255;
+                        }
                     }
-                    else if (palette is not null && paletteIndex + 2 < palette.Length)
-                    {
-                        pixels[offset] = palette[paletteIndex + 2];
-                        pixels[offset + 1] = palette[paletteIndex + 1];
-                        pixels[offset + 2] = palette[paletteIndex];
-                        pixels[offset + 3] = 255;
-                    }
-                    else
-                    {
-                        pixels[offset] = 0;
-                        pixels[offset + 1] = 0;
-                        pixels[offset + 2] = 0;
-                        pixels[offset + 3] = 255;
-                    }
-                }
 
-                break;
-            }
+                    break;
+                }
 
             default:
-            {
-                var gray = planes[0];
-                for (var index = 0; index < pixelCount; index++)
                 {
-                    var offset = index * 4;
-                    var value = gray[index];
-                    pixels[offset] = value;
-                    pixels[offset + 1] = value;
-                    pixels[offset + 2] = value;
-                    pixels[offset + 3] = 255;
-                }
+                    var gray = planes[0];
+                    for (var index = 0; index < pixelCount; index++)
+                    {
+                        var offset = index * 4;
+                        var value = gray[index];
+                        pixels[offset] = value;
+                        pixels[offset + 1] = value;
+                        pixels[offset + 2] = value;
+                        pixels[offset + 3] = 255;
+                    }
 
-                break;
-            }
+                    break;
+                }
         }
 
         if (hasAlpha)

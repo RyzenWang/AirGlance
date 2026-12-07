@@ -1,8 +1,8 @@
+using AirGlance.App.Styles;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using AirGlance.App.Styles;
 
 namespace AirGlance.App.Controls;
 
