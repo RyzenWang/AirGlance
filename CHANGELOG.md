@@ -43,6 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Unhandled exceptions are appended to `crash.log` in the cache directory and, on the
+  UI thread, shown in a message window. A WinExe build has no console, so the previous
+  `Console.Error` write left no trace for a crash that happened after launch. The log
+  rotates at 1 MiB and the headless test host keeps the old behaviour so a failing test
+  cannot be swallowed.
 - The wheel now zooms anywhere on the canvas, not only over the image. The canvas
   keeps a 56/42/56/58 px safe-area inset so the chrome never covers a photo, and
   the viewer spans only the area inside it, so a wheel in that band reached the

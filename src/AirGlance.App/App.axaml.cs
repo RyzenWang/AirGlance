@@ -25,8 +25,28 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         StartupTrace.Mark("framework-init");
-        Dispatcher.UIThread.UnhandledException += (_, args) =>
-            Console.Error.WriteLine("AirGlance unhandled: " + args.Exception);
+
+        // A WinExe has no console, so Console.Error goes nowhere in a packaged build.
+        // Every unhandled exception is appended to the cache directory instead. The
+        // headless test host keeps the old behaviour: swallowing UI exceptions there
+        // would turn a failing test into a passing one.
+        var headless = Environment.GetEnvironmentVariable("AIRGLANCE_HEADLESS") == "1";
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception exception)
+            {
+                CrashLogger.Record(exception, "appdomain");
+            }
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            CrashLogger.Record(args.Exception, "task");
+            args.SetObserved();
+        };
+        if (!headless)
+        {
+            Dispatcher.UIThread.UnhandledException += (_, args) => HandleUnhandled(args);
+        }
 
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -34,7 +54,7 @@ public partial class App : Application
             return;
         }
 
-        if (Environment.GetEnvironmentVariable("AIRGLANCE_HEADLESS") == "1")
+        if (headless)
         {
             // The headless test host builds windows itself; do not open the real one.
             base.OnFrameworkInitializationCompleted();
@@ -139,6 +159,31 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private void HandleUnhandled(DispatcherUnhandledExceptionEventArgs args)
+    {
+        var path = CrashLogger.Record(args.Exception, "dispatcher");
+        Console.Error.WriteLine("AirGlance unhandled: " + args.Exception);
+
+        // Keep the process alive long enough to show the message. The log is the
+        // durable record; the dialog only tells the user where it is.
+        args.Handled = true;
+
+        try
+        {
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+            {
+                var window = new MessageWindow(
+                    "AirGlance",
+                    $"An unexpected error occurred. The details were written to:\n{path}\n\n{args.Exception.Message}");
+                _ = window.ShowDialog(owner);
+            }
+        }
+        catch (Exception)
+        {
+            // Reporting the error must never replace it with a second failure.
+        }
     }
 
     private static void RunScanBenchmark(CommandLineOptions options, BenchmarkRecorder recorder)
