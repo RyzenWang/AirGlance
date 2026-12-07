@@ -62,14 +62,14 @@ jobs:
           "{0,-40} {1,10} {2}" -f "AirGlance.exe", (Get-Item $exe).Length, (Get-PeMachine $exe)
 
           $image = Join-Path $PWD "tests/Assets/orientation-1.jpg"
-          function Invoke-Scenario([string]$label, [string]$exePath) {
+          function Invoke-Scenario([string]$label, [string]$exePath, [string[]]$appArgs) {
             $out = Join-Path $env:RUNNER_TEMP "$label.stdout.txt"
             $err = Join-Path $env:RUNNER_TEMP "$label.stderr.txt"
             Remove-Item $out, $err -ErrorAction SilentlyContinue
             $env:AIRGLANCE_STARTUP_TRACE = "1"
             Write-Host "=== $label ==="
             $process = Start-Process -FilePath $exePath `
-              -ArgumentList @("--bench=startup", "`"$image`"") `
+              -ArgumentList $appArgs `
               -WorkingDirectory (Split-Path -Parent $exePath) `
               -RedirectStandardOutput $out `
               -RedirectStandardError $err `
@@ -83,7 +83,19 @@ jobs:
             Write-Host "stderr:"; Get-Content $err -Raw -ErrorAction SilentlyContinue
           }
 
-          Invoke-Scenario "with-avif" $exe
+          $startupArgs = @("--bench=startup", "`"$image`"")
+          Invoke-Scenario "with-avif" $exe $startupArgs
+
+          $clean = Join-Path $env:RUNNER_TEMP "clean"
+          Remove-Item $clean -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path $clean -Force | Out-Null
+          Copy-Item $image $clean
+          $cleanImage = Join-Path $clean "orientation-1.jpg"
+          Invoke-Scenario "jpg-alone-in-folder" $exe @("--bench=startup", "`"$cleanImage`"")
+
+          Write-Host "AVIF fixtures in tests/Assets:"
+          Get-ChildItem "tests/Assets" -Filter *.avif | Select-Object -ExpandProperty Name
+          Invoke-Scenario "avif-decode" $exe @("--bench=decode", "`"$PWD/tests/Assets/clap.avif`"")
 
           Write-Host "=== Application error events ==="
           Get-WinEvent -FilterHashtable @{ LogName = "Application"; Id = 1000 } -MaxEvents 5 -ErrorAction SilentlyContinue |
@@ -105,4 +117,4 @@ jobs:
           Write-Host ("probe child exit={0}" -f $LASTEXITCODE)
 
           Rename-Item (Join-Path $root "airglance_avif.dll") "airglance_avif.dll.disabled" -ErrorAction SilentlyContinue
-          Invoke-Scenario "without-avif" $exe
+          Invoke-Scenario "without-avif" $exe $startupArgs
