@@ -34,7 +34,7 @@ The release matrix is about artifacts, not runtime coverage. The current status 
 | Windows x64 | yes | **yes** — the 0.8.0 local AOT build launched and rendered a JPEG first frame |
 | Linux x64 | yes | **yes** — verified by the maintainer against 0.8.0 outside this repository's CI |
 | macOS arm64 | yes | **yes** — verified by the maintainer against 0.8.1 on Apple silicon: images opened normally and startup stayed under 100 ms |
-| Windows arm64 | yes | unverified |
+| Windows arm64 | yes | **yes** — the 2026-12-07 release dry run launched the packaged archive on a native `windows-11-arm` runner and rendered a first frame; AVIF is not included while P0-7 is open |
 | macOS x64 | yes | unverified |
 | Linux arm64 | yes | unverified |
 
@@ -44,7 +44,7 @@ Three further gaps are recorded rather than claimed as passing:
 - Windows display scaling at 125%, 150% and 200% was not tested. The reference machine runs at 100% (96 DPI); text clipping at higher scaling is unverified.
 - The Microsoft Store listing is live at https://apps.microsoft.com/detail/9p30h2pjg0f6. A WACK report and a local signed-MSIX install are not recorded in this repository; Store certification performs the authoritative checks.
 
-The Windows arm64, macOS x64 and Linux arm64 archives remain published because they are useful for testing, but treat them as unverified until someone runs them on that platform.
+The macOS x64 and Linux arm64 archives remain published because they are useful for testing, but treat them as unverified until someone runs them on that platform. Windows arm64 is now covered by the automated dry-run smoke test.
 
 At 100 percent, a 100 MP JPEG creates a temporary tile file of about 400 MB under the system temp directory. The file is deleted when the image is closed; files abandoned by a crash are removed after one day at the next startup.
 
@@ -177,14 +177,21 @@ The Store output is `AirGlance_1.0.2.0_x64.msix`; an arm64 package can be built 
 ## Smoke test
 
 Packaging is not a launch test. `release.yml` runs `tools/smoke-test.ps1` on every
-archive the runner can execute: the script extracts the artifact, starts the packaged
-binary with `--bench=startup tests/Assets/orientation-1.jpg`, and fails the job unless
-the process exits 0 and prints `first_window_ms`, `first_frame_ms` and the rest. Windows
-arm64 is the only target left out, because it is cross-built on an x64 runner that
-cannot execute it. On Linux the script starts the binary through `xvfb-run`, so the
-workflow installs Xvfb.
+archive: the script extracts the artifact, starts the packaged binary with
+`--bench=startup tests/Assets/orientation-1.jpg`, and fails the job unless the process
+exits 0 and prints `first_window_ms`, `first_frame_ms` and the rest. Windows arm64 is
+cross-built on an x64 runner, so its archive is launched by the separate `smoke-arm64`
+job on a native `windows-11-arm` runner. On Linux the script starts the binary through
+`xvfb-run`, so the workflow installs Xvfb.
 
-Run the same check by hand against a local archive:
+Run the packaging and smoke path without publishing a release:
+
+```bash
+gh workflow run release.yml --ref main
+```
+
+A manual dispatch builds and smoke-tests the six archives and skips the publish job; a
+`v*` tag still publishes. Run the same check by hand against a local archive:
 
 ```powershell
 ./tools/smoke-test.ps1 -Archive artifacts/AirGlance-0.8.1-win-x64.zip
@@ -414,14 +421,14 @@ Three workflows are checked in:
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
 | `.github/workflows/build.yml` | Push or pull request | Restore, build and test on Windows, Linux and macOS; upload the test results and the code-coverage files |
-| `.github/workflows/release.yml` | Tag `v*` | Test, package six archives, smoke-test each runnable archive, create `SHA256SUMS.txt`, publish a GitHub release |
+| `.github/workflows/release.yml` | Tag `v*` or manual dry run | Test, package six archives, smoke-test each archive (Windows arm64 on a native arm64 runner), create `SHA256SUMS.txt`, publish a GitHub release on a tag |
 | `.github/workflows/store.yml` | Manual dispatch | Build an unsigned x64 MSIX package, run an informational WACK preflight, upload the package and reports |
 
 `release.yml`:
 
 1. Runs the test suite on Ubuntu.
 2. Packages `win-x64` and `win-arm64` on `windows-latest`, `osx-arm64` on `macos-15`, `osx-x64` on `macos-15-intel`, `linux-x64` on `ubuntu-22.04` and `linux-arm64` on `ubuntu-24.04-arm`.
-3. Extracts each archive it can execute and launches it once with `tools/smoke-test.ps1`; Windows arm64 is the only target without this check because the x64 runner cannot execute it.
+3. Extracts each archive and launches it once with `tools/smoke-test.ps1`; the Windows arm64 archive is launched by a separate job on a native `windows-11-arm` runner.
 4. Downloads exactly six archives and rejects any MSIX in the release set.
 5. Sorts the archive names and writes `SHA256SUMS.txt`.
 6. Builds release notes from `CHANGELOG.md` for the tag version, falling back to the tag message.
@@ -435,7 +442,7 @@ Three workflows are checked in:
 - macOS release archives are not ad-hoc signed either. `pack.sh` does not call `codesign`. The optional ad-hoc signing command is documented for local testing only.
 - The MSIX publisher is the Partner Center identity `CN=D87D6846-5A2B-4D82-BDB7-8E739EB3F35B` and the package identity is `RyzenWang.AirGlance`. The live listing is https://apps.microsoft.com/detail/9p30h2pjg0f6.
 - The Store listing is live. No WACK report or local signed-MSIX install is recorded in the repository; Store certification performs the authoritative checks.
-- Windows arm64 is built on the x64 `windows-latest` runner, which cannot execute the artifact, so it is the only archive without an automated launch test. No Windows arm64 hardware launch test is recorded. Linux arm64 and macOS x64 are built and smoke-tested on native runners.
+- Windows arm64 is cross-built on the x64 `windows-latest` runner; a separate job launches the packaged archive on a native `windows-11-arm` runner. The arm64 archive ships without the AVIF decoder while P0-7 is open, so AVIF is hidden there until the decoder is rebuilt. Linux arm64 and macOS x64 are built and smoke-tested on native runners.
 - The automated smoke test only proves that the packaged app launches and presents the first frame. The manual checks listed under [Smoke test](#smoke-test) are still not run by CI.
 - The Windows zip, macOS app and Linux tar.gz do not include `README.md`. `LICENSE` and `THIRD-PARTY-NOTICES.md` do travel with the binaries: `pack.ps1` and `pack.sh` copy both whenever they are present in the repository root.
 - The macOS `CFBundleVersion` is the git commit count at pack time. It is monotonic for a normal history, but a shallow clone or a source tarball has no usable history, so those builds must pass `AIRGLANCE_BUILD_NUMBER`; the release workflow checks out the full history for this reason.

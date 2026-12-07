@@ -129,11 +129,11 @@ The release publishes six archives. Runtime verification is narrower than that:
 | Windows x64 | `win-x64.zip` | **Verified** — the 0.8.0 local AOT build launched and displayed an image |
 | Linux x64 | `linux-x64.tar.gz` | **Verified** by the maintainer against 0.8.0 |
 | macOS arm64 | `osx-arm64.zip` | **Verified** — 0.8.1 ran on Apple silicon, opened images normally and started in under 100 ms |
-| Windows arm64 | `win-arm64.zip` | Unverified |
+| Windows arm64 | `win-arm64.zip` | **Verified** by the release dry run on 2026-12-07 — the packaged arm64 build launched on a native Windows arm64 runner and presented a first frame. AVIF is not included while P0-7 is open |
 | macOS x64 | `osx-x64.zip` | Unverified |
 | Linux arm64 | `linux-arm64.tar.gz` | Unverified |
 
-"Verified" means the AOT binary was launched and displayed an image. The Windows x64 entry refers to the 0.8.0 local AOT build; the previously published 0.5.0 archive was smoke-tested with JPEG, TIFF, SVG and GIF files. The Linux x64 entry was verified against 0.8.0 and the macOS arm64 entry against 0.8.1, both by the maintainer on that platform; the macOS arm64 build started in under 100 ms. The Windows arm64, macOS x64 and Linux arm64 archives are produced by CI but have not been run on their platform. Clipboard image copy was verified on Windows x64 with PNG and JPEG files; copy-path and Windows display scaling above 100% are still unverified. See [shipping](docs/shipping.md).
+"Verified" means the AOT binary was launched and displayed an image. The Windows x64 entry refers to the 0.8.0 local AOT build; the previously published 0.5.0 archive was smoke-tested with JPEG, TIFF, SVG and GIF files. The Linux x64 entry was verified against 0.8.0 and the macOS arm64 entry against 0.8.1, both by the maintainer on that platform; the macOS arm64 build started in under 100 ms. The Windows arm64 entry is the automated release dry run on a native `windows-11-arm` runner; that archive omits the AVIF decoder because the cross-built one faults during decode (P0-7). The macOS x64 and Linux arm64 archives are produced by CI but have not been run on their platform. Clipboard image copy was verified on Windows x64 with PNG and JPEG files; copy-path and Windows display scaling above 100% are still unverified. See [shipping](docs/shipping.md).
 
 The Windows x64 build is also distributed through the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); the Store listing can trail the GitHub release, and Store updates are handled by Windows.
 

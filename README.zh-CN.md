@@ -129,11 +129,11 @@ tar -xzf AirGlance-0.8.1-linux-x64.tar.gz
 | Windows x64 | `win-x64.zip` | **已验证** — 已启动 0.8.0 本地 AOT 构建并显示图片 |
 | Linux x64 | `linux-x64.tar.gz` | **已验证**（维护者，0.8.0） |
 | macOS arm64 | `osx-arm64.zip` | **已验证** — 0.8.1 在 Apple 芯片上运行，功能正常，启动时间在 100 ms 以内 |
-| Windows arm64 | `win-arm64.zip` | 未验证 |
+| Windows arm64 | `win-arm64.zip` | **已验证** — 2026-12-07 的发布 dry run 在原生 Windows arm64 运行器上启动归档并显示首帧；P0-7 未关闭期间不含 AVIF |
 | macOS x64 | `osx-x64.zip` | 未验证 |
 | Linux arm64 | `linux-arm64.tar.gz` | 未验证 |
 
-“已验证”是指实际启动过 AOT 二进制并显示过图片。Windows x64 条目对应 0.8.0 本地 AOT 构建；此前已发布的 0.5.0 压缩包已用 JPEG、TIFF、SVG 和 GIF 冒烟测试。Linux x64 条目由维护者对照 0.8.0 验证，macOS arm64 条目对照 0.8.1 验证，启动时间在 100 ms 以内。Windows arm64、macOS x64 和 Linux arm64 压缩包由 CI 构建，但尚未在对应平台上运行。剪贴板图片复制已在 Windows x64 上用 PNG 和 JPEG 验证；复制路径和 100% 以上 Windows 显示缩放仍未验证。详见 [shipping](docs/shipping.md)。
+“已验证”是指实际启动过 AOT 二进制并显示过图片。Windows x64 条目对应 0.8.0 本地 AOT 构建；此前已发布的 0.5.0 压缩包已用 JPEG、TIFF、SVG 和 GIF 冒烟测试。Linux x64 条目由维护者对照 0.8.0 验证，macOS arm64 条目对照 0.8.1 验证，启动时间在 100 ms 以内。Windows arm64 条目来自原生 `windows-11-arm` 运行器上的自动 dry run；该归档不带 AVIF 解码器，因为交叉构建的版本解码会崩溃（P0-7）。macOS x64 和 Linux arm64 压缩包由 CI 构建，但尚未在对应平台上运行。剪贴板图片复制已在 Windows x64 上用 PNG 和 JPEG 验证；复制路径和 100% 以上 Windows 显示缩放仍未验证。详见 [shipping](docs/shipping.md)。
 
 Windows x64 版本也通过 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) 分发；商店版本可能落后于 GitHub Release，更新由 Windows 负责。
 

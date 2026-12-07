@@ -34,7 +34,7 @@
 | Windows x64 | 是 | **是** — 已启动 0.8.0 本地 AOT 构建并渲染 JPEG 首帧 |
 | Linux x64 | 是 | **是** — 由维护者在本仓库 CI 之外对照 0.8.0 验证 |
 | macOS arm64 | 是 | **是** — 由维护者在 Apple 芯片上对照 0.8.1 验证：图片可正常打开，启动时间在 100 ms 以内 |
-| Windows arm64 | 是 | 未验证 |
+| Windows arm64 | 是 | **是** — 2026-12-07 的发布 dry run 在原生 `windows-11-arm` 运行器上启动归档并渲染首帧；P0-7 未关闭期间不含 AVIF |
 | macOS x64 | 是 | 未验证 |
 | Linux arm64 | 是 | 未验证 |
 
@@ -44,7 +44,7 @@
 - 125%、150% 和 200% 的 Windows 显示缩放未测试。参照机以 100%（96 DPI）运行；更高缩放下的文本截断情况未验证。
 - Microsoft Store 上架地址为 https://apps.microsoft.com/detail/9p30h2pjg0f6。本仓库未记录 WACK 报告或本地安装签名 MSIX 的结果；以 Store 认证为准。
 
-Windows arm64、macOS x64 和 Linux arm64 归档仍然会发布，因为它们在测试中有用；但在有人于相应平台上运行它们之前，请将其视为未验证。
+macOS x64 和 Linux arm64 归档仍然会发布，因为它们在测试中有用；但在有人于相应平台上运行它们之前，请将其视为未验证。Windows arm64 现在由自动 dry-run 冒烟测试覆盖。
 
 在 100% 缩放下，一张 100 MP 的 JPEG 会在系统临时目录下创建约 400 MB 的临时分块文件。图像关闭时该文件会被删除；因崩溃而残留的文件会在下次启动时、一天之后被移除。
 
@@ -175,9 +175,15 @@ icons/airglance-512.png
 
 ## 冒烟测试
 
-打包并不等于启动测试。`release.yml` 会对每个运行器能执行的归档运行 `tools/smoke-test.ps1`：脚本解压产物、用 `--bench=startup tests/Assets/orientation-1.jpg` 启动打包后的二进制，并在进程退出码非 0 或没有打印 `first_window_ms`、`first_frame_ms` 等指标时让任务失败。唯一例外是 Windows arm64：它在无法执行该产物的 x64 运行器上交叉构建。在 Linux 上脚本通过 `xvfb-run` 启动二进制，因此工作流会安装 Xvfb。
+打包并不等于启动测试。`release.yml` 会对每个归档运行 `tools/smoke-test.ps1`：脚本解压产物、用 `--bench=startup tests/Assets/orientation-1.jpg` 启动打包后的二进制，并在进程退出码非 0 或没有打印 `first_window_ms`、`first_frame_ms` 等指标时让任务失败。Windows arm64 在 x64 运行器上交叉构建，因此它的归档由单独的 `smoke-arm64` 任务在原生 `windows-11-arm` 运行器上启动。在 Linux 上脚本通过 `xvfb-run` 启动二进制，因此工作流会安装 Xvfb。
 
-也可以在本地对归档手动运行同一项检查：
+不发布 release 也能跑一遍打包和冒烟流程：
+
+```bash
+gh workflow run release.yml --ref main
+```
+
+手动触发会构建并冒烟测试六个归档，跳过发布任务；`v*` 标签仍会正常发布。也可以在本地对归档手动运行同一项检查：
 
 ```powershell
 ./tools/smoke-test.ps1 -Archive artifacts/AirGlance-0.8.1-win-x64.zip
@@ -397,14 +403,14 @@ sha256sum -c SHA256SUMS.txt
 | 工作流 | 触发方式 | 作用 |
 | --- | --- | --- |
 | `.github/workflows/build.yml` | 推送或拉取请求 | 在 Windows、Linux 和 macOS 上还原、构建和测试，并上传测试结果与代码覆盖率文件 |
-| `.github/workflows/release.yml` | 打 `v*` 标签 | 测试、打包六个归档、对可运行的归档做冒烟测试、创建 `SHA256SUMS.txt`、发布 GitHub release |
+| `.github/workflows/release.yml` | 打 `v*` 标签或手动 dry run | 测试、打包六个归档、对每个归档做冒烟测试（Windows arm64 在原生 arm64 运行器上）、创建 `SHA256SUMS.txt`、在打标签时发布 GitHub release |
 | `.github/workflows/store.yml` | 手动触发 | 构建未签名的 x64 MSIX 包、运行信息性 WACK、上传包和报告 |
 
 `release.yml`：
 
 1. 在 Ubuntu 上运行测试套件。
 2. 在 `windows-latest` 上打包 `win-x64` 和 `win-arm64`，在 `macos-15` 上打包 `osx-arm64`，在 `macos-15-intel` 上打包 `osx-x64`，在 `ubuntu-22.04` 上打包 `linux-x64`，在 `ubuntu-24.04-arm` 上打包 `linux-arm64`。
-3. 对每个运行器能执行的归档解压并用 `tools/smoke-test.ps1` 启动一次；Windows arm64 是唯一没有这项检查的目标，因为 x64 运行器无法执行它。
+3. 对每个归档解压并用 `tools/smoke-test.ps1` 启动一次；Windows arm64 归档由单独的 `windows-11-arm` 原生任务启动。
 4. 下载恰好六个归档，并拒绝发布集合中的任何 MSIX。
 5. 对归档名称排序并写入 `SHA256SUMS.txt`。
 6. 根据 `CHANGELOG.md` 为标签版本生成发布说明，若不可用则回退到标签消息。
@@ -418,7 +424,7 @@ sha256sum -c SHA256SUMS.txt
 - macOS 发布归档也没有 ad-hoc 签名。`pack.sh` 不调用 `codesign`。可选的 ad-hoc 签名命令仅在文档中用于本地测试。
 - MSIX 发布者已是 Partner Center 身份 `CN=D87D6846-5A2B-4D82-BDB7-8E739EB3F35B`，包标识为 `RyzenWang.AirGlance`。上架地址为 https://apps.microsoft.com/detail/9p30h2pjg0f6。
 - Microsoft Store 已上架。本仓库未记录 WACK 报告或本地安装签名 MSIX 的结果；以 Store 认证为准。
-- Windows arm64 在 x64 的 `windows-latest` 运行器上构建，该运行器无法执行产物，所以它是唯一没有自动启动测试的归档。没有记录到 Windows arm64 硬件上的启动测试。Linux arm64 和 macOS x64 在原生运行器上构建并完成冒烟测试。
+- Windows arm64 在 x64 的 `windows-latest` 运行器上交叉构建；打包后的归档由单独的 `windows-11-arm` 原生任务启动。P0-7 未关闭期间该归档不带 AVIF 解码器，因此 arm64 上会隐藏 AVIF，直到解码器重建。Linux arm64 和 macOS x64 在原生运行器上构建并完成冒烟测试。
 - 自动冒烟测试只能证明打包后的应用能启动并显示首帧。「冒烟测试」一节列出的手动检查仍不在 CI 覆盖范围内。
 - Windows zip、macOS 应用和 Linux tar.gz 不包含 `README.md`。`LICENSE` 和 `THIRD-PARTY-NOTICES.md` 会随二进制一同提供：只要仓库根目录存在这两个文件，`pack.ps1` 和 `pack.sh` 就会复制它们。
 - macOS 的 `CFBundleVersion` 是打包时的 git 提交数。正常历史下它是单调递增的，但浅克隆或源码压缩包没有可用历史，这类构建必须传入 `AIRGLANCE_BUILD_NUMBER`；发布工作流因此会拉取完整历史。
