@@ -5,7 +5,7 @@
 AirGlance uses two checks before an image reaches the screen:
 
 1. The file extension must be on the supported list (`SupportedFormats`). This decides whether the file appears in a folder listing and whether the command line or drop handler accepts it.
-2. Ordinary raster formats decode with SkiaSharp's `SKCodec`; TIFF uses LibTiff, SVG uses Svg.Skia, AVIF uses a bundled libavif + dav1d decoder on Windows x64/arm64, macOS and Linux, and PSD uses a managed decoder that reads only the flattened composite. A supported extension with unreadable content is reported as corrupt, not unsupported.
+2. Ordinary raster formats decode with SkiaSharp's `SKCodec`; TIFF uses LibTiff, SVG uses Svg.Skia, AVIF uses a bundled libavif + dav1d decoder on Windows x64, macOS and Linux, and PSD uses a managed decoder that reads only the flattened composite. A supported extension with unreadable content is reported as corrupt, not unsupported.
 
 ### Camera RAW is a preview, not a development
 
@@ -125,7 +125,7 @@ The info panel reads the profile separately from the file header:
 
 ### AVIF
 
-The Windows x64/arm64, macOS and Linux builds bundle libavif 1.4.2 and dav1d 1.5.5 as `airglance_avif.dll`, `libairglance_avif.dylib` or `libairglance_avif.so`. `LibAvifDecoder` parses the container, decodes the first frame, and asks libavif for 8-bit premultiplied BGRA. The pixels then go through the same orientation and bitmap path as the other formats.
+The Windows x64, macOS and Linux builds bundle libavif 1.4.2 and dav1d 1.5.5 as `airglance_avif.dll`, `libairglance_avif.dylib` or `libairglance_avif.so`. `LibAvifDecoder` parses the container, decodes the first frame, and asks libavif for 8-bit premultiplied BGRA. The pixels then go through the same orientation and bitmap path as the other formats. The Windows arm64 archive ships without the library: its cross-built decoder faults during decode on arm64 hardware (P0-7), so the app hides `.avif` there instead of shipping a package that crashes.
 
 - `irot` and `imir` are applied from libavif's transform properties; if neither is present, the EXIF orientation is used. The mapping is the same eight-way composition libavif documents (irot before imir).
 - A `clap` clean aperture is cropped before orientation.
@@ -136,7 +136,7 @@ The Windows x64/arm64, macOS and Linux builds bundle libavif 1.4.2 and dav1d 1.5
 - `avifDecoder.imageSizeLimit` and `imageDimensionLimit` bound the decoded pixel count. The app rejects files above its own limit instead of attempting a huge allocation.
 - AVIF output is not supported. Save copy still writes JPEG, PNG or WebP.
 
-The native library is built by `native/avif/build.ps1` (Windows x64), `build-win-arm64.ps1` (Windows arm64, LLVM cross build) or `build.sh` (macOS/Linux) and is not committed. The MSIX manifest declares the `.avif` file association for the x64 Windows package.
+The native library is built by `native/avif/build.ps1` (Windows x64), `build-win-arm64.ps1` (Windows arm64, LLVM cross build, not packaged while P0-7 is open) or `build.sh` (macOS/Linux) and is not committed. The MSIX manifest declares the `.avif` file association for the x64 Windows package.
 
 ## Not supported
 
@@ -282,7 +282,7 @@ The matrix is a description of tested behavior, not a claim that every supported
 
 - BMP and ICO are fixture-tested for quadrant colours and an ICO transparent corner. BMP alpha and multi-size ICO entries are not covered.
 - AVIF `clap` is fixture-tested for a still image. `imir` and combined `irot`/`imir` follow libavif's documented mapping but are not fixture-tested. ICC is read for the info panel but not converted to sRGB for AVIF pixels. HDR/gain maps and AVIF encoding are not supported.
-- AVIF tests and fixtures only run where the native decoder is present. Windows CI builds both x64 and arm64 decoders; macOS and Linux CI build the decoder for the matching architecture. The Windows arm64 DLL is cross-built and PE-checked, but no Windows arm64 hardware run is recorded.
+- AVIF tests and fixtures only run where the native decoder is present. Windows CI builds both x64 and arm64 decoders; macOS and Linux CI build the decoder for the matching architecture. The Windows arm64 DLL is cross-built and PE-checked, and the first hardware run (2026-12-07) showed it faulting during decode, which is why it is not packaged; the release smoke test runs on a native `windows-11-arm` runner without AVIF.
 - PNG `eXIf` orientation is applied to pixels and fixture-tested. Interlaced PNG is not covered by a fixture.
 - Animated WebP is decoded as an animation and fixture-tested; APNG is still shown as a single frame.
 - GIF transparency and BMP alpha are not covered by dedicated fixtures.

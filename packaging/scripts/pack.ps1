@@ -39,11 +39,6 @@
     Directory containing nasm.exe for the win-x64 AVIF build. Optional; the
     native script also searches PATH and C:\Program Files\NASM.
 
-.PARAMETER LlvmDirectory
-    Directory containing clang.exe, lld-link.exe and llvm-ar.exe for the
-    win-arm64 AVIF cross build. Optional; the native script also searches PATH
-    and C:\Program Files\LLVM\bin.
-
 .EXAMPLE
     ./packaging/scripts/pack.ps1 -Version 0.1.0 -Runtime win-x64 -Aot
 
@@ -65,9 +60,7 @@ param(
 
     [string]$MsixVersion = "",
 
-    [string]$NasmDirectory = "",
-
-    [string]$LlvmDirectory = ""
+    [string]$NasmDirectory = ""
 )
 
 Set-StrictMode -Version Latest
@@ -272,21 +265,11 @@ try {
         }
     }
     elseif ($Runtime -eq "win-arm64") {
-        $avifBuildScript = Join-Path $repoRoot "native\avif\build-win-arm64.ps1"
-        if (-not (Test-Path -LiteralPath $avifBuildScript -PathType Leaf)) {
-            throw "The Windows ARM64 AVIF build script was not found: '$avifBuildScript'."
-        }
-
-        Write-Host "Building Windows ARM64 AVIF decoder..."
-        $avifArguments = @()
-        if (-not [string]::IsNullOrWhiteSpace($LlvmDirectory)) {
-            $avifArguments = @("-LlvmDirectory", $LlvmDirectory)
-        }
-
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $avifBuildScript @avifArguments
-        if ($LASTEXITCODE -ne 0) {
-            throw "The Windows ARM64 AVIF decoder build failed with exit code $LASTEXITCODE."
-        }
+        # The cross-built arm64 decoder crashes during decode on arm64 hardware
+        # (access violation in the native frame); P0-7 in docs/optimization-backlog.md
+        # tracks the rebuild. Until then the archive ships without AVIF and the app
+        # hides the format, instead of shipping a package that faults.
+        Write-Host "Skipping the Windows ARM64 AVIF decoder; this archive does not include AVIF."
     }
 
     Write-Host "Publishing..."

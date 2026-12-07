@@ -60,7 +60,7 @@ pwsh -File ./packaging/msix/Build-Msix.ps1 `
 4. Calls `MakeAppx.exe pack /d <staging> /p <package> /o`.
 
 The output is named `AirGlance_<four-part-version>_<architecture>.msix`, for
-example `artifacts/AirGlance_1.0.6.0_x64.msix`. The Store submission is x64-only for this update; the arm64 MSIX can be built and now includes the ARM64 AVIF decoder, but it is not part of this upload.
+example `artifacts/AirGlance_1.0.6.0_x64.msix`. The Store submission is x64-only for this update; the arm64 MSIX can be built, but it does not include an AVIF decoder while P0-7 is open, and it is not part of this upload.
 
 `Build-Msix.ps1` does not create a certificate and does not sign the package.
 The output is an unsigned container.

@@ -12,11 +12,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The release workflow now launches every archive its runner can execute before the
   GitHub release is published. `tools/smoke-test.ps1` extracts the artifact, starts the
   packaged binary with `--bench=startup` and fails the job unless `first_window_ms` and
-  `first_frame_ms` are reported. Windows arm64 is the only target left out, because it is
-  cross-built on an x64 runner that cannot execute it.
+  `first_frame_ms` are reported. Windows arm64 gets its own job on a native
+  `windows-11-arm` runner; every other archive runs on the runner that packaged it.
+- `release.yml` can be dispatched manually as a dry run: it packages and smoke-tests the
+  six archives, then skips the publish job, so the path can be exercised before a tag.
+- Every action is pinned to a commit SHA with its release in a comment (`checkout`
+  v7.0.1, `setup-dotnet` v6.1.0, `cache` v6.1.0, `upload-artifact` v7.0.2,
+  `download-artifact` v8.0.2). The release token is read-only except in the job that
+  publishes the release, and every checkout sets `persist-credentials: false`.
+- The Linux CI leg and the release test gate run on `ubuntu-22.04`, the image the
+  `linux-x64` archive is built on.
+- The Linux desktop entry, the macOS bundle and the MSIX manifest now advertise the same
+  core image formats (TIFF, AVIF, SVG and ICO were missing on some platforms), and
+  `PlatformMetadataTests` fails when the three files drift apart.
 - `tools/bench.ps1` gained `-Warmup`, which discards one start so a cold page cache does
   not bias the first sample, and `-EnforceTargets`, which exits 1 when the 24 MP first
   frame or memory target is missed at any run count.
+- Windows arm64 archives no longer include the AVIF decoder. The first hardware run of
+  the cross-built DLL faulted during decode (`0xC0000005`) while its probe and a
+  JPEG-only folder worked, so the arm64 build hides `.avif` instead of shipping a
+  package that crashes. Tracked as P0-7; the other platforms are unchanged.
 - macOS builds stamp `CFBundleVersion` from the git commit count instead of the fixed
   `1`; `pack.sh` refuses to stamp a build without git history unless
   `AIRGLANCE_BUILD_NUMBER` is set, and the release workflow checks out the full history.

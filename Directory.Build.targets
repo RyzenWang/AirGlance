@@ -10,6 +10,14 @@
     <AirGlanceAvifRid Condition="'$(AirGlanceAvifRid)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">osx-arm64</AirGlanceAvifRid>
     <AirGlanceAvifRid Condition="'$(AirGlanceAvifRid)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux-x64</AirGlanceAvifRid>
 
+    <!--
+      The Windows arm64 decoder is cross-built but faults during AVIF decode on
+      arm64 hardware (P0-7 in docs/optimization-backlog.md), so win-arm64 ships
+      without it and the app hides AVIF there. Delete this line once the decoder
+      is rebuilt and verified on windows-11-arm.
+    -->
+    <AirGlanceAvifRid Condition="'$(AirGlanceAvifRid)' == 'win-arm64'"></AirGlanceAvifRid>
+
     <AirGlanceAvifNativeName Condition="$([MSBuild]::IsOSPlatform('Windows'))">airglance_avif.dll</AirGlanceAvifNativeName>
     <AirGlanceAvifNativeName Condition="$([MSBuild]::IsOSPlatform('OSX'))">libairglance_avif.dylib</AirGlanceAvifNativeName>
     <AirGlanceAvifNativeName Condition="$([MSBuild]::IsOSPlatform('Linux'))">libairglance_avif.so</AirGlanceAvifNativeName>

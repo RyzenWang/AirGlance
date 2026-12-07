@@ -61,14 +61,14 @@ AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a fol
 
 ## Image formats
 
-A file is recognised by its extension. Ordinary raster formats decode with SkiaSharp; TIFF decodes with LibTiff, SVG is parsed and rasterized with Svg.Skia, AVIF uses a bundled libavif + dav1d decoder on Windows x64/arm64, macOS and Linux, and PSD uses a managed decoder for the flattened composite. The supported formats are:
+A file is recognised by its extension. Ordinary raster formats decode with SkiaSharp; TIFF decodes with LibTiff, SVG is parsed and rasterized with Svg.Skia, AVIF uses a bundled libavif + dav1d decoder on Windows x64, macOS and Linux, and PSD uses a managed decoder for the flattened composite. The supported formats are:
 
 | Format | Extensions | Notes |
 | --- | --- | --- |
 | JPEG | `.jpg`, `.jpeg`, `.jfif` | EXIF orientation and embedded ICC to sRGB. JPEG copies flatten transparency onto white. |
 | PNG | `.png` | Alpha and embedded ICC are preserved. A 16-bit PNG is reported as 16-bit but displayed and saved at 8-bit. |
 | WebP | `.webp` | Still images with alpha; embedded ICC to sRGB. Animated WebP plays and loops like GIF. |
-| AVIF | `.avif` | Windows x64/arm64, macOS x64/arm64 and Linux x64/arm64. First frame, alpha, 10/12-bit sources, `irot`/`imir`, clean aperture, ICC/EXIF metadata. AVIF export is not supported. The Windows arm64 build uses a cross-compiled arm64 decoder without x86 SIMD. |
+| AVIF | `.avif` | Windows x64, macOS x64/arm64 and Linux x64/arm64. First frame, alpha, 10/12-bit sources, `irot`/`imir`, clean aperture, ICC/EXIF metadata. AVIF export is not supported. The Windows arm64 archive ships without the decoder because the cross-built one faults during decode on arm64 hardware; see P0-7 in the [optimization backlog](docs/optimization-backlog.md). |
 | BMP | `.bmp` | Decoded through SkiaSharp. |
 | GIF | `.gif` | Animated GIFs play and loop automatically; static GIFs show one frame. |
 | ICO | `.ico` | One image is selected from the icon by the codec. |
@@ -84,11 +84,11 @@ Not supported:
 
 Why these are absent:
 
-- **HEIC / HEIF** need a native HEVC decoder. AirGlance does not bundle one, so these formats are outside the current package. AVIF uses AV1 instead of HEVC and is supported by the Windows x64/arm64, macOS and Linux builds.
+- **HEIC / HEIF** need a native HEVC decoder. AirGlance does not bundle one, so these formats are outside the current package. AVIF uses AV1 instead of HEVC and is supported by the Windows x64, macOS and Linux builds.
 - **RAW development** is not implemented. Camera RAW files open through the JPEG preview the camera stored inside them, which needs no demosaicing and no extra native library; a developed image would need a LibRaw-class engine (demosaicing, white balance, camera matrix, tone mapping, lens corrections) and that is out of scope.
 - **Video** needs demuxing, a video decoder, audio/video synchronisation and a media stack such as FFmpeg or the OS media APIs. That is outside a still-image viewer, and the codec licensing and package size are significant.
 
-AirGlance uses SkiaSharp for ordinary raster formats, LibTiff for TIFF, Svg.Skia for SVG, and a bundled libavif + dav1d decoder for AVIF on Windows x64/arm64, macOS and Linux. There is no libvips native payload and no platform-codec fallback. A build that does not contain the AVIF decoder hides `.avif` from the file picker and folder scan instead of advertising a format it cannot open.
+AirGlance uses SkiaSharp for ordinary raster formats, LibTiff for TIFF, Svg.Skia for SVG, and a bundled libavif + dav1d decoder for AVIF on Windows x64, macOS and Linux. There is no libvips native payload and no platform-codec fallback. A build that does not contain the AVIF decoder hides `.avif` from the file picker and folder scan instead of advertising a format it cannot open, which is what the Windows arm64 archive does while P0-7 is open.
 
 ## Install
 
@@ -196,7 +196,7 @@ Measured on Windows 10 Pro 22H2 (19045), 2 × Intel Xeon E5-2697 v4 (16 cores), 
 
 These are limitations, not a promise list.
 
-- HEIC/HEIF is not supported, and it is named rather than hidden: opening a folder reports how many such files it skipped, and dropping one says which decoder is missing. Camera RAW opens through the camera's preview; a preview above 32 MP is decoded at half size for memory and the info panel says so. AVIF is supported by the Windows x64/arm64, macOS x64/arm64 and Linux x64/arm64 builds; the Windows arm64 decoder is cross-compiled without x86 SIMD.
+- HEIC/HEIF is not supported, and it is named rather than hidden: opening a folder reports how many such files it skipped, and dropping one says which decoder is missing. Camera RAW opens through the camera's preview; a preview above 32 MP is decoded at half size for memory and the info panel says so. AVIF is supported by the Windows x64, macOS x64/arm64 and Linux x64/arm64 builds; Windows arm64 hides `.avif` until the decoder fault tracked as P0-7 is fixed.
 - AVIF shows the first frame only; animated AVIF is not played. AVIF cannot be written by Save copy.
 - Animated GIFs and animated WebP play; APNG remains a still image. Video is not supported.
 - TIFF shows the first page only. BigTIFF is supported and fixture-tested; some exotic compression variants remain outside the support contract; the managed LibTiff path covers stripped, tiled, pyramidal and planar files, including 8/16-bit RGB, CMYK, RGBA, float and palette data.
@@ -225,7 +225,7 @@ macOS and Linux use CMake, Ninja, Meson and (on x64) NASM:
 bash native/avif/build.sh
 ```
 
-The packaging scripts build it automatically for their target. Without the native library, `.avif` is hidden from the file picker and folder scan, and the Windows AVIF test fails with a build instruction. The Windows arm64 decoder is built by `native/avif/build-win-arm64.ps1` with LLVM:
+The packaging scripts build it automatically for their target. Without the native library, `.avif` is hidden from the file picker and folder scan, and the Windows AVIF test fails with a build instruction. The Windows arm64 archive deliberately ships without the decoder while P0-7 is open; `native/avif/build-win-arm64.ps1` still builds it with LLVM for the rebuild, but its output is not packaged:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File native/avif/build-win-arm64.ps1 -LlvmDirectory "C:\Program Files\LLVM\bin"

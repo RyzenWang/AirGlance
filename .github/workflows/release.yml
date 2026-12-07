@@ -23,7 +23,9 @@ env:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-latest
+    # Same image as the linux-x64 package job, so the release gate tests the
+    # distribution the archive is built on.
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
       - name: Check out repository

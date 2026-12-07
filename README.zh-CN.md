@@ -61,14 +61,14 @@ AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。�
 
 ## 图片格式
 
-文件先按扩展名识别。普通位图格式由 SkiaSharp 解码；TIFF 由 LibTiff 解码，SVG 由 Svg.Skia 解析并光栅化，AVIF 在 Windows x64/arm64、macOS 和 Linux 构建中使用随包分发的 libavif + dav1d 解码，PSD 由托管解码器读取合并图。支持以下格式：
+文件先按扩展名识别。普通位图格式由 SkiaSharp 解码；TIFF 由 LibTiff 解码，SVG 由 Svg.Skia 解析并光栅化，AVIF 在 Windows x64、macOS 和 Linux 构建中使用随包分发的 libavif + dav1d 解码，PSD 由托管解码器读取合并图。支持以下格式：
 
 | 格式 | 扩展名 | 说明 |
 | --- | --- | --- |
 | JPEG | `.jpg`、`.jpeg`、`.jfif` | 应用 EXIF 方向，内嵌 ICC 转为 sRGB。JPEG 副本会把透明区域压平到白色。 |
 | PNG | `.png` | 保留透明通道和内嵌 ICC。16 位 PNG 会显示为 16 位，但显示和另存时按 8 位处理。 |
 | WebP | `.webp` | 支持带透明通道的静态图片；内嵌 ICC 转为 sRGB。动画 WebP 与 GIF 一样自动播放并循环。 |
-| AVIF | `.avif` | Windows x64/arm64、macOS x64/arm64、Linux x64/arm64。显示第一帧，支持透明通道、10/12 位源、`irot`/`imir`、clean aperture、ICC/EXIF 元数据；不支持 AVIF 导出。Windows arm64 使用交叉编译的 arm64 解码器，不带 x86 SIMD。 |
+| AVIF | `.avif` | Windows x64、macOS x64/arm64、Linux x64/arm64。显示第一帧，支持透明通道、10/12 位源、`irot`/`imir`、clean aperture、ICC/EXIF 元数据；不支持 AVIF 导出。Windows arm64 归档不带解码器，因为交叉构建的版本在 arm64 硬件上解码会崩溃；见[优化清单](docs/optimization-backlog.md) P0-7。 |
 | BMP | `.bmp` | 通过 SkiaSharp 解码。 |
 | GIF | `.gif` | 动画 GIF 自动播放并循环；静态 GIF 只显示一帧。 |
 | ICO | `.ico` | 由编解码器从图标中选择一张图片。 |
@@ -84,11 +84,11 @@ AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。�
 
 不支持的原因：
 
-- **HEIC / HEIF** 需要原生 HEVC 解码器，AirGlance 不内置，因此不在当前包内。AVIF 使用 AV1 而不是 HEVC，Windows x64/arm64、macOS 和 Linux 构建已支持。
+- **HEIC / HEIF** 需要原生 HEVC 解码器，AirGlance 不内置，因此不在当前包内。AVIF 使用 AV1 而不是 HEVC，Windows x64、macOS 和 Linux 构建已支持。
 - **RAW 显影**没有实现。相机 RAW 通过相机内嵌的 JPEG 预览显示，既不需要去马赛克，也不需要额外的原生库；真正的显影需要 LibRaw 级别的引擎（去马赛克、白平衡、相机矩阵、色调映射、镜头校正），不在本项目范围内。
 - **视频** 需要解复用、视频解码、音画同步，以及 FFmpeg 或系统媒体 API 之类的媒体栈。这超出了静态看图工具的范围，编解码授权和包体大小也是显著成本。
 
-AirGlance 使用 SkiaSharp 处理普通位图、LibTiff 处理 TIFF、Svg.Skia 处理 SVG，并在 Windows x64/arm64、macOS 和 Linux 构建中随包分发 libavif + dav1d 处理 AVIF。不再包含 libvips 原生库，也不回退到系统编解码器。没有 AVIF 解码器的构建会从文件选择器和文件夹扫描中隐藏 `.avif`，不会宣称支持一个打不开的格式。
+AirGlance 使用 SkiaSharp 处理普通位图、LibTiff 处理 TIFF、Svg.Skia 处理 SVG，并在 Windows x64、macOS 和 Linux 构建中随包分发 libavif + dav1d 处理 AVIF。不再包含 libvips 原生库，也不回退到系统编解码器。没有 AVIF 解码器的构建会从文件选择器和文件夹扫描中隐藏 `.avif`，不会宣称支持一个打不开的格式；P0-7 未关闭期间 Windows arm64 归档就是这种情况。
 
 ## 安装
 
@@ -196,7 +196,7 @@ Windows x64 版本也通过 [Microsoft Store](https://apps.microsoft.com/detail/
 
 这些是限制，不是承诺清单。
 
-- HEIC/HEIF 和相机 RAW 不支持，但不会被静默隐藏：打开文件夹时会说明跳过了多少个这类文件，拖入时会指出缺少哪种解码器。AVIF 由 Windows x64/arm64、macOS x64/arm64、Linux x64/arm64 构建支持；Windows arm64 解码器是交叉编译的，不带 x86 SIMD。
+- HEIC/HEIF 和相机 RAW 不支持，但不会被静默隐藏：打开文件夹时会说明跳过了多少个这类文件，拖入时会指出缺少哪种解码器。AVIF 由 Windows x64、macOS x64/arm64、Linux x64/arm64 构建支持；Windows arm64 在 P0-7 修复前会隐藏 `.avif`。
 - AVIF 只显示第一帧，动画 AVIF 不播放，另存副本也不能写 AVIF。
 - 动画 GIF 和动画 WebP 会播放；APNG 仍是静态图。视频不支持。
 - TIFF 只显示第一页。BigTIFF 已支持并有夹具测试；部分特殊压缩变体不在支持范围内；托管 LibTiff 路径覆盖 stripped、tiled、pyramidal 和 planar 文件，包括 8/16 位 RGB、CMYK、RGBA、浮点和调色板数据。
@@ -225,7 +225,7 @@ macOS 和 Linux 使用 CMake、Ninja、Meson，x64 还需要 NASM：
 bash native/avif/build.sh
 ```
 
-打包脚本会为各自目标自动构建。没有原生库时，`.avif` 会从文件选择器和文件夹扫描中隐藏，Windows AVIF 测试会失败并提示构建命令。Windows arm64 解码器由 `native/avif/build-win-arm64.ps1` 使用 LLVM 交叉构建：
+打包脚本会为各自目标自动构建。没有原生库时，`.avif` 会从文件选择器和文件夹扫描中隐藏，Windows AVIF 测试会失败并提示构建命令。P0-7 未关闭期间，Windows arm64 归档故意不带解码器；`native/avif/build-win-arm64.ps1` 仍会用 LLVM 构建它供后续修复，但产物不会被打包：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File native/avif/build-win-arm64.ps1 -LlvmDirectory "C:\Program Files\LLVM\bin"

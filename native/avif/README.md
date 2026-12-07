@@ -5,7 +5,7 @@ This directory builds the native bridge used by `LibAvifDecoder`:
 | RID | Output |
 | --- | --- |
 | `win-x64` | `airglance_avif.dll` |
-| `win-arm64` | `airglance_avif.dll` (cross-built from x64 with LLVM) |
+| `win-arm64` | `airglance_avif.dll` (cross-built from x64 with LLVM; not packaged while P0-7 is open — the DLL faults during decode on arm64 hardware) |
 | `osx-x64`, `osx-arm64` | `libairglance_avif.dylib` |
 | `linux-x64`, `linux-arm64` | `libairglance_avif.so` |
 
@@ -55,8 +55,18 @@ powershell -ExecutionPolicy Bypass -File native/avif/build-win-arm64.ps1 `
 The script builds dav1d without ARM64 assembly, builds libavif as a static
 library, and links the shim `/NOENTRY /NODEFAULTLIB` against `ucrt.lib`,
 `kernel32.lib` and the small routines in `ucrt.c`. It checks that the output is
-an `AA64` PE image. There is no Windows arm64 hardware run in this repository;
-treat runtime behavior as verified only after opening an AVIF on that platform.
+an `AA64` PE image.
+
+**Status: not packaged (P0-7).** The first hardware run on 2026-12-07
+(`windows-11-arm`) showed `airglance_avif_probe` working but every AVIF decode
+ending in an access violation (`0xC0000005`), including a decode of
+`tests/Assets/clap.avif`. A JPEG in an otherwise empty folder runs fine with the
+DLL present, so the fault is in the decode path of this cross-link, not in the
+app or the DLL load. `pack.ps1` therefore skips this decoder and
+`Directory.Build.targets` does not copy it for `win-arm64`; the app hides AVIF on
+that platform. Rebuild with a real ARM64 CRT (MSVC ARM64) or an instrumented
+LLVM link, run the AVIF smoke case on `windows-11-arm`, then remove the
+exclusion.
 
 ## macOS and Linux
 

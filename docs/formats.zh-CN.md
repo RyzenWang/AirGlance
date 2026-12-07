@@ -5,7 +5,7 @@
 AirGlance 在图像显示到屏幕之前会做两项检查：
 
 1. 文件扩展名必须位于受支持列表中（`SupportedFormats`）。这决定了该文件是否会出现在文件夹列表中，以及命令行或拖放处理程序是否接受它。
-2. 普通位图格式由 SkiaSharp 的 `SKCodec` 解码；TIFF 走 LibTiff，SVG 由 Svg.Skia 光栅化，AVIF 在 Windows x64/arm64、macOS 和 Linux 构建中由随包分发的 libavif + dav1d 解码，PSD 由托管解码器只读合并图。扩展名受支持但内容无法读取的文件会报告为损坏，而不是不受支持。
+2. 普通位图格式由 SkiaSharp 的 `SKCodec` 解码；TIFF 走 LibTiff，SVG 由 Svg.Skia 光栅化，AVIF 在 Windows x64、macOS 和 Linux 构建中由随包分发的 libavif + dav1d 解码，PSD 由托管解码器只读合并图。扩展名受支持但内容无法读取的文件会报告为损坏，而不是不受支持。
 
 ### 相机 RAW 是预览，不是显影
 
@@ -103,7 +103,7 @@ PSD。它读取 26 字节头、图像资源（ICC 1039、`hasRealMergedData` 105
 
 ### AVIF
 
-Windows x64/arm64、macOS 和 Linux 构建把 libavif 1.4.2 和 dav1d 1.5.5 打成 `airglance_avif.dll`、`libairglance_avif.dylib` 或 `libairglance_avif.so`。`LibAvifDecoder` 解析容器、解第一帧，并要求 libavif 输出 8 位预乘 BGRA；像素之后走与其他格式相同的方向和位图路径。
+Windows x64、macOS 和 Linux 构建把 libavif 1.4.2 和 dav1d 1.5.5 打成 `airglance_avif.dll`、`libairglance_avif.dylib` 或 `libairglance_avif.so`。`LibAvifDecoder` 解析容器、解第一帧，并要求 libavif 输出 8 位预乘 BGRA；像素之后走与其他格式相同的方向和位图路径。Windows arm64 归档不带该库：交叉构建的解码器在 arm64 硬件上解码会崩溃（P0-7），因此应用在 arm64 上隐藏 `.avif`，而不是发布一个会崩溃的包。
 
 - `irot`/`imir` 由 libavif 的 transform 属性驱动；两者都没有时使用 EXIF 方向。映射使用 libavif 文档中的八种组合（irot 先于 imir）。
 - `clap` clean aperture 在方向之前裁剪。
@@ -114,7 +114,7 @@ Windows x64/arm64、macOS 和 Linux 构建把 libavif 1.4.2 和 dav1d 1.5.5 打�
 - `avifDecoder.imageSizeLimit` 和 `imageDimensionLimit` 限制解码像素量；超过应用上限的文件会被拒绝，而不是先分配巨量内存。
 - 不支持 AVIF 输出。另存副本仍写 JPEG、PNG 或 WebP。
 
-原生库由 `native/avif/build.ps1`（Windows x64）、`build-win-arm64.ps1`（Windows arm64，LLVM 交叉构建）或 `build.sh`（macOS/Linux）构建，不提交到 git。MSIX 清单为 x64 Windows 包声明 `.avif` 文件关联。
+原生库由 `native/avif/build.ps1`（Windows x64）、`build-win-arm64.ps1`（Windows arm64，LLVM 交叉构建；P0-7 未关闭期间不打包）或 `build.sh`（macOS/Linux）构建，不提交到 git。MSIX 清单为 x64 Windows 包声明 `.avif` 文件关联。
 
 ## 不支持的格式
 
@@ -126,7 +126,7 @@ Windows x64/arm64、macOS 和 Linux 构建把 libavif 1.4.2 和 dav1d 1.5.5 打�
 | APNG | 只把第 1 帧当作静态图显示；没有动画循环 |
 | 视频（MP4、MOV、WebM、MKV 等） | 不列出，也不打开 |
 
-HEIC、HEIF、RAW 等格式是有意不支持的，而不是尚未完成的工作。HEIC 需要未随包分发的原生 HEVC 解码器；AVIF 使用 AV1，Windows x64/arm64、macOS 和 Linux 构建已经随包支持。动画 WebP 会播放；APNG 是受支持的容器，但查看器只使用它的第一帧。把不受支持的文件重命名为受支持的扩展名没有用处：内容检查仍然会失败，文件会被报告为损坏。
+HEIC、HEIF、RAW 等格式是有意不支持的，而不是尚未完成的工作。HEIC 需要未随包分发的原生 HEVC 解码器；AVIF 使用 AV1，Windows x64、macOS 和 Linux 构建已经随包支持。动画 WebP 会播放；APNG 是受支持的容器，但查看器只使用它的第一帧。把不受支持的文件重命名为受支持的扩展名没有用处：内容检查仍然会失败，文件会被报告为损坏。
 
 ## 确切行为
 
@@ -258,7 +258,7 @@ XMP、IPTC、厂商注释以及 `eXIf` 之外的 PNG 文本块不会被读取。
 
 - BMP 和 ICO 已有象限颜色与 ICO 透明角的夹具测试。BMP 的 Alpha 和多尺寸 ICO 条目尚未覆盖。
 - AVIF 的 `clap` 已用静图夹具测试；`imir` 及 `irot`/`imir` 组合按 libavif 文档映射，但没有夹具测试。ICC 只为信息面板读取，AVIF 像素暂不转换到 sRGB。HDR/gain map 和 AVIF 编码不支持。
-- AVIF 测试和夹具只在原生解码器存在的平台运行。Windows CI 构建 x64 和 arm64 解码器；macOS 和 Linux CI 为当前架构构建。Windows arm64 DLL 是交叉构建并做了 PE 校验，但没有记录 Windows arm64 硬件运行结果。
+- AVIF 测试和夹具只在原生解码器存在的平台运行。Windows CI 构建 x64 和 arm64 解码器；macOS 和 Linux CI 为当前架构构建。Windows arm64 DLL 是交叉构建并做了 PE 校验，2026-12-07 首次在 arm64 硬件上运行时就出现解码崩溃，因此不再打包；发布冒烟测试在原生 `windows-11-arm` 运行器上执行，但不包含 AVIF。
 - PNG `eXIf` 的方向已应用到像素并有夹具测试。隔行扫描（interlaced）PNG 没有夹具覆盖。
 - 动画 WebP 已按动画解码并有夹具测试；APNG 仍只显示单帧。
 - GIF 的透明度和 BMP 的 Alpha 没有专门的测试夹具覆盖。
