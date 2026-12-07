@@ -202,7 +202,7 @@ tracked bytes 71.0 MB, `.git` 84.1 MB, `docs/design` 60.7 MB / 123 files,
 6. **P1-1, P1-2, P1-3, P1-4** — the decoder memory work; measure with `peak_ws_mb` before and after each.
 7. **P1-8, P1-10, P1-12, P1-5** — remaining hot paths.
 8. **P4-1/P4-2** — extraction, once the threading model has stopped moving.
-9. **P3** — done through 0.8.1; keep it done with each version bump.
+9. **P3** — done through 0.8.2; keep it done with each version bump.
 
 ## Notes on scope
 

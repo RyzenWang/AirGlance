@@ -8,8 +8,7 @@ Every "missing" claim below was checked in the source, and two of them were meas
 assumed: the APNG probe and the slideshow wrap are noted in the rows.
 
 Capture-date sort, reopening the last folder, remembered export settings, the single export
-dialog and batch export shipped in the unreleased 0.8.1 line, so their rows are gone from
-this page.
+dialog and batch export shipped in the 0.8.2 line, so their rows are gone from this page.
 
 ## Small: a few hours each, low risk
 
