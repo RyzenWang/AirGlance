@@ -3,6 +3,7 @@ using AirGlance.App.Controls;
 using AirGlance.App.Imaging;
 using AirGlance.App.Rendering;
 using AirGlance.App.Services;
+using AirGlance.App.Styles;
 using AirGlance.Core.Files;
 using AirGlance.Core.Imaging;
 using Avalonia;
@@ -42,12 +43,13 @@ public sealed partial class DualCanvasView
         var pane = Active;
         if (pane.Metadata is not { } metadata)
         {
-            _infoContent.Children.Add(new TextBlock
+            var emptyText = new TextBlock
             {
                 Text = _services.Localization.T("L.NoImage"),
-                Foreground = new SolidColorBrush(Color.Parse("#69645C")),
                 Margin = new Thickness(0, 12, 0, 0)
-            });
+            };
+            ThemeResources.SetDynamic(emptyText, TextBlock.ForegroundProperty, "InkSecondary");
+            _infoContent.Children.Add(emptyText);
             return;
         }
 
@@ -86,23 +88,25 @@ public sealed partial class DualCanvasView
 
     private static void AddInfoSection(StackPanel content, string title, params (string Label, string Value)[] rows)
     {
-        content.Children.Add(new TextBlock
+        var heading = new TextBlock
         {
             Text = title,
             FontSize = 9,
             FontWeight = FontWeight.SemiBold,
-            Foreground = new SolidColorBrush(Color.Parse("#9A9286")),
             Margin = new Thickness(0, 10, 0, 4)
-        });
+        };
+        ThemeResources.SetDynamic(heading, TextBlock.ForegroundProperty, "InkTertiary");
+        content.Children.Add(heading);
         foreach (var (label, value) in rows)
         {
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("82,*"), Margin = new Thickness(0, 2) };
-            grid.Children.Add(new TextBlock
+            var labelText = new TextBlock
             {
                 Text = label,
-                FontSize = 10.5,
-                Foreground = new SolidColorBrush(Color.Parse("#69645C"))
-            });
+                FontSize = 10.5
+            };
+            ThemeResources.SetDynamic(labelText, TextBlock.ForegroundProperty, "InkSecondary");
+            grid.Children.Add(labelText);
             var valueText = new TextBlock
             {
                 Text = value,

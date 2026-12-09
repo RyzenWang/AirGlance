@@ -60,8 +60,8 @@
             <ComboBox Grid.Column="1"
                       Classes="settings"
                       SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}">
-              <ComboBoxItem Content="{DynamicResource L.ThemeSystem}" />
               <ComboBoxItem Content="{DynamicResource L.ThemeLight}" />
+              <ComboBoxItem Content="{DynamicResource L.ThemeWarm}" />
               <ComboBoxItem Content="{DynamicResource L.ThemeDark}" />
             </ComboBox>
           </Grid>

@@ -14,8 +14,13 @@ public sealed class AppSettings
 
     public string Language { get; set; } = AppPaths.DefaultLanguage;
 
-    /// <summary><c>System</c>, <c>Light</c> or <c>Dark</c>.</summary>
-    public string Theme { get; set; } = "System";
+    /// <summary>
+    /// <c>White</c> (neutral light, UI label Light), <c>Warm</c> (paper, UI label Warm)
+    /// or <c>Dark</c>. The legacy <c>Light</c> value is migrated to <c>Warm</c>; the removed
+    /// <c>System</c> value also resolves to <c>Warm</c>, so older installs keep the warm
+    /// appearance.
+    /// </summary>
+    public string Theme { get; set; } = "White";
 
     /// <summary>
     /// <c>name</c>, <c>date</c>, <c>size</c> or <c>type</c>, each optionally suffixed with
@@ -156,9 +161,12 @@ public sealed class AppSettings
 
         Theme = Theme switch
         {
-            "Light" => "Light",
+            "Warm" => "Warm",
+            "White" => "White",
             "Dark" => "Dark",
-            _ => "System"
+            "Light" => "Warm",
+            "System" => "Warm",
+            _ => "White"
         };
 
         Sort = FolderSortOrder.Parse(Sort).ToSettingValue();

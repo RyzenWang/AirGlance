@@ -1,83 +1,77 @@
 using Avalonia;
-using Avalonia.Platform;
 using Avalonia.Styling;
 
 namespace AirGlance.App.Services;
 
 /// <summary>
-/// Owns the application theme. Light and dark are explicit choices; "system" follows
-/// the OS. Switching never restarts a window.
+/// Owns the application theme. The neutral light, warm paper and dark themes are the only
+/// choices; the theme is always explicit, never inherited from the OS. Switching never
+/// restarts a window.
 /// </summary>
-public sealed class ThemeService : IDisposable
+public sealed class ThemeService
 {
-    public const string SystemMode = "System";
-    public const string LightMode = "Light";
+    /// <summary>
+    /// Persisted value for the warm paper palette. The UI labels it "Warm / 暖色".
+    /// </summary>
+    public const string PaperMode = "Warm";
+
+    /// <summary>
+    /// Persisted value for the neutral light palette. The UI labels it "Light / 浅色".
+    /// </summary>
+    public const string LightMode = "White";
+
     public const string DarkMode = "Dark";
+
+    /// <summary>
+    /// The value older settings files use for the warm palette. It is migrated to
+    /// <see cref="PaperMode"/> on load so existing installs keep the warm appearance.
+    /// </summary>
+    private const string LegacyPaperMode = "Light";
+
+    /// <summary>The removed follow-system choice also resolves to Warm on migration.</summary>
+    private const string LegacySystemMode = "System";
+
+    /// <summary>
+    /// The custom warm variant. It inherits the light variant so stock Fluent resources
+    /// keep resolving, while <c>Colors.axaml</c> defines the paper palette for it.
+    /// </summary>
+    public static readonly ThemeVariant WarmVariant = new("Warm", ThemeVariant.Light);
 
     public ThemeService(string? initialMode = null)
     {
         Mode = Normalize(initialMode);
-        IsDark = ResolveIsDark(Mode);
         ApplyToApplication();
-        SubscribeToPlatform();
     }
 
     public string Mode { get; private set; }
 
-    public bool IsDark { get; private set; }
-
-    public bool IsSystem => string.Equals(Mode, SystemMode, StringComparison.Ordinal);
+    public bool IsDark => string.Equals(Mode, DarkMode, StringComparison.Ordinal);
 
     public event EventHandler? Changed;
 
     public static string Normalize(string? mode) => mode switch
     {
         LightMode => LightMode,
+        PaperMode => PaperMode,
         DarkMode => DarkMode,
-        _ => SystemMode
+        LegacyPaperMode => PaperMode,
+        LegacySystemMode => PaperMode,
+        _ => LightMode
+    };
+
+    /// <summary>Returns the next theme when the window-chip button is clicked.</summary>
+    public static string NextMode(string mode) => Normalize(mode) switch
+    {
+        LightMode => DarkMode,
+        DarkMode => PaperMode,
+        _ => LightMode
     };
 
     public void Set(string mode)
     {
         Mode = Normalize(mode);
-        IsDark = ResolveIsDark(Mode);
         ApplyToApplication();
         Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    public void Dispose()
-    {
-        if (Application.Current?.PlatformSettings is { } platformSettings)
-        {
-            platformSettings.ColorValuesChanged -= OnPlatformColorValuesChanged;
-        }
-    }
-
-    private static bool ResolveIsDark(string mode) => mode switch
-    {
-        DarkMode => true,
-        LightMode => false,
-        _ => SystemIsDark()
-    };
-
-    private static bool SystemIsDark()
-    {
-        try
-        {
-            return Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Dark;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private void SubscribeToPlatform()
-    {
-        if (Application.Current?.PlatformSettings is { } platformSettings)
-        {
-            platformSettings.ColorValuesChanged += OnPlatformColorValuesChanged;
-        }
     }
 
     private void ApplyToApplication()
@@ -90,24 +84,8 @@ public sealed class ThemeService : IDisposable
         application.RequestedThemeVariant = Mode switch
         {
             LightMode => ThemeVariant.Light,
-            DarkMode => ThemeVariant.Dark,
-            _ => ThemeVariant.Default
+            PaperMode => WarmVariant,
+            _ => ThemeVariant.Dark
         };
-    }
-
-    private void OnPlatformColorValuesChanged(object? sender, PlatformColorValues e)
-    {
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            // A light/dark choice is explicit; only "system" follows the OS.
-            if (!IsSystem)
-            {
-                return;
-            }
-
-            IsDark = e.ThemeVariant == PlatformThemeVariant.Dark;
-            ApplyToApplication();
-            Changed?.Invoke(this, EventArgs.Empty);
-        });
     }
 }

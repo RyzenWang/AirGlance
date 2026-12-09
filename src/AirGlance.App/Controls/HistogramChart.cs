@@ -55,6 +55,11 @@ public sealed class HistogramChart : Control
 
     private int _hoverIndex = -1;
 
+    public HistogramChart()
+    {
+        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+    }
+
     static HistogramChart()
     {
         AffectsRender<HistogramChart>(
@@ -297,6 +302,7 @@ public sealed class HistogramChart : Control
             total += value;
         }
 
+        var dark = ActualThemeVariant == ThemeVariant.Dark;
         var share = total == 0 ? 0 : values[Math.Clamp(_hoverIndex, 0, count - 1)] / (double)total;
         var text = new FormattedText(
             $"{_hoverIndex} · {share * 100:0.0}%",
@@ -304,13 +310,13 @@ public sealed class HistogramChart : Control
             FlowDirection.LeftToRight,
             Typeface.Default,
             9,
-            Brushes.White);
+            new ImmutableSolidColorBrush(Color.Parse(dark ? "#FFFFFF" : "#1A1F26")));
 
         var left = Math.Min(width - text.Width - 16, Math.Max(4, x + 8));
         var rect = new Rect(left, 8, text.Width + 12, text.Height + 8);
         context.DrawRectangle(
-            new ImmutableSolidColorBrush(Color.Parse("#CC161B21")),
-            new Pen(new ImmutableSolidColorBrush(Color.Parse("#33FFFFFF")), 1),
+            new ImmutableSolidColorBrush(Color.Parse(dark ? "#CC161B21" : "#F7FFFFFF")),
+            new Pen(new ImmutableSolidColorBrush(Color.Parse(dark ? "#33FFFFFF" : "#1F0F172A")), 1),
             rect,
             4,
             4);

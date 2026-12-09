@@ -1,7 +1,119 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:services="using:AirGlance.App.Services">
   <ResourceDictionary.ThemeDictionaries>
+    <!-- Light: the original warm "paper" theme, kept as the default light appearance. -->
     <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="Paper" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="PaperDeep" Color="#F7F8FA" />
+      <SolidColorBrush x:Key="Surface" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SurfaceAlt" Color="#F6F7F9" />
+      <SolidColorBrush x:Key="SurfaceHover" Color="#EFF1F4" />
+      <SolidColorBrush x:Key="SurfaceRaised" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SurfaceSunken" Color="#EEF0F3" />
+      <SolidColorBrush x:Key="SurfacePressed" Color="#E7EAEE" />
+      <SolidColorBrush x:Key="SurfaceOverlay" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Border" Color="#E4E7EC" />
+      <SolidColorBrush x:Key="BorderStrong" Color="#C9CED6" />
+      <SolidColorBrush x:Key="BorderEmphasis" Color="#D6DAE1" />
+      <SolidColorBrush x:Key="BorderHover" Color="#AAB2BD" />
+      <SolidColorBrush x:Key="ControlBorder" Color="#8B95A1" />
+      <SolidColorBrush x:Key="Ink" Color="#171B22" />
+      <SolidColorBrush x:Key="InkSecondary" Color="#59616D" />
+      <SolidColorBrush x:Key="InkTertiary" Color="#687080" />
+      <SolidColorBrush x:Key="InkMuted" Color="#6E7681" />
+      <SolidColorBrush x:Key="Coral" Color="#D1442C" />
+      <SolidColorBrush x:Key="OnCoral" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentHover" Color="#BC3A24" />
+      <SolidColorBrush x:Key="AccentPressed" Color="#A8331F" />
+      <SolidColorBrush x:Key="AccentSoft" Color="#FFF1ED" />
+      <SolidColorBrush x:Key="AccentSoftHover" Color="#FFE7E0" />
+      <SolidColorBrush x:Key="AccentSoftPressed" Color="#FFDCD2" />
+      <SolidColorBrush x:Key="AccentSoftText" Color="#B23A2B" />
+      <SolidColorBrush x:Key="SegmentActive" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SegmentActiveHover" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="FocusRing" Color="#99D1442C" />
+      <SolidColorBrush x:Key="Teal" Color="#2E6F63" />
+      <SolidColorBrush x:Key="Caution" Color="#A05A12" />
+      <SolidColorBrush x:Key="Danger" Color="#B23A2B" />
+      <SolidColorBrush x:Key="Canvas" Color="#EDF0F4" />
+      <RadialGradientBrush x:Key="CanvasBackdrop"
+                           Center="50%,34%"
+                           GradientOrigin="50%,34%"
+                           RadiusX="0.76"
+                           RadiusY="0.78">
+        <GradientStop Color="#FAFBFC" Offset="0" />
+        <GradientStop Color="#F1F3F6" Offset="0.58" />
+        <GradientStop Color="#E6EAEF" Offset="1" />
+      </RadialGradientBrush>
+      <SolidColorBrush x:Key="CanvasFullscreen" Color="#0D1116" />
+      <SolidColorBrush x:Key="CheckerLight" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="CheckerDark" Color="#E6E9ED" />
+      <SolidColorBrush x:Key="Scrim" Color="#610D1117" />
+      <SolidColorBrush x:Key="PhotoFrame" Color="#1A0F172A" />
+
+      <SolidColorBrush x:Key="ChromeSurface" Color="#EBFFFFFF" />
+      <SolidColorBrush x:Key="ChromeSurfaceStrong" Color="#F5FFFFFF" />
+      <SolidColorBrush x:Key="ChromeSurfaceDeep" Color="#F7F8FA" />
+      <SolidColorBrush x:Key="ChromeMenuSurface" Color="#F7FFFFFF" />
+      <SolidColorBrush x:Key="ChromeBorder" Color="#1F0F172A" />
+      <SolidColorBrush x:Key="ChromeDivider" Color="#1A0F172A" />
+      <SolidColorBrush x:Key="ChromeInk" Color="#1A1F26" />
+      <SolidColorBrush x:Key="ChromeInkSecondary" Color="#5F6874" />
+      <SolidColorBrush x:Key="ChromeInkMuted" Color="#6E7681" />
+      <SolidColorBrush x:Key="ChromeHover" Color="#0F0F172A" />
+      <SolidColorBrush x:Key="ChromePressed" Color="#1A0F172A" />
+      <SolidColorBrush x:Key="ChromeActiveBg" Color="#1FD1442C" />
+      <SolidColorBrush x:Key="ChromeActiveInk" Color="#B23A2B" />
+      <SolidColorBrush x:Key="ChromeCloseHover" Color="#C0392B" />
+      <BoxShadows x:Key="ChromeShadow">0 12 32 0 #290F172A</BoxShadows>
+      <BoxShadows x:Key="ChromeShadowStrong">0 22 52 0 #380D1117</BoxShadows>
+      <BoxShadows x:Key="FilmstripShadow">0 -16 40 0 #290F172A</BoxShadows>
+      <BoxShadows x:Key="DrawerShadow">0 24 70 0 #290F172A</BoxShadows>
+      <BoxShadows x:Key="MenuShadow">0 26 70 0 #380F172A</BoxShadows>
+      <BoxShadows x:Key="EmptyCardShadow">0 30 90 0 #290F172A</BoxShadows>
+      <BoxShadows x:Key="EditPanelShadow">0 24 70 0 #290F172A</BoxShadows>
+      <BoxShadows x:Key="CropBarShadow">0 24 70 0 #290F172A</BoxShadows>
+
+      <SolidColorBrush x:Key="ThumbMatte" Color="#F1F3F6" />
+      <SolidColorBrush x:Key="ThumbLabelBg" Color="#EBFFFFFF" />
+      <SolidColorBrush x:Key="ThumbLabelInk" Color="#4B5563" />
+      <SolidColorBrush x:Key="ThumbLabelCurrent" Color="#B23A2B" />
+      <SolidColorBrush x:Key="ThumbSelectedWash" Color="#29D1442C" />
+      <SolidColorBrush x:Key="ThumbSelectedRing" Color="#8CD1442C" />
+      <SolidColorBrush x:Key="FilmTitleInk" Color="#5F6874" />
+      <SolidColorBrush x:Key="FilmCloseInk" Color="#6E7681" />
+      <SolidColorBrush x:Key="AccentWash" Color="#1FD1442C" />
+      <SolidColorBrush x:Key="TealWash" Color="#E6F0EE" />
+      <SolidColorBrush x:Key="PaneASoft" Color="#FFF1ED" />
+      <SolidColorBrush x:Key="PaneBSoft" Color="#EAF3F1" />
+      <SolidColorBrush x:Key="TealTint" Color="#E6F0EE" />
+      <SolidColorBrush x:Key="TealInk" Color="#2E6F63" />
+      <SolidColorBrush x:Key="OnIdentity" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LoadingChipBg" Color="#F2FFFFFF" />
+      <SolidColorBrush x:Key="LoadingChipInk" Color="#1A1F26" />
+
+      <Color x:Key="SystemAccentColor">#D1442C</Color>
+      <SolidColorBrush x:Key="SystemAccentColorBrush" Color="#D1442C" />
+      <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#171B22" />
+      <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#59616D" />
+      <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#687080" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#8B95A1" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#AAB2BD" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#D1442C" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="#171B22" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#8B95A1" />
+      <SolidColorBrush x:Key="ComboBoxForeground" Color="#171B22" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
+
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="{x:Static services:ThemeService.WarmVariant}">
+
       <SolidColorBrush x:Key="Paper" Color="#F1EEE7" />
       <SolidColorBrush x:Key="PaperDeep" Color="#EAE5DC" />
       <SolidColorBrush x:Key="Surface" Color="#FBFAF7" />
@@ -64,6 +176,49 @@
       <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#E0D9CD" />
       <SolidColorBrush x:Key="ComboBoxForeground" Color="#1D232C" />
       <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FBFAF7" />
+
+      <SolidColorBrush x:Key="ChromeSurface" Color="#A80D1218" />
+      <SolidColorBrush x:Key="ChromeSurfaceStrong" Color="#E00A0E13" />
+      <SolidColorBrush x:Key="ChromeSurfaceDeep" Color="#0A0E13" />
+      <SolidColorBrush x:Key="ChromeMenuSurface" Color="#F20A0E13" />
+      <SolidColorBrush x:Key="ChromeBorder" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="ChromeDivider" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="ChromeInk" Color="#F7F3EA" />
+      <SolidColorBrush x:Key="ChromeInkSecondary" Color="#B9B1A5" />
+      <SolidColorBrush x:Key="ChromeInkMuted" Color="#91897C" />
+      <SolidColorBrush x:Key="ChromeHover" Color="#1AFFFFFF" />
+      <SolidColorBrush x:Key="ChromePressed" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="ChromeActiveBg" Color="#21E3563B" />
+      <SolidColorBrush x:Key="ChromeActiveInk" Color="#FF9A82" />
+      <SolidColorBrush x:Key="ChromeCloseHover" Color="#C94A38" />
+      <BoxShadows x:Key="ChromeShadow">0 12 34 0 #4006090D</BoxShadows>
+      <BoxShadows x:Key="ChromeShadowStrong">0 18 52 0 #6104070A</BoxShadows>
+      <BoxShadows x:Key="FilmstripShadow">0 -16 40 0 #3D04070A</BoxShadows>
+      <BoxShadows x:Key="DrawerShadow">0 24 70 0 #42221C0C</BoxShadows>
+      <BoxShadows x:Key="MenuShadow">0 26 70 0 #6B030609</BoxShadows>
+      <BoxShadows x:Key="EmptyCardShadow">0 30 90 0 #21281F12</BoxShadows>
+      <BoxShadows x:Key="EditPanelShadow">0 24 70 0 #40000000</BoxShadows>
+      <BoxShadows x:Key="CropBarShadow">0 24 70 0 #55000000</BoxShadows>
+      <SolidColorBrush x:Key="ThumbMatte" Color="#222A32" />
+      <SolidColorBrush x:Key="ThumbLabelBg" Color="#E60B0F14" />
+      <SolidColorBrush x:Key="ThumbLabelInk" Color="#BEB6A9" />
+      <SolidColorBrush x:Key="ThumbLabelCurrent" Color="#FFB4A2" />
+      <SolidColorBrush x:Key="ThumbSelectedWash" Color="#33FF6B4E" />
+      <SolidColorBrush x:Key="ThumbSelectedRing" Color="#00000000" />
+      <SolidColorBrush x:Key="FilmTitleInk" Color="#CFC7B8" />
+      <SolidColorBrush x:Key="FilmCloseInk" Color="#AEA69A" />
+      <SolidColorBrush x:Key="AccentWash" Color="#21E3563B" />
+      <SolidColorBrush x:Key="TealWash" Color="#1F2E6F63" />
+      <SolidColorBrush x:Key="PaneASoft" Color="#2A1A17" />
+      <SolidColorBrush x:Key="PaneBSoft" Color="#152522" />
+      <SolidColorBrush x:Key="TealTint" Color="#332E6F63" />
+      <SolidColorBrush x:Key="TealInk" Color="#8BC8BB" />
+      <SolidColorBrush x:Key="OnIdentity" Color="#FFF9EF" />
+      <SolidColorBrush x:Key="LoadingChipBg" Color="#660D1117" />
+      <SolidColorBrush x:Key="LoadingChipInk" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ControlBorder" Color="#C7BEB0" />
+      <SolidColorBrush x:Key="PhotoFrame" Color="#00000000" />
+
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
@@ -80,6 +235,7 @@
       <SolidColorBrush x:Key="BorderStrong" Color="#43505D" />
       <SolidColorBrush x:Key="BorderEmphasis" Color="#3A4552" />
       <SolidColorBrush x:Key="BorderHover" Color="#56657A" />
+      <SolidColorBrush x:Key="ControlBorder" Color="#43505D" />
       <SolidColorBrush x:Key="Ink" Color="#F3EFE6" />
       <SolidColorBrush x:Key="InkSecondary" Color="#ABA49A" />
       <SolidColorBrush x:Key="InkTertiary" Color="#7B756D" />
@@ -112,6 +268,48 @@
       <SolidColorBrush x:Key="CheckerLight" Color="#1C222A" />
       <SolidColorBrush x:Key="CheckerDark" Color="#2C343E" />
       <SolidColorBrush x:Key="Scrim" Color="#99000000" />
+      <SolidColorBrush x:Key="PhotoFrame" Color="#00000000" />
+
+      <SolidColorBrush x:Key="ChromeSurface" Color="#A80D1218" />
+      <SolidColorBrush x:Key="ChromeSurfaceStrong" Color="#E00A0E13" />
+      <SolidColorBrush x:Key="ChromeSurfaceDeep" Color="#0A0E13" />
+      <SolidColorBrush x:Key="ChromeMenuSurface" Color="#F20A0E13" />
+      <SolidColorBrush x:Key="ChromeBorder" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="ChromeDivider" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="ChromeInk" Color="#F7F3EA" />
+      <SolidColorBrush x:Key="ChromeInkSecondary" Color="#B9B1A5" />
+      <SolidColorBrush x:Key="ChromeInkMuted" Color="#91897C" />
+      <SolidColorBrush x:Key="ChromeHover" Color="#1AFFFFFF" />
+      <SolidColorBrush x:Key="ChromePressed" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="ChromeActiveBg" Color="#21E3563B" />
+      <SolidColorBrush x:Key="ChromeActiveInk" Color="#FF9A82" />
+      <SolidColorBrush x:Key="ChromeCloseHover" Color="#C94A38" />
+      <BoxShadows x:Key="ChromeShadow">0 12 34 0 #4006090D</BoxShadows>
+      <BoxShadows x:Key="ChromeShadowStrong">0 18 52 0 #6104070A</BoxShadows>
+      <BoxShadows x:Key="FilmstripShadow">0 -16 40 0 #3D04070A</BoxShadows>
+      <BoxShadows x:Key="DrawerShadow">0 24 70 0 #42221C0C</BoxShadows>
+      <BoxShadows x:Key="MenuShadow">0 26 70 0 #6B030609</BoxShadows>
+      <BoxShadows x:Key="EmptyCardShadow">0 30 90 0 #21281F12</BoxShadows>
+      <BoxShadows x:Key="EditPanelShadow">0 24 70 0 #40000000</BoxShadows>
+      <BoxShadows x:Key="CropBarShadow">0 24 70 0 #55000000</BoxShadows>
+
+      <SolidColorBrush x:Key="ThumbMatte" Color="#222A32" />
+      <SolidColorBrush x:Key="ThumbLabelBg" Color="#E60B0F14" />
+      <SolidColorBrush x:Key="ThumbLabelInk" Color="#BEB6A9" />
+      <SolidColorBrush x:Key="ThumbLabelCurrent" Color="#FFB4A2" />
+      <SolidColorBrush x:Key="ThumbSelectedWash" Color="#33FF6B4E" />
+      <SolidColorBrush x:Key="ThumbSelectedRing" Color="#00000000" />
+      <SolidColorBrush x:Key="FilmTitleInk" Color="#CFC7B8" />
+      <SolidColorBrush x:Key="FilmCloseInk" Color="#AEA69A" />
+      <SolidColorBrush x:Key="AccentWash" Color="#21E3563B" />
+      <SolidColorBrush x:Key="TealWash" Color="#1F2E6F63" />
+      <SolidColorBrush x:Key="PaneASoft" Color="#2A1A17" />
+      <SolidColorBrush x:Key="PaneBSoft" Color="#152522" />
+      <SolidColorBrush x:Key="TealTint" Color="#332E6F63" />
+      <SolidColorBrush x:Key="TealInk" Color="#8BC8BB" />
+      <SolidColorBrush x:Key="OnIdentity" Color="#FFF9EF" />
+      <SolidColorBrush x:Key="LoadingChipBg" Color="#99000000" />
+      <SolidColorBrush x:Key="LoadingChipInk" Color="#FFFFFF" />
 
       <Color x:Key="SystemAccentColor">#FF6B4E</Color>
       <SolidColorBrush x:Key="SystemAccentColorBrush" Color="#FF6B4E" />
@@ -129,10 +327,11 @@
       <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#2C343E" />
       <SolidColorBrush x:Key="ComboBoxForeground" Color="#F3EFE6" />
       <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1C222A" />
+
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
-  <FontFamily x:Key="UiFont">Inter, Segoe UI, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, sans-serif</FontFamily>
+<FontFamily x:Key="UiFont">Inter, Segoe UI, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, sans-serif</FontFamily>
   <FontFamily x:Key="MonoFont">JetBrains Mono, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
 
   <CornerRadius x:Key="PanelCornerRadius">14</CornerRadius>

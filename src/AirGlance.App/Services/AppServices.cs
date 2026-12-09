@@ -80,7 +80,6 @@ public sealed class AppServices : IDisposable
             SaveSettings();
         }
 
-        Theme.Dispose();
         Localization.Dispose();
     }
 

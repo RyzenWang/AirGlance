@@ -323,7 +323,9 @@
   </Style>
 
   <Style Selector="Border.loading-chip">
-    <Setter Property="Background" Value="{DynamicResource Scrim}" />
+    <Setter Property="Background" Value="{DynamicResource LoadingChipBg}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource ChipCornerRadius}" />
     <Setter Property="Padding" Value="10,6" />
     <Setter Property="HorizontalAlignment" Value="Center" />
@@ -390,10 +392,10 @@
     <Setter Property="Margin" Value="0,64,0,0" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Top" />
-    <Setter Property="Background" Value="#E00A0E13" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurfaceStrong}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="BoxShadow" Value="0 12 34 0 #3D05080B" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ChromeShadow}" />
   </Style>
 
   <Style Selector="Border.dual-pane-nav.a">
@@ -433,13 +435,17 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Foreground" Value="#F7F3EA" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <Style Selector="Button.dual-pane-nav-button:pointerover">
-    <Setter Property="Background" Value="#20FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
+  </Style>
+
+  <Style Selector="Button.dual-pane-nav-button:pressed">
+    <Setter Property="Background" Value="{DynamicResource ChromePressed}" />
   </Style>
 
   <Style Selector="Border.dual-divider-line">
@@ -477,7 +483,7 @@
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="#FFF9EF" />
+    <Setter Property="Foreground" Value="{DynamicResource OnIdentity}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -505,17 +511,17 @@
   <Style Selector="Border.dual-filmstrip">
     <Setter Property="Height" Value="154" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="Background" Value="#0A0E13" />
-    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurfaceDeep}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
     <Setter Property="VerticalAlignment" Value="Bottom" />
     <Setter Property="ClipToBounds" Value="True" />
-    <Setter Property="BoxShadow" Value="0 -16 40 0 #3D04070A" />
+    <Setter Property="BoxShadow" Value="{DynamicResource FilmstripShadow}" />
   </Style>
 
   <Style Selector="Border.dual-film-half">
     <Setter Property="Padding" Value="9,18,12,18" />
-    <Setter Property="Background" Value="#0A0E13" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurfaceDeep}" />
   </Style>
 
   <Style Selector="Border.dual-film-half.a">
@@ -527,16 +533,16 @@
   </Style>
 
   <Style Selector="Border.dual-film-half.a.active">
-    <Setter Property="Background" Value="#2A1A17" />
+    <Setter Property="Background" Value="{DynamicResource PaneASoft}" />
   </Style>
 
   <Style Selector="Border.dual-film-half.b.active">
-    <Setter Property="Background" Value="#152522" />
+    <Setter Property="Background" Value="{DynamicResource PaneBSoft}" />
   </Style>
 
   <Style Selector="Border.dual-film-split">
     <Setter Property="Width" Value="1" />
-    <Setter Property="Background" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeDivider}" />
   </Style>
 
   <Style Selector="Border.dual-film-badge">
@@ -566,70 +572,70 @@
     <Setter Property="Height" Value="28" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="#B9B1A5" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkSecondary}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="8" />
   </Style>
 
   <Style Selector="Button.dual-film-close:pointerover">
-    <Setter Property="Background" Value="#22FFFFFF" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item">
     <Setter Property="Height" Value="34" />
     <Setter Property="Padding" Value="0,9" />
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="#E4DED3" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
   </Style>
 
   <Style Selector="Button.dual-menu-item:pointerover">
-    <Setter Property="Background" Value="#18FFFFFF" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#18FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item.primary">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="#F4FFFB" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item.primary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#332E6F63" />
+    <Setter Property="Background" Value="{DynamicResource TealTint}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item.hover">
-    <Setter Property="Background" Value="#18FFFFFF" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item.hover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#18FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item.primary.hover">
-    <Setter Property="Background" Value="#332E6F63" />
-    <Setter Property="Foreground" Value="#F4FFFB" />
+    <Setter Property="Background" Value="{DynamicResource TealTint}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item.primary.hover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#332E6F63" />
+    <Setter Property="Background" Value="{DynamicResource TealTint}" />
   </Style>
 
   <Style Selector="Border.dual-menu">
     <Setter Property="Width" Value="274" />
     <Setter Property="Padding" Value="7" />
-    <Setter Property="Background" Value="#F20A0E13" />
-    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeMenuSurface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="13" />
-    <Setter Property="BoxShadow" Value="0 26 70 0 #6B030609" />
+    <Setter Property="BoxShadow" Value="{DynamicResource MenuShadow}" />
     <Setter Property="HorizontalAlignment" Value="Left" />
     <Setter Property="VerticalAlignment" Value="Top" />
   </Style>
@@ -637,7 +643,7 @@
   <Style Selector="Border.dual-menu-head">
     <Setter Property="Padding" Value="5,5,7,9" />
     <Setter Property="Margin" Value="0,0,0,5" />
-    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeDivider}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
   </Style>
 
@@ -658,31 +664,31 @@
   <Style Selector="TextBlock.dual-menu-folder">
     <Setter Property="FontSize" Value="11.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="#F7F3EA" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
 
   <Style Selector="TextBlock.dual-menu-meta">
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="9" />
-    <Setter Property="Foreground" Value="#B9B1A5" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkSecondary}" />
   </Style>
 
   <Style Selector="TextBlock.dual-menu-shortcut">
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="8.5" />
-    <Setter Property="Foreground" Value="#8F887C" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkMuted}" />
   </Style>
 
   <Style Selector="Border.dual-menu-sep">
     <Setter Property="Height" Value="1" />
     <Setter Property="Margin" Value="7,4" />
-    <Setter Property="Background" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeDivider}" />
   </Style>
 
   <Style Selector="TextBlock.dual-menu-note">
     <Setter Property="FontSize" Value="9" />
-    <Setter Property="Foreground" Value="#8F887C" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkMuted}" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Margin" Value="9,8,9,4" />
   </Style>
@@ -690,14 +696,14 @@
   <Style Selector="TextBlock.dual-film-title">
     <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="#F7F3EA" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="TextBlock.dual-film-meta">
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="9.5" />
-    <Setter Property="Foreground" Value="#B9B1A5" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkSecondary}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
@@ -714,12 +720,12 @@
 
   <Style Selector="Button.dual-tab.a.active">
     <Setter Property="Background" Value="{DynamicResource Coral}" />
-    <Setter Property="Foreground" Value="#FFF9EF" />
+    <Setter Property="Foreground" Value="{DynamicResource OnIdentity}" />
   </Style>
 
   <Style Selector="Button.dual-tab.b.active">
     <Setter Property="Background" Value="{DynamicResource Teal}" />
-    <Setter Property="Foreground" Value="#F4FFFB" />
+    <Setter Property="Foreground" Value="{DynamicResource OnIdentity}" />
   </Style>
 
   <Style Selector="Border.dual-dock-pane">
@@ -749,20 +755,20 @@
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="#FFF9EF" />
+    <Setter Property="Foreground" Value="{DynamicResource OnIdentity}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="Border.overlay-chip">
-    <Setter Property="Background" Value="#A80D1218" />
-    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="12,0" />
     <Setter Property="MinHeight" Value="38" />
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="BoxShadow" Value="0 12 34 0 #4006090D" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ChromeShadow}" />
   </Style>
 
   <Style Selector="Border.chrome-icon">
@@ -776,7 +782,7 @@
   <Style Selector="TextBlock.chrome-name">
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="#F7F3EA" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
@@ -784,14 +790,14 @@
   <Style Selector="TextBlock.chrome-meta">
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="10.5" />
-    <Setter Property="Foreground" Value="#B9B1A5" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkSecondary}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="TextBlock.chrome-file">
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="#F7F3EA" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
@@ -805,17 +811,22 @@
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Foreground" Value="#B9B1A5" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkSecondary}" />
   </Style>
 
   <Style Selector="Button.window-tool:pointerover">
-    <Setter Property="Background" Value="#1AFFFFFF" />
-    <Setter Property="Foreground" Value="#FFF9EF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
+  </Style>
+
+  <Style Selector="Button.window-tool:pressed">
+    <Setter Property="Background" Value="{DynamicResource ChromePressed}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
   </Style>
 
   <Style Selector="Button.window-tool.close:pointerover">
-    <Setter Property="Background" Value="#C94A38" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeCloseHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnIdentity}" />
   </Style>
 
   <Style Selector="Button.window-tool controls|IconPath">
@@ -826,14 +837,14 @@
   </Style>
 
   <Style Selector="Border.dock">
-    <Setter Property="Background" Value="#E00A0E13" />
-    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurfaceStrong}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="16" />
     <Setter Property="Padding" Value="6" />
     <Setter Property="VerticalAlignment" Value="Bottom" />
     <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="BoxShadow" Value="0 18 52 0 #6104070A" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ChromeShadowStrong}" />
   </Style>
 
   <Style Selector="Button.tool">
@@ -843,19 +854,24 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Foreground" Value="#DAD4C8" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkSecondary}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <Style Selector="Button.tool:pointerover">
-    <Setter Property="Background" Value="#17FFFFFF" />
-    <Setter Property="Foreground" Value="#FFF9EF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
+  </Style>
+
+  <Style Selector="Button.tool:pressed">
+    <Setter Property="Background" Value="{DynamicResource ChromePressed}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
   </Style>
 
   <Style Selector="Button.tool.active">
-    <Setter Property="Background" Value="#21E3563B" />
-    <Setter Property="Foreground" Value="#FF9A82" />
+    <Setter Property="Background" Value="{DynamicResource ChromeActiveBg}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeActiveInk}" />
   </Style>
 
   <Style Selector="Button.tool controls|IconPath">
@@ -881,7 +897,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="11.5" />
-    <Setter Property="Foreground" Value="#F5F0E6" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
   </Style>
 
   <Style Selector="Border.dock-divider">
@@ -889,7 +905,7 @@
     <Setter Property="Height" Value="22" />
     <Setter Property="Margin" Value="5,0" />
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="Background" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeDivider}" />
   </Style>
 
   <Style Selector="Button.nav-button">
@@ -897,18 +913,18 @@
     <Setter Property="Height" Value="46" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="CornerRadius" Value="23" />
-    <Setter Property="Background" Value="#A80D1218" />
-    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Foreground" Value="#F7F3EA" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
     <Setter Property="Opacity" Value="0.72" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <Style Selector="Button.nav-button:pointerover">
-    <Setter Property="Background" Value="#D10A0E13" />
-    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurfaceStrong}" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
     <Setter Property="Opacity" Value="1" />
   </Style>
 
@@ -922,11 +938,11 @@
   <Style Selector="Border.filmstrip-overlay">
     <Setter Property="Height" Value="138" />
     <Setter Property="Padding" Value="22,10,22,14" />
-    <Setter Property="Background" Value="#E00A0E13" />
-    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurfaceStrong}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
     <Setter Property="VerticalAlignment" Value="Bottom" />
-    <Setter Property="BoxShadow" Value="0 -16 40 0 #3D04070A" />
+    <Setter Property="BoxShadow" Value="{DynamicResource FilmstripShadow}" />
   </Style>
 
   <Style Selector="Border.filmstrip-overlay ListBox.filmstrip">
@@ -938,13 +954,13 @@
     <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="LetterSpacing" Value="1.4" />
-    <Setter Property="Foreground" Value="#CFC7B8" />
+    <Setter Property="Foreground" Value="{DynamicResource FilmTitleInk}" />
   </Style>
 
   <Style Selector="Border.filmstrip-overlay TextBlock.film-count">
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="10" />
-    <Setter Property="Foreground" Value="#91897C" />
+    <Setter Property="Foreground" Value="{DynamicResource ChromeInkMuted}" />
   </Style>
 
   <Style Selector="Border.filmstrip-overlay Button.film-close">
@@ -959,7 +975,7 @@
   </Style>
 
   <Style Selector="Border.filmstrip-overlay Button.film-close:pointerover">
-    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
   </Style>
 
   <Style Selector="Border.filmstrip-overlay ListBox.filmstrip ListBoxItem">
@@ -991,7 +1007,7 @@
   </Style>
 
   <Style Selector="Border.filmstrip-overlay TextBlock.image-name.current">
-    <Setter Property="Foreground" Value="#FFB4A2" />
+    <Setter Property="Foreground" Value="{DynamicResource ThumbLabelCurrent}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
@@ -1014,12 +1030,12 @@
   <Style Selector="Border.filmstrip-overlay TextBlock.image-name">
     <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     <Setter Property="FontSize" Value="9" />
-    <Setter Property="Foreground" Value="#BEB6A9" />
+    <Setter Property="Foreground" Value="{DynamicResource ThumbLabelInk}" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
 
   <Style Selector="Border.filmstrip-overlay ListBox.filmstrip ListBoxItem:selected TextBlock.image-name">
-    <Setter Property="Foreground" Value="#FFB4A2" />
+    <Setter Property="Foreground" Value="{DynamicResource ThumbLabelCurrent}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
@@ -1031,7 +1047,7 @@
     <Setter Property="CornerRadius" Value="18" />
     <Setter Property="Margin" Value="0,82,22,92" />
     <Setter Property="HorizontalAlignment" Value="Right" />
-    <Setter Property="BoxShadow" Value="0 24 70 0 #42221C0C" />
+    <Setter Property="BoxShadow" Value="{DynamicResource DrawerShadow}" />
   </Style>
 
   <Style Selector="TextBlock.info-title">
@@ -1094,14 +1110,14 @@
     <Setter Property="CornerRadius" Value="26" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="BoxShadow" Value="0 30 90 0 #21281F12" />
+    <Setter Property="BoxShadow" Value="{DynamicResource EmptyCardShadow}" />
   </Style>
 
   <Style Selector="Border.empty-icon">
     <Setter Property="Width" Value="58" />
     <Setter Property="Height" Value="58" />
     <Setter Property="CornerRadius" Value="18" />
-    <Setter Property="Background" Value="#21E3563B" />
+    <Setter Property="Background" Value="{DynamicResource AccentWash}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="Margin" Value="0,0,0,18" />
   </Style>
@@ -1162,8 +1178,8 @@
   </Style>
 
   <Style Selector="Border.toast">
-    <Setter Property="Background" Value="#DB0A0E13" />
-    <Setter Property="BorderBrush" Value="#24FFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource ChromeSurfaceStrong}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="9" />
     <Setter Property="Padding" Value="12,8" />
@@ -1177,7 +1193,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="20" />
-    <Setter Property="BoxShadow" Value="0 24 70 0 #40000000" />
+    <Setter Property="BoxShadow" Value="{DynamicResource EditPanelShadow}" />
     <Setter Property="ClipToBounds" Value="True" />
   </Style>
 
@@ -1368,7 +1384,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource BorderEmphasis}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="15" />
-    <Setter Property="BoxShadow" Value="0 24 70 0 #55000000" />
+    <Setter Property="BoxShadow" Value="{DynamicResource CropBarShadow}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Bottom" />
     <Setter Property="Margin" Value="0,0,0,24" />
@@ -1594,7 +1610,7 @@
     <Setter Property="CornerRadius" Value="18" />
     <Setter Property="Margin" Value="0,82,22,92" />
     <Setter Property="HorizontalAlignment" Value="Right" />
-    <Setter Property="BoxShadow" Value="0 24 70 0 #42221C0C" />
+    <Setter Property="BoxShadow" Value="{DynamicResource DrawerShadow}" />
     <Setter Property="ClipToBounds" Value="True" />
   </Style>
 

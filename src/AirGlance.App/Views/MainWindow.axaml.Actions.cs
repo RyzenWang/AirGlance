@@ -362,7 +362,7 @@ public partial class MainWindow
         WindowState = WindowState.Minimized;
 
     private void OnThemeClick(object? sender, RoutedEventArgs e) =>
-        _services.SetTheme(_services.Theme.IsDark ? ThemeService.LightMode : ThemeService.DarkMode);
+        _services.SetTheme(ThemeService.NextMode(_services.Theme.Mode));
 
     private void OnMaximizeClick(object? sender, RoutedEventArgs e)
     {

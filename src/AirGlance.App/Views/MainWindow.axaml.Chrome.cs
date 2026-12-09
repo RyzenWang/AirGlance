@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AirGlance.App.Controls;
 using AirGlance.App.Services;
+using AirGlance.App.Styles;
 using AirGlance.App.ViewModels;
 using AirGlance.Core.Files;
 using AirGlance.Core.Imaging;
@@ -34,6 +35,10 @@ public partial class MainWindow
         _root = new Grid();
         var root = _root;
 
+        ThemeResources.SetDynamic(Viewer, ImageViewer.CheckerLightBrushProperty, "CheckerLight");
+        ThemeResources.SetDynamic(Viewer, ImageViewer.CheckerDarkBrushProperty, "CheckerDark");
+        ThemeResources.SetDynamic(Viewer, ImageViewer.PhotoFrameBrushProperty, "PhotoFrame");
+
         // The image owns the whole window. Overlay chrome floats above it.
         CanvasBorder = new Border
         {
@@ -59,24 +64,25 @@ public partial class MainWindow
             IsHitTestVisible = false,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Background = new SolidColorBrush(Color.Parse("#E60A0E13")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#24FFFFFF")),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(16, 10)
         };
+        ThemeResources.SetDynamic(TileLoadingChip, Border.BackgroundProperty, "LoadingChipBg");
+        ThemeResources.SetDynamic(TileLoadingChip, Border.BorderBrushProperty, "ChromeBorder");
         TileLoadingChip.SetValue(Panel.ZIndexProperty, 30);
         TileLoadingText = new TextBlock
         {
-            Foreground = Brushes.White,
             FontSize = 12
         };
+        ThemeResources.SetDynamic(TileLoadingText, TextBlock.ForegroundProperty, "LoadingChipInk");
         TileLoadingChip.Child = TileLoadingText;
         canvasGrid.Children.Add(TileLoadingChip);
 
         LoadingChip = new Border();
         LoadingChip.Classes.Add("loading-chip");
-        LoadingText = new TextBlock { Foreground = Brushes.White, FontSize = 12 };
+        LoadingText = new TextBlock { FontSize = 12 };
+        ThemeResources.SetDynamic(LoadingText, TextBlock.ForegroundProperty, "LoadingChipInk");
         LoadingChip.Child = LoadingText;
         canvasGrid.Children.Add(LoadingChip);
 
@@ -184,14 +190,15 @@ public partial class MainWindow
             Spacing = 9,
             VerticalAlignment = VerticalAlignment.Center
         };
-        folderRow.Children.Add(new IconPath
+        var folderIcon = new IconPath
         {
             Data = FindGeometry("IconFolder"),
-            Stroke = Brushes.White,
             StrokeThickness = 1.7,
             Width = 15,
             Height = 15
-        });
+        };
+        ThemeResources.SetDynamic(folderIcon, IconPath.StrokeProperty, "ChromeInk");
+        folderRow.Children.Add(folderIcon);
         FolderNameText = new TextBlock();
         FolderNameText.Classes.Add("chrome-name");
         FolderNameText.MaxWidth = 180;
@@ -240,9 +247,9 @@ public partial class MainWindow
             Width = 1,
             Height = 16,
             Margin = new Thickness(10, 0),
-            Background = new SolidColorBrush(Color.Parse("#24FFFFFF")),
             VerticalAlignment = VerticalAlignment.Center
         };
+        ThemeResources.SetDynamic(fileSeparator, Border.BackgroundProperty, "ChromeDivider");
         Grid.SetColumn(fileSeparator, 1);
         fileRow.Children.Add(fileSeparator);
         FileMetaText = new TextBlock
@@ -257,10 +264,10 @@ public partial class MainWindow
         FilePositionText = new TextBlock
         {
             Width = 54,
-            TextAlignment = TextAlignment.Right,
-            Foreground = new SolidColorBrush(Color.Parse("#F4A593"))
+            TextAlignment = TextAlignment.Right
         };
         FilePositionText.Classes.Add("chrome-meta");
+        ThemeResources.SetDynamic(FilePositionText, TextBlock.ForegroundProperty, "ChromeActiveInk");
         Grid.SetColumn(FilePositionText, 3);
         fileRow.Children.Add(FilePositionText);
         FileChip.Child = fileRow;
@@ -429,16 +436,17 @@ public partial class MainWindow
         InfoTitleText = new TextBlock();
         InfoTitleText.Classes.Add("info-title");
         infoHeader.Children.Add(InfoTitleText);
+        var infoCloseIcon = new IconPath
+        {
+            Data = FindGeometry("IconClose"),
+            StrokeThickness = 1.7,
+            Width = 15,
+            Height = 15
+        };
+        ThemeResources.SetDynamic(infoCloseIcon, IconPath.StrokeProperty, "InkTertiary");
         var infoClose = new Button
         {
-            Content = new IconPath
-            {
-                Data = FindGeometry("IconClose"),
-                Stroke = new SolidColorBrush(Color.Parse("#9A9286")),
-                StrokeThickness = 1.7,
-                Width = 15,
-                Height = 15
-            },
+            Content = infoCloseIcon,
             Width = 28,
             Height = 28,
             Padding = new Thickness(0),
@@ -497,18 +505,18 @@ public partial class MainWindow
             Margin = new Thickness(24, 22, 0, 0),
             Padding = new Thickness(12, 8),
             CornerRadius = new CornerRadius(10),
-            Background = new SolidColorBrush(Color.FromArgb(178, 15, 12, 10)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255)),
             BorderThickness = new Thickness(1),
             Child = new TextBlock
             {
                 Text = _services.Localization.T("L.EditCropTag"),
                 FontSize = 10,
                 FontWeight = FontWeight.SemiBold,
-                LetterSpacing = 0.8,
-                Foreground = new SolidColorBrush(Color.Parse("#F5EFE8"))
+                LetterSpacing = 0.8
             }
         };
+        ThemeResources.SetDynamic(CropModeTag, Border.BackgroundProperty, "ChromeSurfaceStrong");
+        ThemeResources.SetDynamic(CropModeTag, Border.BorderBrushProperty, "ChromeBorder");
+        ThemeResources.SetDynamic((TextBlock)CropModeTag.Child, TextBlock.ForegroundProperty, "ChromeInk");
         CropModeTag.SetValue(Panel.ZIndexProperty, 55);
         root.Children.Add(CropModeTag);
 
@@ -521,16 +529,16 @@ public partial class MainWindow
             Margin = new Thickness(0, 22, 24, 0),
             Padding = new Thickness(12, 8),
             CornerRadius = new CornerRadius(10),
-            Background = new SolidColorBrush(Color.FromArgb(178, 15, 12, 10)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255)),
             BorderThickness = new Thickness(1),
             Child = new TextBlock
             {
                 Text = _services.Localization.T("L.EditSafeTag"),
-                FontSize = 10.5,
-                Foreground = new SolidColorBrush(Color.Parse("#D8D2CA"))
+                FontSize = 10.5
             }
         };
+        ThemeResources.SetDynamic(CropSafeTag, Border.BackgroundProperty, "ChromeSurfaceStrong");
+        ThemeResources.SetDynamic(CropSafeTag, Border.BorderBrushProperty, "ChromeBorder");
+        ThemeResources.SetDynamic((TextBlock)CropSafeTag.Child, TextBlock.ForegroundProperty, "ChromeInkSecondary");
         CropSafeTag.SetValue(Panel.ZIndexProperty, 55);
         root.Children.Add(CropSafeTag);
 
@@ -539,9 +547,9 @@ public partial class MainWindow
         ToastBorder.Classes.Add("toast");
         TransientMessageText = new TextBlock
         {
-            Foreground = new SolidColorBrush(Color.Parse("#F7F3EA")),
             FontSize = 11
         };
+        ThemeResources.SetDynamic(TransientMessageText, TextBlock.ForegroundProperty, "ChromeInk");
         ToastBorder.Child = TransientMessageText;
         ToastBorder.SetValue(Panel.ZIndexProperty, 55);
         root.Children.Add(ToastBorder);
@@ -719,17 +727,28 @@ public partial class MainWindow
     {
         UpdateThemeButton();
         CropControl.RefreshTheme();
+        Viewer.InvalidateVisual();
     }
 
     private void UpdateThemeButton()
     {
-        var dark = _services.Theme.IsDark;
+        var mode = _services.Theme.Mode;
         if (ThemeButton.Content is IconPath icon)
         {
-            icon.Data = FindGeometry(dark ? "IconMoon" : "IconTheme");
+            icon.Data = FindGeometry(mode switch
+            {
+                ThemeService.DarkMode => "IconMoon",
+                ThemeService.PaperMode => "IconWarm",
+                _ => "IconTheme"
+            });
         }
 
-        ApplyTool(ThemeButton, dark ? "L.SwitchToLight" : "L.SwitchToDark");
+        ApplyTool(ThemeButton, mode switch
+        {
+            ThemeService.LightMode => "L.SwitchToDark",
+            ThemeService.DarkMode => "L.SwitchToWarm",
+            _ => "L.SwitchToLight"
+        });
     }
 
     private void ApplyViewModelState()
@@ -783,13 +802,15 @@ public partial class MainWindow
         {
             EnsureAnalysisPanel();
         }
+        Viewer.CheckerboardEnabled = _viewModel.CheckerboardEnabled && _viewModel.Metadata?.HasAlpha == true;
+        Viewer.ShowPhotoFrame = !_viewModel.IsFullscreen;
+        _dualView?.SetCheckerboardEnabled(_viewModel.CheckerboardEnabled);
         Viewer.IsPicking = _viewModel.Analysis.IsEyedropperActive &&
                            _viewModel.AnalysisShown &&
                            !_viewModel.IsEditing &&
                            !_dualMode &&
                            !_cropMode;
         EditPanel.IsVisible = _viewModel.IsEditing && !_cropMode;
-        EditPanel.Margin = new Thickness(0, 82, 22, 0);
         CropBar.IsVisible = _viewModel.IsEditing && _cropMode;
         CropModeTag.IsVisible = _viewModel.IsEditing && _cropMode;
         CropSafeTag.IsVisible = _viewModel.IsEditing && _cropMode;
@@ -811,7 +832,7 @@ public partial class MainWindow
                     : _services.Localization.T("L.EditHint");
         ToolTip.SetTip(EditButton, editTip);
         FilmstripHost.IsVisible = _viewModel.FilmstripShown && !_cropMode;
-        Dock.IsVisible = !_viewModel.OverlayVisible && !_cropMode;
+        Dock.IsVisible = !_viewModel.OverlayVisible && !_cropMode && !_viewModel.IsEditing;
         Dock.Margin = _viewModel.FilmstripShown
             ? new Thickness(0, 0, 0, 150)
             : new Thickness(0, 0, 0, 22);

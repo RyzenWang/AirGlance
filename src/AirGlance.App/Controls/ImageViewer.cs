@@ -79,6 +79,12 @@ public sealed class ImageViewer : Control
     public static readonly StyledProperty<IBrush?> CheckerDarkBrushProperty =
         AvaloniaProperty.Register<ImageViewer, IBrush?>(nameof(CheckerDarkBrush));
 
+    public static readonly StyledProperty<IBrush?> PhotoFrameBrushProperty =
+        AvaloniaProperty.Register<ImageViewer, IBrush?>(nameof(PhotoFrameBrush));
+
+    public static readonly StyledProperty<bool> ShowPhotoFrameProperty =
+        AvaloniaProperty.Register<ImageViewer, bool>(nameof(ShowPhotoFrame), true);
+
     private readonly DispatcherTimer _fadeTimer;
     private readonly DispatcherTimer _animationTimer;
     private readonly DispatcherTimer _zoomFallbackTimer;
@@ -124,6 +130,15 @@ public sealed class ImageViewer : Control
         public static readonly Cursor SizeAll = new(StandardCursorType.SizeAll);
         public static readonly Cursor Cross = new(StandardCursorType.Cross);
         public static readonly Cursor None = new(StandardCursorType.None);
+    }
+
+    static ImageViewer()
+    {
+        AffectsRender<ImageViewer>(
+            CheckerLightBrushProperty,
+            CheckerDarkBrushProperty,
+            PhotoFrameBrushProperty,
+            ShowPhotoFrameProperty);
     }
 
     public ImageViewer()
@@ -242,6 +257,23 @@ public sealed class ImageViewer : Control
     {
         get => GetValue(CheckerDarkBrushProperty);
         set => SetValue(CheckerDarkBrushProperty, value);
+    }
+
+    /// <summary>
+    /// Hairline drawn around the displayed image so a light photo keeps a visible edge
+    /// on the neutral canvas. Themed through the PhotoFrame resource; transparent in
+    /// the dark theme. Disabled in fullscreen.
+    /// </summary>
+    public IBrush? PhotoFrameBrush
+    {
+        get => GetValue(PhotoFrameBrushProperty);
+        set => SetValue(PhotoFrameBrushProperty, value);
+    }
+
+    public bool ShowPhotoFrame
+    {
+        get => GetValue(ShowPhotoFrameProperty);
+        set => SetValue(ShowPhotoFrameProperty, value);
     }
 
     public bool CanPan
@@ -640,6 +672,7 @@ public sealed class ImageViewer : Control
             }
         }
 
+        DrawPhotoFrame(context, imageRect);
         DrawSamples(context, layout);
 
         if (!_firstFrameRaised && opacity >= 0.99)
@@ -653,6 +686,33 @@ public sealed class ImageViewer : Control
             Dispatcher.UIThread.Post(
                 () => FirstFramePresented?.Invoke(this, EventArgs.Empty),
                 DispatcherPriority.Render);
+        }
+    }
+
+    private void DrawPhotoFrame(DrawingContext context, Rect imageRect)
+    {
+        if (!ShowPhotoFrame || PhotoFrameBrush is not { } brush)
+        {
+            return;
+        }
+
+        // The dark theme disables the frame with a fully transparent brush; skip the
+        // three strokes instead of drawing nothing every frame.
+        if (brush is ISolidColorBrush { Color.A: 0 })
+        {
+            return;
+        }
+
+        var pen = new Pen(brush, 1);
+        context.DrawRectangle(null, pen, imageRect);
+        using (context.PushOpacity(0.18))
+        {
+            context.DrawRectangle(null, pen, imageRect.Inflate(2));
+        }
+
+        using (context.PushOpacity(0.08))
+        {
+            context.DrawRectangle(null, pen, imageRect.Inflate(4));
         }
     }
 

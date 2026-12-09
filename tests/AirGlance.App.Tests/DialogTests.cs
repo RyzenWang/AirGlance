@@ -42,6 +42,12 @@ public sealed class DialogTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         var viewModel = Assert.IsType<SettingsViewModel>(window.DataContext);
+        viewModel.ThemeIndex = 0;
+        Assert.Equal("White", _services.Settings.Theme);
+
+        viewModel.ThemeIndex = 1;
+        Assert.Equal("Warm", _services.Settings.Theme);
+
         viewModel.ThemeIndex = 2;
         viewModel.Checkerboard = false;
 

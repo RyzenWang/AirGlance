@@ -2,7 +2,7 @@
 
 [English](shipping.md) · **简体中文**
 
-本文档是 AirGlance 的发布流程。它涵盖打包脚本、NativeAOT 构建、签名方面的限制，以及用于 Microsoft Store 提交、WACK 和上架信息的 MSIX 包。下面的流程以 0.7.0（2026-11-23）为例，所以命令与产物名带的是那个版本号；当前版本是 0.8.2（2026-12-07），步骤没有变化。
+本文档是 AirGlance 的发布流程。它涵盖打包脚本、NativeAOT 构建、签名方面的限制，以及用于 Microsoft Store 提交、WACK 和上架信息的 MSIX 包。下面的流程以 0.7.0（2026-11-23）为例，所以命令与产物名带的是那个版本号；当前版本是 0.8.3（2026-12-09），步骤没有变化。
 
 每个版本都是一个便携、未签名的桌面版本。它没有安装程序、更新程序或托盘图标。第二次启动会把它的路径转发给已经在运行的窗口，细节见[架构](architecture.md)说明。Windows x64 版本也已上架 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6)；仓库中不保存任何签名证书。
 
@@ -19,7 +19,7 @@
 | Windows x64 MSIX | `AirGlance_1.0.2.0_x64.msix` | 仓库中无 | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
 | Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | 仓库中无 | 仅本地用 `packaging/msix/Build-Msix.ps1` 构建；`store.yml` 只构建 x64 | 未提交到 Store |
 
-上表是 0.7.0 的快照。归档文件名使用三段式产品版本，MSIX 文件名使用四段式包版本，所以当前版本的文件是 `AirGlance-0.8.2-*.zip` 与 `AirGlance_1.0.7.0_x64.msix`。`win-x64`、`win-arm64`、`osx-x64`、`osx-arm64`、`linux-x64` 和 `linux-arm64` 是 .NET 的运行时标识符。
+上表是 0.7.0 的快照。归档文件名使用三段式产品版本，MSIX 文件名使用四段式包版本，所以当前版本的文件是 `AirGlance-0.8.3-*.zip` 与 `AirGlance_1.0.7.0_x64.msix`。`win-x64`、`win-arm64`、`osx-x64`、`osx-arm64`、`linux-x64` 和 `linux-arm64` 是 .NET 的运行时标识符。
 
 > **当前 Store 包（0.8.2）：** Store 包为 `AirGlance_1.0.7.0_x64.msix`，已为 0.8.2 提交准备好。下面的流程以 0.7.0 为例，当前的上传说明见 [packaging/msix/STORE-UPDATE-0.8.2.md](../packaging/msix/STORE-UPDATE-0.8.2.md)。
 
@@ -186,7 +186,7 @@ gh workflow run release.yml --ref main
 手动触发会构建并冒烟测试六个归档，跳过发布任务；`v*` 标签仍会正常发布。也可以在本地对归档手动运行同一项检查：
 
 ```powershell
-./tools/smoke-test.ps1 -Archive artifacts/AirGlance-0.8.2-win-x64.zip
+./tools/smoke-test.ps1 -Archive artifacts/AirGlance-0.8.3-win-x64.zip
 ```
 
 成功运行会打印 `first_window_ms`、`first_frame_ms`、`decode_ms`、`image_mp` 和 `peak_ws_mb`；设置了 `GITHUB_STEP_SUMMARY` 时还会写入任务摘要，然后以退出码 0 结束。失败时会打印 `error=...` 并以退出码 1 结束。`--version` 会打开一个窗口而不是向控制台输出，因此它不是无头冒烟测试。

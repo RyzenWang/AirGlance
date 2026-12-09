@@ -2,7 +2,7 @@
 
 **English** · [简体中文](shipping.zh-CN.md)
 
-This is the release procedure for AirGlance. It covers the packaging scripts, NativeAOT builds, signing limits, the MSIX packages used for the Microsoft Store submission, WACK and the Store listing. The walkthrough below uses the 0.7.0 release (2026-11-23) as its example, which is why the commands and artifact names carry that number; the current release is 0.8.2 (2026-12-07) and the steps have not changed since.
+This is the release procedure for AirGlance. It covers the packaging scripts, NativeAOT builds, signing limits, the MSIX packages used for the Microsoft Store submission, WACK and the Store listing. The walkthrough below uses the 0.7.0 release (2026-11-23) as its example, which is why the commands and artifact names carry that number; the current release is 0.8.3 (2026-12-09) and the steps have not changed since.
 
 A release is a portable, unsigned desktop release. It has no installer, updater or tray icon. A second launch forwards its path to the running window; see the [architecture](architecture.md) note. The Windows x64 build is also live in the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); no signing certificate is stored in the repository.
 
@@ -19,7 +19,7 @@ A release is a portable, unsigned desktop release. It has no installer, updater 
 | Windows x64 MSIX | `AirGlance_1.0.2.0_x64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
 | Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | None in the repository | `packaging/msix/Build-Msix.ps1` locally; `store.yml` builds x64 only | Not submitted to the Store |
 
-The names above are the 0.7.0 snapshot. Archive names use the three-part product version and MSIX names use the four-part package version, so the current release's files are `AirGlance-0.8.2-*.zip` and `AirGlance_1.0.7.0_x64.msix`. `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64` and `linux-arm64` are .NET runtime identifiers.
+The names above are the 0.7.0 snapshot. Archive names use the three-part product version and MSIX names use the four-part package version, so the current release's files are `AirGlance-0.8.3-*.zip` and `AirGlance_1.0.7.0_x64.msix`. `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`, `linux-x64` and `linux-arm64` are .NET runtime identifiers.
 
 > **Current Store package (0.8.2):** the Store package is `AirGlance_1.0.7.0_x64.msix`, prepared for the 0.8.2 submission. The walkthrough below uses the 0.7.0 release as its example, and the current upload is documented in [packaging/msix/STORE-UPDATE-0.8.2.md](../packaging/msix/STORE-UPDATE-0.8.2.md).
 
@@ -194,7 +194,7 @@ A manual dispatch builds and smoke-tests the six archives and skips the publish 
 `v*` tag still publishes. Run the same check by hand against a local archive:
 
 ```powershell
-./tools/smoke-test.ps1 -Archive artifacts/AirGlance-0.8.2-win-x64.zip
+./tools/smoke-test.ps1 -Archive artifacts/AirGlance-0.8.3-win-x64.zip
 ```
 
 A successful run prints `first_window_ms`, `first_frame_ms`, `decode_ms`, `image_mp` and `peak_ws_mb`, writes them to the job summary when `GITHUB_STEP_SUMMARY` is set, and exits 0. A failure prints `error=...` and exits 1. `--version` opens a window rather than writing to the console, so it is not a headless smoke test.

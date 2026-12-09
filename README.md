@@ -14,7 +14,7 @@
   <a href="https://github.com/RyzenWang/AirGlance/releases/latest">Latest releases</a>
 </p>
 
-AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a folder, shows one image, and lets you step through the rest without tabs, libraries or a workspace. Version 0.8.2 is the current build. It is deliberately small.
+AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a folder, shows one image, and lets you step through the rest without tabs, libraries or a workspace. Version 0.8.3 is the current build. It is deliberately small.
 
 > **Windows:** the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) build is the recommended install and updates through the Store. The Store listing can trail the GitHub release; portable archives for Windows, macOS and Linux remain on [GitHub Releases](https://github.com/RyzenWang/AirGlance/releases/latest).
 
@@ -35,10 +35,12 @@ AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a fol
 - Fullscreen, a 3 / 5 / 10 second slideshow, and an information panel with file, image, ICC and EXIF fields.
 - Right-click → Analyze opens a read-only drawer with luminance/RGB/hue/saturation histograms, clipping and tone zones, a palette and eyedropper samples, sharpness/noise/JPEG estimates and image data. Single images only; nothing is exported.
 - Jump to a file by typing its name (`Ctrl+F`) instead of scrolling a long filmstrip, and reopen one of the last ten folders from the context menu. Launching with no path reopens the most recent folder that still exists. The recent list is a short path list in the settings file, not a library.
-- English and Chinese switch at runtime. Light, dark and follow-system themes.
+- English and Chinese switch at runtime. Light, warm and dark themes.
 - Settings and thumbnails stay on your machine. There is no account, no telemetry, and no network code.
 
 ## Screenshots
+
+_Screenshots use the Light theme; the Warm theme keeps the original paper palette._
 
 | Viewer | Filmstrip |
 | --- | --- |
@@ -93,7 +95,7 @@ AirGlance uses SkiaSharp for ordinary raster formats, LibTiff for TIFF, Svg.Skia
 
 ## Install
 
-Windows users should install from the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); portable archives for all platforms are on the [v0.8.2 GitHub release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.2). The Store listing can trail the GitHub release.
+Windows users should install from the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); portable archives for all platforms are on the [v0.8.3 GitHub release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.3). The Store listing can trail the GitHub release.
 
 ### Microsoft Store (Windows)
 
@@ -102,20 +104,20 @@ Windows users should install from the [Microsoft Store](https://apps.microsoft.c
 
 ### Windows portable
 
-1. Download `AirGlance-0.8.2-win-x64.zip` (or `win-arm64`).
+1. Download `AirGlance-0.8.3-win-x64.zip` (or `win-arm64`).
 2. Unzip it anywhere and run `AirGlance.exe`.
 
 The Windows portable build is not code-signed, so SmartScreen warns the first time. Choose **More info → Run anyway**. The executable is a NativeAOT build; it does not need a .NET runtime installed.
 
 ### macOS
 
-1. Download `AirGlance-0.8.2-osx-arm64.zip` or `-osx-x64.zip`.
-2. Unzip `AirGlance.app`, then right-click the app and choose **Open** the first time. Gatekeeper will keep blocking a normal double-click until the app is notarised, which 0.8.2 is not.
+1. Download `AirGlance-0.8.3-osx-arm64.zip` or `-osx-x64.zip`.
+2. Unzip `AirGlance.app`, then right-click the app and choose **Open** the first time. Gatekeeper will keep blocking a normal double-click until the app is notarised, which 0.8.3 is not.
 
 ### Linux
 
 ```bash
-tar -xzf AirGlance-0.8.2-linux-x64.tar.gz
+tar -xzf AirGlance-0.8.3-linux-x64.tar.gz
 ./AirGlance
 ```
 

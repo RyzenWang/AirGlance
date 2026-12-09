@@ -3,6 +3,7 @@ using AirGlance.App.Controls;
 using AirGlance.App.Imaging;
 using AirGlance.App.Rendering;
 using AirGlance.App.Services;
+using AirGlance.App.Styles;
 using AirGlance.Core.Files;
 using AirGlance.Core.Imaging;
 using Avalonia;
@@ -87,6 +88,7 @@ public sealed partial class DualCanvasView
             var oldAnimation = pane.Animation;
             pane.Metadata = metadata;
             pane.Error = null;
+            ApplyCheckerboard(pane);
             if (animation is not null)
             {
                 var frames = new List<WriteableBitmap>(animation.Frames.Count);
@@ -272,6 +274,7 @@ public sealed partial class DualCanvasView
         pane.Animation = null;
         pane.Metadata = null;
         pane.CurrentPath = null;
+        ApplyCheckerboard(pane);
         pane.Error = null;
         pane.Loading.IsVisible = false;
         pane.EmptyTitle.Text = _services.Localization.T("L.DualEmptyTitle");
@@ -420,8 +423,8 @@ public sealed partial class DualCanvasView
         {
             var pane = Pane(paneIndex);
             pane.Host.BorderThickness = new Thickness(2);
-            pane.Host.BorderBrush = new SolidColorBrush(
-                Color.Parse(paneIndex == 0 ? "#E3563B" : "#2E6F63"));
+            ThemeResources.SetDynamic(pane.Host, Border.BorderBrushProperty,
+                paneIndex == 0 ? "Coral" : "Teal");
         }
     }
 

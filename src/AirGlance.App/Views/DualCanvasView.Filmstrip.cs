@@ -3,6 +3,7 @@ using AirGlance.App.Controls;
 using AirGlance.App.Imaging;
 using AirGlance.App.Rendering;
 using AirGlance.App.Services;
+using AirGlance.App.Styles;
 using AirGlance.Core.Files;
 using AirGlance.Core.Imaging;
 using Avalonia;
@@ -92,18 +93,25 @@ public sealed partial class DualCanvasView
 
             var itemIndex = index;
             var image = new Image { Stretch = Stretch.UniformToFill };
-            var accent = new SolidColorBrush(Color.Parse(pane.PaneNumber == 0 ? "#E3563B" : "#2E6F63"));
+            var accentKey = pane.PaneNumber == 0 ? "Coral" : "Teal";
             var thumb = new Border
             {
                 Width = 88,
                 Height = 54,
                 CornerRadius = new CornerRadius(6),
-                Background = new SolidColorBrush(Color.Parse("#20262E")),
                 ClipToBounds = true,
                 BorderThickness = new Thickness(2),
-                BorderBrush = itemIndex == pane.FileIndex ? accent : Brushes.Transparent,
                 Child = image
             };
+            ThemeResources.SetDynamic(thumb, Border.BackgroundProperty, "ThumbMatte");
+            if (itemIndex == pane.FileIndex)
+            {
+                ThemeResources.SetDynamic(thumb, Border.BorderBrushProperty, accentKey);
+            }
+            else
+            {
+                thumb.BorderBrush = Brushes.Transparent;
+            }
             var frame = new Grid { Width = 88, Height = 54 };
             frame.Children.Add(thumb);
             if (itemIndex == pane.FileIndex)
@@ -116,9 +124,9 @@ public sealed partial class DualCanvasView
                 Text = Path.GetFileName(files[itemIndex]),
                 FontSize = 9,
                 MaxWidth = 88,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                Foreground = new SolidColorBrush(Color.Parse("#BEB6A9"))
+                TextTrimming = TextTrimming.CharacterEllipsis
             };
+            ThemeResources.SetDynamic(label, TextBlock.ForegroundProperty, "ThumbLabelInk");
             var button = new Button
             {
                 Content = new StackPanel { Spacing = 3, Children = { frame, label } },

@@ -24,7 +24,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         _themeIndex = settings.Theme switch
         {
-            ThemeService.LightMode => 1,
+            ThemeService.PaperMode => 1,
             ThemeService.DarkMode => 2,
             _ => 0
         };
@@ -83,9 +83,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         _services.SetTheme(value switch
         {
-            1 => ThemeService.LightMode,
+            1 => ThemeService.PaperMode,
             2 => ThemeService.DarkMode,
-            _ => ThemeService.SystemMode
+            _ => ThemeService.LightMode
         });
     }
 

@@ -35,7 +35,8 @@ public sealed class IconGeometryTests
         "IconPlay",
         "IconFullscreen",
         "IconTheme",
-        "IconMoon"
+        "IconMoon",
+        "IconWarm"
     ];
 
     [AvaloniaFact]

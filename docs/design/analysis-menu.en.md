@@ -327,7 +327,7 @@ Not planned: face / eyes-open / expression / subject recognition, OCR, auto-tagg
   - The `0 / 128 / 255` scale and the RGB legend live in XAML; the hover readout is still drawn by `HistogramChart`.
   - The data-tab label column is 104 px instead of 78 px so the English "Analysis resolution" does not overlap its value.
   - The clipping cards get a tint only when the clipped share is at least 0.05%; otherwise a 0.0% card looks active.
-  - The real screenshots use `analysis-demo.jpg`: sharpness 100, noise σ 8.6 "High", JPEG ~92, shadows 1.9%. The star texture inflating the noise estimate is expected and is why the caveat stays visible.
-  - Application screenshots are 1240 × 860; the colour screenshot includes one pinned sample to show the canvas marker.
+  - The design screenshots use `analysis-demo.jpg`: sharpness 100, noise σ 8.6 "High", JPEG ~92, shadows 1.9%. The star texture inflating the noise estimate is expected and is why the caveat stays visible.
+  - Application screenshots are 1240 × 860 in the white theme (see [implemented-analysis-dark.webp](implemented-analysis-dark.webp) for the dark theme).
   - Animated GIFs always analyse the first frame and do not refresh during playback; the data tab still reports frame count, duration and loop count.
 - **Still out of scope**: A/B comparison, folder-level analysis, copy/export, clipping-warning and focus-peaking overlays; analysis in edit, dual view and fullscreen follows section 2.2.

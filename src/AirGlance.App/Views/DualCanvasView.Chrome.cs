@@ -3,6 +3,7 @@ using AirGlance.App.Controls;
 using AirGlance.App.Imaging;
 using AirGlance.App.Rendering;
 using AirGlance.App.Services;
+using AirGlance.App.Styles;
 using AirGlance.Core.Files;
 using AirGlance.Core.Imaging;
 using Avalonia;
@@ -25,6 +26,11 @@ public sealed partial class DualCanvasView
         {
             Margin = new Thickness(30, 72, 30, 68)
         };
+        ThemeResources.SetDynamic(viewer, ImageViewer.CheckerLightBrushProperty, "CheckerLight");
+        ThemeResources.SetDynamic(viewer, ImageViewer.CheckerDarkBrushProperty, "CheckerDark");
+        ThemeResources.SetDynamic(viewer, ImageViewer.PhotoFrameBrushProperty, "PhotoFrame");
+        viewer.CheckerboardEnabled = false;
+
         var host = new Border { Classes = { "dual-pane" } };
         var content = new Grid();
         content.Children.Add(viewer);
@@ -46,9 +52,9 @@ public sealed partial class DualCanvasView
         var loadingText = new TextBlock
         {
             Text = _services.Localization.T("L.Loading"),
-            Foreground = Brushes.White,
             FontSize = 12
         };
+        ThemeResources.SetDynamic(loadingText, TextBlock.ForegroundProperty, "LoadingChipInk");
         loading.Child = loadingText;
         loading.IsVisible = false;
         content.Children.Add(loading);
@@ -149,14 +155,15 @@ public sealed partial class DualCanvasView
             Spacing = 8,
             VerticalAlignment = VerticalAlignment.Center
         };
-        folderRow.Children.Add(new IconPath
+        var folderIcon = new IconPath
         {
             Data = FindGeometry("IconFolder"),
-            Stroke = Brushes.White,
             StrokeThickness = 1.7,
             Width = 14,
             Height = 14
-        });
+        };
+        ThemeResources.SetDynamic(folderIcon, IconPath.StrokeProperty, "ChromeInk");
+        folderRow.Children.Add(folderIcon);
         folderName = new TextBlock { MaxWidth = 125 };
         folderName.Classes.Add("chrome-name");
         folderRow.Children.Add(folderName);
@@ -185,9 +192,9 @@ public sealed partial class DualCanvasView
         {
             Width = 1,
             Height = 15,
-            Margin = new Thickness(4, 0),
-            Background = new SolidColorBrush(Color.Parse("#24FFFFFF"))
+            Margin = new Thickness(4, 0)
         };
+        ThemeResources.SetDynamic(fileSeparator1, Border.BackgroundProperty, "ChromeDivider");
         Grid.SetColumn(fileSeparator1, 1);
         fileRow.Children.Add(fileSeparator1);
         fileMeta = new TextBlock { Margin = new Thickness(0, 0, 4, 0) };
@@ -202,18 +209,19 @@ public sealed partial class DualCanvasView
         {
             Width = 1,
             Height = 15,
-            Margin = new Thickness(1, 0, 4, 0),
-            Background = new SolidColorBrush(Color.Parse("#24FFFFFF"))
+            Margin = new Thickness(1, 0, 4, 0)
         };
+        ThemeResources.SetDynamic(fileSeparator2, Border.BackgroundProperty, "ChromeDivider");
         Grid.SetColumn(fileSeparator2, 4);
         fileRow.Children.Add(fileSeparator2);
         filePosition = new TextBlock
         {
             Width = 46,
-            TextAlignment = TextAlignment.Right,
-            Foreground = new SolidColorBrush(Color.Parse(index == 0 ? "#F4A593" : "#8BC8BB"))
+            TextAlignment = TextAlignment.Right
         };
         filePosition.Classes.Add("chrome-meta");
+        ThemeResources.SetDynamic(filePosition, TextBlock.ForegroundProperty,
+            index == 0 ? "ChromeActiveInk" : "TealInk");
         Grid.SetColumn(filePosition, 5);
         fileRow.Children.Add(filePosition);
         fileChip.Child = fileRow;
@@ -233,21 +241,19 @@ public sealed partial class DualCanvasView
             Width = 42,
             Height = 42,
             CornerRadius = new CornerRadius(12),
-            Background = index == 0
-                ? new SolidColorBrush(Color.Parse("#1FE3563B"))
-                : new SolidColorBrush(Color.Parse("#1F2E6F63")),
             HorizontalAlignment = HorizontalAlignment.Center
         };
-        icon.Child = new IconPath
+        ThemeResources.SetDynamic(icon, Border.BackgroundProperty,
+            index == 0 ? "AccentWash" : "TealWash");
+        var iconGlyph = new IconPath
         {
             Data = FindGeometry("IconFolderPlus"),
-            Stroke = index == 0
-                ? new SolidColorBrush(Color.Parse("#E3563B"))
-                : new SolidColorBrush(Color.Parse("#2E6F63")),
             StrokeThickness = 1.6,
             Width = 22,
             Height = 22
         };
+        ThemeResources.SetDynamic(iconGlyph, IconPath.StrokeProperty, index == 0 ? "Coral" : "Teal");
+        icon.Child = iconGlyph;
         stack.Children.Add(icon);
 
         title = new TextBlock
@@ -304,23 +310,24 @@ public sealed partial class DualCanvasView
         };
         var line = new Border();
         line.Classes.Add("dual-divider-line");
+        var gripText = new TextBlock
+        {
+            Text = "⋮",
+            FontSize = 15,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        ThemeResources.SetDynamic(gripText, TextBlock.ForegroundProperty, "ChromeInkSecondary");
         var grip = new Border
         {
             Width = 18,
             Height = 44,
             CornerRadius = new CornerRadius(9),
-            Background = new SolidColorBrush(Color.Parse("#C40A0E13")),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock
-            {
-                Text = "⋮",
-                FontSize = 15,
-                Foreground = new SolidColorBrush(Color.Parse("#B9B1A5")),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            }
+            Child = gripText
         };
+        ThemeResources.SetDynamic(grip, Border.BackgroundProperty, "ChromeSurfaceStrong");
         host.Child = new Grid { Children = { line, grip } };
         host.PointerPressed += OnDividerPointerPressed;
         host.PointerMoved += OnDividerPointerMoved;
@@ -517,10 +524,10 @@ public sealed partial class DualCanvasView
             Height = 26,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            Foreground = new SolidColorBrush(Color.Parse("#9A9286")),
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center
         };
+        ThemeResources.SetDynamic(close, Button.ForegroundProperty, "InkTertiary");
         close.Click += (_, _) => SetInfoVisible(false);
         Grid.SetColumn(close, 2);
         header.Children.Add(close);
@@ -639,12 +646,13 @@ public sealed partial class DualCanvasView
         var icon = new IconPath
         {
             Data = FindGeometry(iconKey),
-            Stroke = primary ? Brushes.White : new SolidColorBrush(Color.Parse("#D8D1C5")),
             StrokeThickness = 1.6,
             Width = 15,
             Height = 15,
             VerticalAlignment = VerticalAlignment.Center
         };
+        ThemeResources.SetDynamic(icon, IconPath.StrokeProperty,
+            primary ? "ChromeInk" : "ChromeInkSecondary");
         grid.Children.Add(icon);
         var text = new TextBlock
         {
@@ -653,9 +661,10 @@ public sealed partial class DualCanvasView
             Margin = new Thickness(9, 0, 0, 0),
             MaxWidth = 150,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Foreground = primary ? Brushes.White : new SolidColorBrush(Color.Parse("#F0EBE2"))
+            HorizontalAlignment = HorizontalAlignment.Left
         };
+        ThemeResources.SetDynamic(text, TextBlock.ForegroundProperty,
+            primary ? "ChromeInk" : "ChromeInkSecondary");
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
         if (shortcut is not null)
@@ -664,9 +673,10 @@ public sealed partial class DualCanvasView
             {
                 Text = shortcut,
                 Classes = { "dual-menu-shortcut" },
-                Margin = new Thickness(8, 0, 0, 0),
-                Foreground = new SolidColorBrush(Color.Parse(primary ? "#B7E6DC" : "#ABA49A"))
+                Margin = new Thickness(8, 0, 0, 0)
             };
+            ThemeResources.SetDynamic(hint, TextBlock.ForegroundProperty,
+                primary ? "TealInk" : "ChromeInkSecondary");
             Grid.SetColumn(hint, 2);
             grid.Children.Add(hint);
         }
@@ -705,16 +715,17 @@ public sealed partial class DualCanvasView
 
     private Button CreatePaneNavButton(int index, string icon, int direction, string tooltipKey)
     {
+        var navIcon = new IconPath
+        {
+            Data = FindGeometry(icon),
+            StrokeThickness = 1.7,
+            Width = 16,
+            Height = 16
+        };
+        ThemeResources.SetDynamic(navIcon, IconPath.StrokeProperty, "ChromeInk");
         var button = new Button
         {
-            Content = new IconPath
-            {
-                Data = FindGeometry(icon),
-                Stroke = new SolidColorBrush(Color.Parse("#F7F3EA")),
-                StrokeThickness = 1.7,
-                Width = 16,
-                Height = 16
-            },
+            Content = navIcon,
             Classes = { "dual-pane-nav-button", index == 0 ? "a" : "b", direction < 0 ? "prev" : "next" }
         };
         ToolTip.SetTip(button,
@@ -723,27 +734,31 @@ public sealed partial class DualCanvasView
         return button;
     }
 
-    private static Border CreateThumbBadge(string letter, bool isA) =>
-        new()
+    private static Border CreateThumbBadge(string letter, bool isA)
+    {
+        var text = new TextBlock
+        {
+            Text = letter,
+            FontFamily = new FontFamily("JetBrains Mono, Cascadia Mono, Consolas"),
+            FontSize = 8,
+            FontWeight = FontWeight.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        ThemeResources.SetDynamic(text, TextBlock.ForegroundProperty, "OnIdentity");
+        var badge = new Border
         {
             Width = 17,
             Height = 15,
             CornerRadius = new CornerRadius(4),
-            Background = new SolidColorBrush(Color.Parse(isA ? "#E3563B" : "#2E6F63")),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 3, 3, 0),
-            Child = new TextBlock
-            {
-                Text = letter,
-                FontFamily = new FontFamily("JetBrains Mono, Cascadia Mono, Consolas"),
-                FontSize = 8,
-                FontWeight = FontWeight.Bold,
-                Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            }
+            Child = text
         };
+        ThemeResources.SetDynamic(badge, Border.BackgroundProperty, isA ? "Coral" : "Teal");
+        return badge;
+    }
 
     private void ApplyPaneHeaderLayout(PaneSlot pane)
     {

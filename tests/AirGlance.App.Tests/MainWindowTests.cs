@@ -505,7 +505,7 @@ public sealed class MainWindowTests
     }
 
     [AvaloniaFact]
-    public async Task Theme_button_swaps_between_sun_and_moon()
+    public async Task Theme_button_cycles_light_dark_and_warm()
     {
         using var fixture = new WindowFixture();
         var window = fixture.Window;
@@ -517,19 +517,72 @@ public sealed class MainWindowTests
             .OfType<Button>()
             .First(candidate => candidate.Classes.Contains("window-tool"));
         var icon = Assert.IsType<IconPath>(button.Content);
-        Assert.Same(window.FindResource("IconTheme"), icon.Data);
 
-        fixture.Services.SetTheme(ThemeService.DarkMode);
+        Assert.Equal(ThemeService.LightMode, fixture.Services.Theme.Mode);
+        Assert.Same(window.FindResource("IconTheme"), icon.Data);
+        Assert.Equal("Switch to dark", ToolTip.GetTip(button));
+
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
 
+        Assert.Equal(ThemeService.DarkMode, fixture.Services.Theme.Mode);
         Assert.Same(window.FindResource("IconMoon"), icon.Data);
+        Assert.Equal("Switch to warm", ToolTip.GetTip(button));
+
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(ThemeService.PaperMode, fixture.Services.Theme.Mode);
+        Assert.Same(window.FindResource("IconWarm"), icon.Data);
         Assert.Equal("Switch to light", ToolTip.GetTip(button));
+
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(ThemeService.LightMode, fixture.Services.Theme.Mode);
+        Assert.Same(window.FindResource("IconTheme"), icon.Data);
+        Assert.Equal("Switch to dark", ToolTip.GetTip(button));
+    }
+
+    [AvaloniaFact]
+    public async Task Theme_switch_recolors_overlay_chrome_and_photo_frame()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && window.DataContext is MainWindowViewModel
+        {
+            HasImage: true
+        });
+        Dispatcher.UIThread.RunJobs();
+
+        var chip = window.GetVisualDescendants().OfType<Border>()
+            .First(border => border.Classes.Contains("overlay-chip"));
+        var viewer = window.GetVisualDescendants().OfType<ImageViewer>().First();
 
         fixture.Services.SetTheme(ThemeService.LightMode);
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Same(window.FindResource("IconTheme"), icon.Data);
-        Assert.Equal("Switch to dark", ToolTip.GetTip(button));
+        var whiteChrome = Assert.IsAssignableFrom<ISolidColorBrush>(chip.Background).Color;
+        var whiteFrame = Assert.IsAssignableFrom<ISolidColorBrush>(viewer.PhotoFrameBrush).Color;
+        Assert.Equal(Color.Parse("#EBFFFFFF"), whiteChrome);
+        Assert.NotEqual(0, whiteFrame.A);
+
+        fixture.Services.SetTheme(ThemeService.PaperMode);
+        Dispatcher.UIThread.RunJobs();
+
+        var paperChrome = Assert.IsAssignableFrom<ISolidColorBrush>(chip.Background).Color;
+        var paperFrame = Assert.IsAssignableFrom<ISolidColorBrush>(viewer.PhotoFrameBrush).Color;
+        Assert.Equal(Color.Parse("#A80D1218"), paperChrome);
+        Assert.Equal(0, paperFrame.A);
+
+        fixture.Services.SetTheme(ThemeService.DarkMode);
+        Dispatcher.UIThread.RunJobs();
+
+        var darkChrome = Assert.IsAssignableFrom<ISolidColorBrush>(chip.Background).Color;
+        var darkFrame = Assert.IsAssignableFrom<ISolidColorBrush>(viewer.PhotoFrameBrush).Color;
+        Assert.Equal(Color.Parse("#A80D1218"), darkChrome);
+        Assert.Equal(0, darkFrame.A);
     }
 
     [AvaloniaFact]
@@ -931,7 +984,10 @@ public sealed class MainWindowTests
         window.MouseMove(point.Value);
         await WaitUntilAsync(() => primary.Classes.Contains("hover"));
         Assert.True(primary.IsPointerOver);
-        Assert.Equal(Color.Parse("#332E6F63"),
+        var application = Assert.IsAssignableFrom<Application>(Application.Current);
+        Assert.True(application.TryGetResource("TealTint", application.ActualThemeVariant, out var themed));
+        var expected = Assert.IsAssignableFrom<ISolidColorBrush>(themed);
+        Assert.Equal(expected.Color,
             Assert.IsAssignableFrom<ISolidColorBrush>(primary.Background).Color);
     }
 

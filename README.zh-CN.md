@@ -14,7 +14,7 @@
   <a href="https://github.com/RyzenWang/AirGlance/releases/latest">最新发布</a>
 </p>
 
-AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。它一次打开一个文件夹、显示一张图片，不用标签页、图库或工作区就能浏览其余图片。当前版本是 0.8.2。它刻意保持小巧。
+AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。它一次打开一个文件夹、显示一张图片，不用标签页、图库或工作区就能浏览其余图片。当前版本是 0.8.3。它刻意保持小巧。
 
 > **Windows：** 推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) 安装，更新由商店负责。商店版本可能落后于 GitHub Release；Windows、macOS 和 Linux 的便携包仍可在 [GitHub Releases](https://github.com/RyzenWang/AirGlance/releases/latest) 下载。
 
@@ -35,10 +35,12 @@ AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。�
 - 全屏、3 / 5 / 10 秒幻灯片，以及包含文件、图片、ICC 和 EXIF 字段的信息面板。
 - 右键「分析」打开只读抽屉：亮度 / RGB / 色相 / 饱和度直方图、裁切与影调分区、主色板与取色器样本、清晰度 / 噪声 / JPEG 估算和图像数据。只做单图，不导出。
 - 输入文件名即可跳转（`Ctrl+F`），不必在很长的胶片条里滚动；右键菜单还能重新打开最近十个文件夹之一。启动时没有给路径的话，会重新打开仍然存在的最近文件夹。最近列表只是设置文件里的一小段路径，不是图库。
-- 中英文运行时切换。浅色、深色和跟随系统主题。
+- 中英文运行时切换。浅色、暖色和深色主题。
 - 设置和缩略图只保存在本机。没有账号、没有遥测，也没有网络代码。
 
 ## 界面截图
+
+_截图为浅色主题；暖色主题保留原有的暖纸配色。_
 
 | 浏览 | 胶片条 |
 | --- | --- |
@@ -93,7 +95,7 @@ AirGlance 使用 SkiaSharp 处理普通位图、LibTiff 处理 TIFF、Svg.Skia �
 
 ## 安装
 
-Windows 用户推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) 安装；各平台的便携包在 [v0.8.2 GitHub Release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.2)。商店版本可能落后于 GitHub Release。
+Windows 用户推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) 安装；各平台的便携包在 [v0.8.3 GitHub Release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.3)。商店版本可能落后于 GitHub Release。
 
 ### Microsoft Store（Windows）
 
@@ -102,20 +104,20 @@ Windows 用户推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30
 
 ### Windows 便携版
 
-1. 下载 `AirGlance-0.8.2-win-x64.zip`（或 `win-arm64`）。
+1. 下载 `AirGlance-0.8.3-win-x64.zip`（或 `win-arm64`）。
 2. 解压到任意位置，运行 `AirGlance.exe`。
 
 Windows 便携版没有代码签名，首次运行会出现 SmartScreen 警告。选择 **更多信息 → 仍要运行**。可执行文件是 NativeAOT 构建，不需要安装 .NET 运行时。
 
 ### macOS
 
-1. 下载 `AirGlance-0.8.2-osx-arm64.zip` 或 `-osx-x64.zip`。
-2. 解压 `AirGlance.app`，第一次启动时右键点击应用并选择 **打开**。在应用完成公证之前，Gatekeeper 会一直阻止普通双击；0.8.2 尚未公证。
+1. 下载 `AirGlance-0.8.3-osx-arm64.zip` 或 `-osx-x64.zip`。
+2. 解压 `AirGlance.app`，第一次启动时右键点击应用并选择 **打开**。在应用完成公证之前，Gatekeeper 会一直阻止普通双击；0.8.3 尚未公证。
 
 ### Linux
 
 ```bash
-tar -xzf AirGlance-0.8.2-linux-x64.tar.gz
+tar -xzf AirGlance-0.8.3-linux-x64.tar.gz
 ./AirGlance
 ```
 

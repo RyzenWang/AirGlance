@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AirGlance — 暖色主题图标候选</title>
+<style>
+  :root {
+    --board: #E9EDF2;
+    --card: #FFFFFF;
+    --ink: #171B22;
+    --ink-secondary: #5F6874;
+    --ink-tertiary: #8A919C;
+    --border: #DDE2E9;
+    --chip-light: #FFFFFF;
+    --chip-dark: #0D1116;
+    --chip-warm: #14110E;
+    --chip-border: rgba(15, 23, 42, .12);
+    --chip-dark-border: rgba(255, 255, 255, .16);
+    --icon-on-light: #5F6874;
+    --icon-on-dark: #B9B1A5;
+    --coral: #C0392B;
+    --coral-on-dark: #FFB4A2;
+    --accent: #D1442C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 32px 30px; width: 1480px; background: var(--board);
+    color: var(--ink); font: 14px/1.5 "Inter", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 20px; }
+  h1 { margin: 0 0 4px; font-size: 21px; font-weight: 650; letter-spacing: -.3px; }
+  .sub { font-size: 12px; color: var(--ink-secondary); }
+  .rule { height: 1px; background: var(--border); margin-bottom: 18px; }
+  .current { display: flex; gap: 22px; align-items: center; padding: 14px 18px; margin-bottom: 18px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+  .current-title { width: 164px; }
+  .current-title b { display: block; font-size: 13px; }
+  .current-title span { font-size: 11px; color: var(--ink-tertiary); }
+  .chip-row { display: flex; gap: 12px; align-items: center; }
+  .chip { width: 58px; height: 40px; border-radius: 10px; display: grid; place-items: center; border: 1px solid var(--chip-border); }
+  .chip.light { background: var(--chip-light); }
+  .chip.warm { background: var(--chip-warm); border-color: var(--chip-dark-border); }
+  .chip.dark { background: var(--chip-dark); border-color: var(--chip-dark-border); }
+  .chip.light svg { color: var(--icon-on-light); }
+  .chip.warm svg,
+  .chip.dark svg { color: var(--icon-on-dark); }
+  .chip-caption { font-size: 10px; color: var(--ink-tertiary); text-align: center; margin-top: 5px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px 14px; }
+  .card-head { display: flex; align-items: baseline; gap: 8px; }
+  .letter { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px;
+    background: #F1F3F6; color: var(--ink-secondary); font-size: 11px; font-weight: 650; flex: none; }
+  .name { font-size: 13px; font-weight: 650; }
+  .desc { font-size: 11px; color: var(--ink-secondary); margin: 7px 0 12px; line-height: 1.55; min-height: 34px; }
+  .large { height: 86px; display: grid; place-items: center; background: #F6F8FA; border-radius: 10px; margin-bottom: 12px; }
+  .large svg { width: 58px; height: 58px; color: #3F4650; }
+  .contexts { display: flex; gap: 10px; justify-content: flex-start; }
+  .mini { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .mini .chip { width: 44px; height: 32px; border-radius: 8px; }
+  .mini .chip svg { width: 14px; height: 14px; }
+  .opt-g .large svg { color: var(--coral); }
+  .opt-g .chip.warm svg { color: var(--coral-on-dark); }
+  .note { margin-top: 18px; padding: 13px 16px; background: #F8F9FB; border: 1px solid var(--border);
+    border-radius: 12px; font-size: 11.5px; color: var(--ink-secondary); line-height: 1.65; }
+  .note b { color: var(--ink); font-weight: 600; }
+  .tag { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
+    background: #FFF1ED; color: #B23A2B; font-size: 9.5px; font-weight: 600; vertical-align: 1px; }
+  svg.icon { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 3.5V5.5M12 18.5V20.5M3.5 12H5.5M18.5 12H20.5M5.9 5.9 7.3 7.3M16.7 16.7 18.1 18.1M18.1 5.9 16.7 7.3M7.3 16.7 5.9 18.1"/><circle cx="12" cy="12" r="3.3"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></symbol>
+  <symbol id="i-a" viewBox="0 0 24 24"><path d="M4 18.5H20M7.5 18.5a4.5 4.5 0 0 1 9 0M12 5.2v2.4M6.7 7.9 8.4 9.6M17.3 7.9 15.6 9.6"/></symbol>
+  <symbol id="i-b" viewBox="0 0 24 24"><path d="M4 15.8H20M12 3.8v2.2M6.7 6.1l1.6 1.6M17.3 6.1 15.7 7.7"/><circle cx="12" cy="12.2" r="3.6"/></symbol>
+  <symbol id="i-c" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.2"/><path d="M5.2 15.2c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0 3-1.2 4.6 0M7.7 19.2c1.1-.9 2.2-.9 3.3 0s2.2.9 3.3 0"/></symbol>
+  <symbol id="i-d" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.2"/><path d="M5.5 14.8H18.5M8 18.8H16"/></symbol>
+  <symbol id="i-e" viewBox="0 0 24 24"><circle cx="8.4" cy="8.4" r="3.1"/><path d="M12.2 12.2 19 19M15.2 10l2.6 2.6M10 15.2l2.6 2.6"/></symbol>
+  <symbol id="i-f" viewBox="0 0 24 24"><circle cx="12" cy="8" r="2.9"/><path d="M7.2 14c-.8 1.6.8 2.6 0 4.2M12 14c-.8 1.6.8 2.6 0 4.2M16.8 14c-.8 1.6.8 2.6 0 4.2"/></symbol>
+  <symbol id="i-g" viewBox="0 0 24 24"><path d="M12 3.5V5.5M12 18.5V20.5M3.5 12H5.5M18.5 12H20.5M5.9 5.9 7.3 7.3M16.7 16.7 18.1 18.1M18.1 5.9 16.7 7.3M7.3 16.7 5.9 18.1"/><circle cx="12" cy="12" r="3.3"/></symbol>
+</svg>
+
+<div class="top">
+  <div>
+    <h1>暖色主题 · 右上角图标候选</h1>
+    <div class="sub">24 × 24 网格，1.7 stroke；小图按窗口按钮实际 14 px 呈现。浅色由窗口按钮默认颜色驱动，G 仅在暖色主题使用珊瑚色。</div>
+  </div>
+  <div class="sub">AirGlance · 主题图标选型</div>
+</div>
+<div class="rule"></div>
+
+<div class="current">
+  <div class="current-title"><b>三种主题的当前图标</b><span>浅色太阳 / 深色月亮 / 暖色待选</span></div>
+  <div class="chip-row">
+    <div class="mini"><div class="chip light"><svg class="icon"><use href="#i-sun"/></svg></div><div class="chip-caption">浅色</div></div>
+    <div class="mini"><div class="chip dark"><svg class="icon"><use href="#i-moon"/></svg></div><div class="chip-caption">深色</div></div>
+    <div class="mini"><div class="chip warm"><svg class="icon"><use href="#i-a"/></svg></div><div class="chip-caption">暖色 · 现稿</div></div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-head"><span class="letter">A</span><span class="name">地平线半日</span><span class="tag">现稿精修</span></div>
+    <div class="desc">太阳半沉在地平线后，三束短光。语义像“日出/清晨”，和浅色的整轮太阳区分明显。</div>
+    <div class="large"><svg class="icon"><use href="#i-a"/></svg></div>
+    <div class="contexts">
+      <div class="mini"><div class="chip light"><svg class="icon"><use href="#i-a"/></svg></div><div class="chip-caption">浅色</div></div>
+      <div class="mini"><div class="chip warm"><svg class="icon"><use href="#i-a"/></svg></div><div class="chip-caption">暖色</div></div>
+      <div class="mini"><div class="chip dark"><svg class="icon"><use href="#i-a"/></svg></div><div class="chip-caption">深色</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span class="letter">B</span><span class="name">低日 / 日落</span><span class="tag">推荐</span></div>
+    <div class="desc">完整太阳压在地平线上，光线只在顶部。比 A 更“暖、低、傍晚”，14 px 下仍能看出圆 + 线。</div>
+    <div class="large"><svg class="icon"><use href="#i-b"/></svg></div>
+    <div class="contexts">
+      <div class="mini"><div class="chip light"><svg class="icon"><use href="#i-b"/></svg></div><div class="chip-caption">浅色</div></div>
+      <div class="mini"><div class="chip warm"><svg class="icon"><use href="#i-b"/></svg></div><div class="chip-caption">暖色</div></div>
+      <div class="mini"><div class="chip dark"><svg class="icon"><use href="#i-b"/></svg></div><div class="chip-caption">深色</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span class="letter">C</span><span class="name">暖阳波纹</span></div>
+    <div class="desc">太阳 + 下方两道横向暖波，像暖空气或水面反光。语义偏“温暖”而非“主题状态”。</div>
+    <div class="large"><svg class="icon"><use href="#i-c"/></svg></div>
+    <div class="contexts">
+      <div class="mini"><div class="chip light"><svg class="icon"><use href="#i-c"/></svg></div><div class="chip-caption">浅色</div></div>
+      <div class="mini"><div class="chip warm"><svg class="icon"><use href="#i-c"/></svg></div><div class="chip-caption">暖色</div></div>
+      <div class="mini"><div class="chip dark"><svg class="icon"><use href="#i-c"/></svg></div><div class="chip-caption">深色</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span class="letter">D</span><span class="name">暖光层</span></div>
+    <div class="desc">小太阳在上、两条逐渐变短的水平线在下，像暖色纸面上的光带。最简洁，但偏抽象。</div>
+    <div class="large"><svg class="icon"><use href="#i-d"/></svg></div>
+    <div class="contexts">
+      <div class="mini"><div class="chip light"><svg class="icon"><use href="#i-d"/></svg></div><div class="chip-caption">浅色</div></div>
+      <div class="mini"><div class="chip warm"><svg class="icon"><use href="#i-d"/></svg></div><div class="chip-caption">暖色</div></div>
+      <div class="mini"><div class="chip dark"><svg class="icon"><use href="#i-d"/></svg></div><div class="chip-caption">深色</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span class="letter">E</span><span class="name">斜阳</span></div>
+    <div class="desc">太阳在左上，三束斜光向右下。像午后斜射光线，辨识度高，但和窗口内其他水平/垂直图标方向不同。</div>
+    <div class="large"><svg class="icon"><use href="#i-e"/></svg></div>
+    <div class="contexts">
+      <div class="mini"><div class="chip light"><svg class="icon"><use href="#i-e"/></svg></div><div class="chip-caption">浅色</div></div>
+      <div class="mini"><div class="chip warm"><svg class="icon"><use href="#i-e"/></svg></div><div class="chip-caption">暖色</div></div>
+      <div class="mini"><div class="chip dark"><svg class="icon"><use href="#i-e"/></svg></div><div class="chip-caption">深色</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><span class="letter">F</span><span class="name">上升暖气</span></div>
+    <div class="desc">太阳 + 三道上升的热气，语义最“暖”，但 14 px 下容易读成三条竖线或省略号，风险最高。</div>
+    <div class="large"><svg class="icon"><use href="#i-f"/></svg></div>
+    <div class="contexts">
+      <div class="mini"><div class="chip light"><svg class="icon"><use href="#i-f"/></svg></div><div class="chip-caption">浅色</div></div>
+      <div class="mini"><div class="chip warm"><svg class="icon"><use href="#i-f"/></svg></div><div class="chip-caption">暖色</div></div>
+      <div class="mini"><div class="chip dark"><svg class="icon"><use href="#i-f"/></svg></div><div class="chip-caption">深色</div></div>
+    </div>
+  </div>
+
+  <div class="card opt-g">
+    <div class="card-head"><span class="letter">G</span><span class="name">珊瑚色太阳</span><span class="tag">改动最小</span></div>
+    <div class="desc">沿用浅色太阳形状，只在暖色主题把描边改成珊瑚色（#B23A2B；深色玻璃上 #FFB4A2）。不新增形状，直接靠颜色区分。</div>
+    <div class="large"><svg class="icon"><use href="#i-g"/></svg></div>
+    <div class="contexts">
+      <div class="mini"><div class="chip light"><svg class="icon"><use href="#i-sun"/></svg></div><div class="chip-caption">浅色</div></div>
+      <div class="mini"><div class="chip warm"><svg class="icon"><use href="#i-g"/></svg></div><div class="chip-caption">暖色</div></div>
+      <div class="mini"><div class="chip dark"><svg class="icon"><use href="#i-moon"/></svg></div><div class="chip-caption">深色</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="background: #F4F6F8;">
+    <div class="card-head"><span class="name">选型建议</span></div>
+    <div class="desc" style="min-height:0">
+      <b>B</b> 的语义最稳（低日 = 暖色/傍晚），14 px 仍可辨；<b>G</b> 改动最小、辨识度最高，但会把颜色引入窗口按钮；<b>A</b> 是现稿精修，只解决“半圆像拱门”的问题；<b>E</b> 方向感强但和相邻按钮冲突；<b>C/F</b> 偏概念，小尺寸风险最高。
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <b>说明：</b>以上图标都按 24 × 24 设计网格、1.7 px 描边绘制，窗口里实际显示 14 px；浅色卡片里的图标颜色对应浅色主题的窗口按钮，深色/暖色卡片对应深色玻璃浮层。选一个字母即可，我会把它写进 `Icons.axaml` 并补几何测试、重打本地包。
+</div>
+</body>
+</html>

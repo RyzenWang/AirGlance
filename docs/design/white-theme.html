@@ -1,0 +1,1516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AirGlance — 白色主题视觉交互稿</title>
+<style>
+  /* ---------- theme tokens: white (proposal) ---------- */
+  :root,
+  [data-theme="white"] {
+    --board: #DDE2E8;
+    --paper: #FFFFFF;
+    --paper-deep: #F7F8FA;
+    --surface: #FFFFFF;
+    --surface-alt: #F6F7F9;
+    --surface-hover: #EFF1F4;
+    --surface-raised: #FFFFFF;
+    --surface-sunken: #EEF0F3;
+    --surface-pressed: #E7EAEE;
+    --surface-overlay: #FFFFFF;
+    --border: #E4E7EC;
+    --border-strong: #C9CED6;
+    --border-emphasis: #D6DAE1;
+    --border-hover: #AAB2BD;
+    --control-border: #8B95A1;
+    --ink: #171B22;
+    --ink-secondary: #59616D;
+    --ink-tertiary: #687080;
+    --ink-muted: #6E7681;
+    --coral: #D1442C;
+    --on-coral: #FFFFFF;
+    --accent-hover: #BC3A24;
+    --accent-pressed: #A8331F;
+    --accent-soft: #FFF1ED;
+    --accent-soft-hover: #FFE7E0;
+    --accent-soft-pressed: #FFDCD2;
+    --accent-soft-text: #B23A2B;
+    --teal: #2E6F63;
+    --caution: #A05A12;
+    --danger: #B23A2B;
+    --segment-active: #FFFFFF;
+    --focus: #D1442C;
+    --canvas-0: #FAFBFC;
+    --canvas-1: #F1F3F6;
+    --canvas-2: #E6EAEF;
+    --canvas: #EDF0F4;
+    --canvas-fullscreen: #0D1116;
+    --checker-light: #FFFFFF;
+    --checker-dark: #E6E9ED;
+    --photo-frame: rgba(15, 23, 42, .10);
+    --photo-shadow: 0 22px 52px rgba(15, 23, 42, .20);
+    --shadow-panel: 0 24px 64px rgba(15, 23, 42, .16);
+    --scrim: rgba(13, 17, 23, .38);
+    --chrome-surface: rgba(255, 255, 255, .92);
+    --chrome-surface-strong: rgba(255, 255, 255, .96);
+    --chrome-border: rgba(15, 23, 42, .12);
+    --chrome-divider: rgba(15, 23, 42, .10);
+    --chrome-ink: #1A1F26;
+    --chrome-ink-secondary: #5F6874;
+    --chrome-ink-muted: #6E7681;
+    --chrome-hover: rgba(15, 23, 42, .06);
+    --chrome-pressed: rgba(15, 23, 42, .10);
+    --chrome-active-bg: rgba(209, 68, 44, .12);
+    --chrome-active-ink: #B23A2B;
+    --chrome-shadow: 0 12px 32px rgba(15, 23, 42, .16);
+    --chrome-shadow-strong: 0 22px 52px rgba(13, 17, 23, .22);
+    --chrome-close-hover: #C0392B;
+    --thumb-bg: #F1F3F6;
+    --thumb-label-bg: rgba(255, 255, 255, .92);
+    --thumb-label-ink: #4B5563;
+    --thumb-label-current: #B23A2B;
+    --selected-wash: rgba(209, 68, 44, .16);
+    --input-bg: #FFFFFF;
+    --input-border: #8B95A1;
+    --btn-secondary-bg: #FFFFFF;
+    --btn-secondary-border: #C9CED6;
+    --btn-secondary-ink: #59616D;
+    --kbd-bg: #F3F4F7;
+    --kbd-border: #D8DCE3;
+  }
+
+  /* ---------- current paper light (for comparison only) ---------- */
+  [data-theme="paper"] {
+    --board: #D9D3C9;
+    --paper: #F1EEE7;
+    --paper-deep: #EAE5DC;
+    --surface: #FBFAF7;
+    --surface-alt: #F6F2EB;
+    --surface-hover: #F3EEE5;
+    --surface-raised: #FFFFFF;
+    --surface-sunken: #F3EEE5;
+    --surface-pressed: #EDE7DC;
+    --surface-overlay: #FBFAF7;
+    --border: #E0D9CD;
+    --border-strong: #C7BEB0;
+    --border-emphasis: #C7BEB0;
+    --border-hover: #B8AD9D;
+    --control-border: #C7BEB0;
+    --ink: #1D232C;
+    --ink-secondary: #69645C;
+    --ink-tertiary: #9A9286;
+    --ink-muted: #9A9286;
+    --coral: #E3563B;
+    --on-coral: #FFFFFF;
+    --accent-hover: #D94B31;
+    --accent-pressed: #C9442B;
+    --accent-soft: #FFF3EF;
+    --accent-soft-hover: #FFE9E2;
+    --accent-soft-pressed: #FFDDD3;
+    --accent-soft-text: #B23A2B;
+    --teal: #2E6F63;
+    --caution: #B26B1F;
+    --danger: #B23A2B;
+    --segment-active: #FFFFFF;
+    --focus: #E3563B;
+    --canvas-0: #F8F5EE;
+    --canvas-1: #EDE7DC;
+    --canvas-2: #E2DACE;
+    --canvas: #EAE5DC;
+    --canvas-fullscreen: #0D1116;
+    --checker-light: #FFFFFF;
+    --checker-dark: #E0D9CD;
+    --photo-frame: transparent;
+    --photo-shadow: none;
+    --shadow-panel: 0 24px 70px rgba(34, 28, 12, .26);
+    --scrim: rgba(10, 8, 6, .58);
+    --chrome-surface: rgba(13, 18, 24, .66);
+    --chrome-surface-strong: rgba(10, 14, 19, .88);
+    --chrome-border: rgba(255, 255, 255, .14);
+    --chrome-divider: rgba(255, 255, 255, .14);
+    --chrome-ink: #F7F3EA;
+    --chrome-ink-secondary: #B9B1A5;
+    --chrome-ink-muted: #91897C;
+    --chrome-hover: rgba(255, 255, 255, .09);
+    --chrome-pressed: rgba(255, 255, 255, .16);
+    --chrome-active-bg: rgba(227, 86, 59, .13);
+    --chrome-active-ink: #FF9A82;
+    --chrome-shadow: 0 12px 34px rgba(6, 9, 13, .25);
+    --chrome-shadow-strong: 0 18px 52px rgba(4, 7, 10, .38);
+    --chrome-close-hover: #C94A38;
+    --thumb-bg: #222A32;
+    --thumb-label-bg: rgba(11, 15, 20, .90);
+    --thumb-label-ink: #BEB6A9;
+    --thumb-label-current: #FFB4A2;
+    --selected-wash: rgba(255, 107, 78, .20);
+    --input-bg: #FBFAF7;
+    --input-border: #C7BEB0;
+    --btn-secondary-bg: transparent;
+    --btn-secondary-border: #C7BEB0;
+    --btn-secondary-ink: #69645C;
+    --kbd-bg: #F6F2EB;
+    --kbd-border: #E0D9CD;
+  }
+
+  /* ---------- dark (unchanged baseline) ---------- */
+  [data-theme="dark"] {
+    --board: #0B0F13;
+    --paper: #13171C;
+    --paper-deep: #0F1318;
+    --surface: #1C222A;
+    --surface-alt: #202831;
+    --surface-hover: #26313C;
+    --surface-raised: #222A33;
+    --surface-sunken: #151B22;
+    --surface-pressed: #2F3B48;
+    --surface-overlay: #1B222B;
+    --border: #2C343E;
+    --border-strong: #43505D;
+    --border-emphasis: #3A4552;
+    --border-hover: #56657A;
+    --control-border: #43505D;
+    --ink: #F3EFE6;
+    --ink-secondary: #ABA49A;
+    --ink-tertiary: #7B756D;
+    --ink-muted: #9A948B;
+    --coral: #FF6B4E;
+    --on-coral: #13171C;
+    --accent-hover: #FF8168;
+    --accent-pressed: #E85A40;
+    --accent-soft: #3A2620;
+    --accent-soft-hover: #4A2E27;
+    --accent-soft-pressed: #57352B;
+    --accent-soft-text: #FFB4A4;
+    --teal: #69B3A4;
+    --caution: #D9A35A;
+    --danger: #FF8E79;
+    --segment-active: #2E3A47;
+    --focus: #FF6B4E;
+    --canvas-0: #1B232C;
+    --canvas-1: #131A21;
+    --canvas-2: #0D1116;
+    --canvas: #171E27;
+    --canvas-fullscreen: #0D1116;
+    --checker-light: #1C222A;
+    --checker-dark: #2C343E;
+    --photo-frame: transparent;
+    --photo-shadow: none;
+    --shadow-panel: 0 24px 70px rgba(0, 0, 0, .55);
+    --scrim: rgba(0, 0, 0, .60);
+    --chrome-surface: rgba(13, 18, 24, .66);
+    --chrome-surface-strong: rgba(10, 14, 19, .88);
+    --chrome-border: rgba(255, 255, 255, .14);
+    --chrome-divider: rgba(255, 255, 255, .14);
+    --chrome-ink: #F7F3EA;
+    --chrome-ink-secondary: #B9B1A5;
+    --chrome-ink-muted: #91897C;
+    --chrome-hover: rgba(255, 255, 255, .09);
+    --chrome-pressed: rgba(255, 255, 255, .16);
+    --chrome-active-bg: rgba(255, 107, 78, .13);
+    --chrome-active-ink: #FF9A82;
+    --chrome-shadow: 0 12px 34px rgba(6, 9, 13, .25);
+    --chrome-shadow-strong: 0 18px 52px rgba(4, 7, 10, .38);
+    --chrome-close-hover: #C94A38;
+    --thumb-bg: #222A32;
+    --thumb-label-bg: rgba(11, 15, 20, .90);
+    --thumb-label-ink: #BEB6A9;
+    --thumb-label-current: #FFB4A2;
+    --selected-wash: rgba(255, 107, 78, .20);
+    --input-bg: #1C222A;
+    --input-border: #43505D;
+    --btn-secondary-bg: transparent;
+    --btn-secondary-border: #43505D;
+    --btn-secondary-ink: #ABA49A;
+    --kbd-bg: #202831;
+    --kbd-border: #2C343E;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 26px 24px 60px; background: var(--board);
+    color: var(--ink); font: 14px/1.45 "Inter", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+    transition: background .15s ease;
+  }
+  button { font: inherit; color: inherit; }
+  .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+  /* ---------- design-board toolbar (hidden for captures) ---------- */  .toolbar {
+    position: sticky; top: 14px; z-index: 100;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    max-width: 1240px; margin: 0 auto 18px; padding: 10px 12px;
+    background: rgba(23, 27, 34, .92); color: #F3EFE6;
+    border-radius: 14px; box-shadow: 0 12px 32px rgba(10, 14, 20, .28);
+    backdrop-filter: blur(10px);
+  }
+  .toolbar .group { display: flex; gap: 6px; align-items: center; }
+  .toolbar .tag { font-size: 11px; letter-spacing: .08em; color: #A9B1BC; margin-right: 4px; white-space: nowrap; }
+  .toolbar button {
+    font-size: 12px; padding: 6px 11px; border-radius: 8px; cursor: pointer;
+    background: rgba(255, 255, 255, .06); color: #E7E1D5;
+    border: 1px solid rgba(255, 255, 255, .14);
+  }
+  .toolbar button:hover { background: rgba(255, 255, 255, .12); }
+  .toolbar button[aria-pressed="true"] { background: #D1442C; border-color: #D1442C; color: #fff; }
+  .toolbar .sep { width: 1px; height: 22px; background: rgba(255, 255, 255, .16); margin: 0 3px; }
+  .toolbar select {
+    font: inherit; font-size: 12px; padding: 6px 8px; border-radius: 8px;
+    background: rgba(255, 255, 255, .06); color: #E7E1D5; border: 1px solid rgba(255, 255, 255, .14);
+  }
+  body.capture { padding: 0; background: var(--paper); }
+  body.capture .toolbar { display: none; }
+  body.capture .stage { margin: 0; }
+
+  /* ---------- the application window ---------- */
+  .stage { width: 1240px; margin: 0 auto; }
+  .board-note {
+    max-width: 1240px; margin: 0 auto 14px; font-size: 12px; color: rgba(23, 27, 34, .62);
+    display: flex; gap: 10px; align-items: baseline;
+  }
+  .board-note b { color: var(--ink); }
+  body.capture .board-note { display: none; }
+  .window {
+    position: relative; width: 1240px; height: 860px; overflow: hidden;
+    background: var(--paper); color: var(--ink);
+    box-shadow: 0 30px 80px rgba(13, 17, 23, .22);
+    isolation: isolate;
+  }
+
+  /* canvas */
+  .canvas {
+    position: absolute; inset: 0;
+    background: radial-gradient(760px 620px at 50% 34%, var(--canvas-0) 0%, var(--canvas-1) 58%, var(--canvas-2) 100%);
+    padding: 42px 56px 58px;
+  }
+  .canvas-inner { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .photo {
+    position: relative; width: 1066px; height: 711px; flex: none;
+    border: 1px solid var(--photo-frame);
+    box-shadow: var(--photo-shadow);
+    background:
+      repeating-conic-gradient(var(--checker-light) 0 25%, var(--checker-dark) 0 50%) 0 0 / 18px 18px;
+  }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo.picked { filter: brightness(.96); }
+  .eyedrop-marker {
+    position: absolute; left: 63%; top: 41%; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--coral); border: 2px solid #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .35);
+  }
+  .eyedrop-marker::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px;
+    transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(255, 255, 255, .85);
+  }
+
+  /* top chrome */
+  .topbar {
+    position: absolute; top: 16px; left: 22px; right: 18px; height: 38px;
+    z-index: 40; display: flex; align-items: flex-start; justify-content: space-between;
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+  .chip {
+    display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px;
+    border-radius: 12px; border: 1px solid var(--chrome-border);
+    background: var(--chrome-surface); color: var(--chrome-ink);
+    box-shadow: var(--chrome-shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .chip .ic { width: 15px; height: 15px; stroke: var(--chrome-ink); }
+  .chip-name { font-size: 12px; font-weight: 600; letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip-count { font: 500 10.5px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--chrome-ink-muted); }
+  .chip-folder { max-width: 300px; }
+  .top-center { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+  .file-chip { display: flex; align-items: center; height: 38px; padding: 0 12px; gap: 0; max-width: 520px;
+    border-radius: 12px; border: 1px solid var(--chrome-border); background: var(--chrome-surface);
+    box-shadow: var(--chrome-shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .file-name { font-size: 12.5px; font-weight: 600; color: var(--chrome-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .file-sep { width: 1px; height: 16px; margin: 0 10px; background: var(--chrome-divider); flex: none; }
+  .file-meta { font: 500 10.5px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--chrome-ink-secondary); white-space: nowrap; }
+  .file-pos { width: 54px; text-align: right; font: 500 10.5px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--chrome-active-ink); }
+  .window-chip { display: flex; align-items: center; gap: 2px; padding: 4px; height: 38px; border-radius: 12px;
+    border: 1px solid var(--chrome-border); background: var(--chrome-surface); box-shadow: var(--chrome-shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .win-btn { width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: transparent;
+    border-radius: 8px; color: var(--chrome-ink-secondary); cursor: pointer; }
+  .win-btn .ic { width: 14px; height: 14px; }
+  .win-btn:hover { background: var(--chrome-hover); color: var(--chrome-ink); }
+  .win-btn.close:hover { background: var(--chrome-close-hover); color: #fff; }
+
+  /* previous / next */
+  .nav {
+    position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px;
+    border-radius: 50%; z-index: 35; display: grid; place-items: center; cursor: pointer;
+    border: 1px solid var(--chrome-border); background: var(--chrome-surface);
+    color: var(--chrome-ink-secondary); box-shadow: var(--chrome-shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .nav .ic { width: 19px; height: 19px; }
+  .nav.prev { left: 22px; }
+  .nav.next { right: 22px; }
+  .nav:hover { color: var(--chrome-ink); background: var(--chrome-surface-strong); box-shadow: var(--chrome-shadow-strong); }
+  .nav:active { background: var(--chrome-pressed); }
+
+  /* bottom dock */
+  .dock {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 50;
+    display: flex; align-items: center; gap: 1px; height: 52px; padding: 6px;
+    border-radius: 16px; border: 1px solid var(--chrome-border);
+    background: var(--chrome-surface-strong); box-shadow: var(--chrome-shadow-strong);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  .tool {
+    width: 38px; height: 40px; display: grid; place-items: center; border: 0; background: transparent;
+    border-radius: 10px; color: var(--chrome-ink-secondary); cursor: pointer; position: relative;
+  }
+  .tool .ic { width: 18px; height: 18px; }
+  .tool:hover { background: var(--chrome-hover); color: var(--chrome-ink); }
+  .tool:active { background: var(--chrome-pressed); }
+  .tool.active { background: var(--chrome-active-bg); color: var(--chrome-active-ink); }
+  .tool.wide { width: 44px; }
+  .tool .tool-text { font: 500 10px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+  .tool:focus-visible, .win-btn:focus-visible, .nav:focus-visible, button:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+  .dock-zoom { width: 48px; height: 40px; display: grid; place-items: center; border: 0; background: transparent;
+    border-radius: 10px; color: var(--chrome-ink); cursor: pointer;
+    font: 500 11.5px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+  .dock-zoom:hover { background: var(--chrome-hover); }
+  .dock-div { width: 1px; height: 22px; margin: 0 5px; background: var(--chrome-divider); flex: none; }
+  .dock-status { display: flex; align-items: center; gap: 6px; padding: 0 8px 0 10px; height: 40px; }
+  .dock-status .ic { width: 13px; height: 13px; color: var(--chrome-ink-muted); }
+  .dock-status span { font: 500 10px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--chrome-ink-muted); white-space: nowrap; }
+
+  /* filmstrip drawer */
+  .filmstrip {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 138px; z-index: 30;
+    padding: 10px 22px 14px; border-top: 1px solid var(--chrome-border);
+    background: var(--chrome-surface-strong); box-shadow: 0 -16px 40px rgba(13, 17, 23, .16);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  }
+  .film-head { display: flex; align-items: center; height: 20px; margin-bottom: 7px; }
+  .film-title { font: 600 10px/1 "Inter", "Segoe UI", sans-serif; letter-spacing: 1.4px; color: var(--chrome-ink-secondary); text-transform: uppercase; }
+  .film-count { font: 500 10px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--chrome-ink-muted); margin-left: 10px; }
+  .film-close { margin-left: auto; width: 28px; height: 26px; display: grid; place-items: center; border: 0;
+    background: transparent; border-radius: 7px; color: var(--chrome-ink-secondary); cursor: pointer; }
+  .film-close .ic { width: 14px; height: 14px; }
+  .film-close:hover { background: var(--chrome-hover); color: var(--chrome-ink); }
+  .film-list { display: flex; gap: 6px; overflow: hidden; }
+  .thumb { width: 92px; flex: none; position: relative; cursor: pointer; }
+  .thumb-img { height: 56px; border-radius: 8px; overflow: hidden; background: var(--thumb-bg); opacity: .64; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb:hover .thumb-img { opacity: .96; }
+  .thumb.current .thumb-img, .thumb.selected .thumb-img { opacity: 1; }
+  .thumb-name { height: 19px; padding: 3px 5px 0; font: 500 9px/1.2 "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    color: var(--thumb-label-ink); background: var(--thumb-label-bg); border-radius: 0 0 8px 8px; margin-top: -8px; position: relative;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thumb.current .thumb-name { color: var(--thumb-label-current); font-weight: 600; }
+  .thumb.current::after { content: ""; position: absolute; inset: 0 0 19px; border: 2px solid var(--coral); border-radius: 8px; margin: -2px; }
+  .thumb.selected .thumb-wash { position: absolute; inset: 0 0 19px; border-radius: 8px; background: var(--selected-wash); box-shadow: inset 0 0 0 1.5px rgba(209, 68, 44, .55); }
+
+  /* drawers */
+  .drawer {
+    position: absolute; right: 22px; top: 82px; bottom: 92px; width: 334px; z-index: 36;
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: var(--shadow-panel);
+  }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 17px 14px 6px 20px; }
+  .eyebrow { font: 600 10px/1 "Inter", "Segoe UI", sans-serif; letter-spacing: .14em; color: var(--ink-muted); text-transform: uppercase; }
+  .drawer-close, .icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: transparent;
+    border-radius: 8px; color: var(--ink-tertiary); cursor: pointer; }
+  .drawer-close .ic, .icon-btn .ic { width: 14px; height: 14px; }
+  .drawer-close:hover, .icon-btn:hover { background: var(--surface-hover); color: var(--ink); }
+  .tabs { display: flex; gap: 18px; padding: 0 20px; border-bottom: 1px solid var(--border); }
+  .tab { position: relative; height: 44px; display: flex; align-items: center; border: 0; background: transparent;
+    font-size: 12px; color: var(--ink-secondary); cursor: pointer; padding: 0; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); }
+  .tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--coral); }
+  .drawer-body { padding: 15px 20px 12px; overflow: hidden; flex: 1; }
+
+  /* info */
+  .info-sec { margin-bottom: 19px; }
+  .info-sec:last-child { margin-bottom: 0; }
+  .sec-label { font: 600 10px/1 "Inter", "Segoe UI", sans-serif; letter-spacing: 1.5px; color: var(--ink-tertiary); text-transform: uppercase; margin-bottom: 11px; }
+  .info-row { display: grid; grid-template-columns: 76px 1fr; gap: 10px; margin-bottom: 8px; align-items: start; }
+  .info-row dt { font-size: 12.5px; color: var(--ink-secondary); }
+  .info-row dd { margin: 0; font-size: 12.5px; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+  .info-row dd.mono { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 11.5px; }
+  .info-path { color: var(--ink); }
+
+  /* analysis */
+  .seg-chips { display: flex; gap: 5px; margin-bottom: 11px; }
+  .seg-chip { padding: 6px 10px; min-height: 26px; border: 0; border-radius: 7px; background: transparent;
+    font-size: 10px; color: var(--ink-secondary); cursor: pointer; }
+  .seg-chip:hover { background: var(--surface-hover); color: var(--ink); }
+  .seg-chip.active { background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 600; }
+  .chart-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px 12px 8px; background: var(--surface); }
+  .chart { width: 100%; height: 190px; display: block; }
+  .chart text { font: 500 9px "JetBrains Mono", "Cascadia Mono", Consolas, monospace; fill: var(--ink-tertiary); }
+  .chart .grid { stroke: var(--border); stroke-width: 1; shape-rendering: crispEdges; }
+  .chart .hist-fill { fill: var(--ink); opacity: .82; }
+  .chart .hist-line { fill: none; stroke: var(--ink); stroke-width: 1; }
+  .axis-row { display: flex; justify-content: space-between; margin-top: 6px; font: 500 9px "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink-tertiary); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 15px 0 12px; }
+  .stat-label { font-size: 10px; color: var(--ink-tertiary); margin-bottom: 4px; }
+  .stat-value { font: 500 16px/1.1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink); }
+  .clip-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .clip-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
+  .clip-title { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--ink-tertiary); margin-bottom: 4px; }
+  .clip-dot { width: 5px; height: 5px; border-radius: 3px; }
+  .clip-value { font: 500 13px/1.2 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink); }
+  .clip-value small { font-size: 10px; color: var(--ink-muted); font-weight: 400; }
+  .zone-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .zone-title { font-size: 11px; color: var(--ink-secondary); }
+  .zone-switch { font: 500 9px "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink-muted); }
+  .zones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; align-items: end; height: 52px; }
+  .zone { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .zone-bar { width: 100%; border-radius: 2px 2px 0 0; background: var(--border-strong); opacity: .55; }
+  .zone-bar.on { opacity: 1; background: var(--ink-tertiary); }
+  .zone-cap { margin-top: 5px; text-align: center; }
+  .zone-name { font-size: 8.5px; color: var(--ink-tertiary); }
+  .zone-count { font: 500 8.5px "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink-muted); }
+  .note { font-size: 9.5px; line-height: 1.55; color: var(--ink-tertiary); margin-top: 9px; }
+  .note b { color: var(--ink-secondary); font-weight: 500; }
+  .drawer-foot { margin-top: auto; padding: 8px 20px 12px; font-size: 9.5px; color: var(--ink-muted); }
+
+  /* ================= state visibility ================= */
+  #app .filmstrip, #app .drawer, #app .edit-drawer, #app .dual-root, #app .empty-layer,
+  #app .settings-layer, #app .fullscreen-layer, #app .states-board, #app .export-layer { display: none; }
+  #app[data-state="filmstrip"] .filmstrip { display: block; }
+  #app[data-state="filmstrip"] .dock { bottom: 150px; }
+  #app[data-state="info"] #infoDrawer { display: flex; }
+  #app[data-state="analysis"] #analysisDrawer { display: flex; }
+  #app[data-state="edit"] .edit-drawer,
+  #app[data-state="export"] .edit-drawer { display: flex; }
+  #app[data-state="export"] .export-layer { display: block; }
+  #app[data-state="dual"] .dual-root { display: block; }
+  #app[data-state="empty"] .empty-layer { display: flex; }
+  #app[data-state="fullscreen"] .fullscreen-layer { display: flex; }
+  #app[data-state="settings"] .settings-layer { display: flex; }
+  #app[data-state="states"] .states-board { display: block; }
+  #app[data-state="empty"] #canvas,
+  #app[data-state="empty"] #topbar,
+  #app[data-state="empty"] #dock,
+  #app[data-state="empty"] .nav,
+  #app[data-state="fullscreen"] #canvas,
+  #app[data-state="fullscreen"] #topbar,
+  #app[data-state="fullscreen"] #dock,
+  #app[data-state="fullscreen"] .nav,
+  #app[data-state="dual"] #canvas,
+  #app[data-state="dual"] #topbar,
+  #app[data-state="dual"] #dock,
+  #app[data-state="dual"] .nav,
+  #app[data-state="states"] #canvas,
+  #app[data-state="states"] #topbar,
+  #app[data-state="states"] #dock,
+  #app[data-state="states"] .nav { display: none; }
+  #app[data-state="edit"] .dock, #app[data-state="export"] .dock { display: none; }
+
+  /* ================= dual canvas ================= */
+  .dual-root {
+    position: absolute; inset: 0;
+    background: radial-gradient(760px 620px at 50% 34%, var(--canvas-0) 0%, var(--canvas-1) 58%, var(--canvas-2) 100%);
+    overflow: hidden;
+  }
+  .dual-pane { position: absolute; top: 0; bottom: 0; width: 620px; }
+  .dual-pane.a { left: 0; }
+  .dual-pane.b { right: 0; }
+  .dual-frame { position: absolute; inset: 8px; border: 2px solid transparent; border-radius: 14px; pointer-events: none; }
+  .dual-pane.a.active .dual-frame { border-color: var(--coral); box-shadow: 0 0 26px -8px rgba(209, 68, 44, .55); }
+  .dual-pane.b.active .dual-frame { border-color: var(--teal); box-shadow: 0 0 26px -8px rgba(46, 111, 99, .55); }
+  .dual-canvas { position: absolute; inset: 0; padding: 66px 31px 56px; display: flex; align-items: center; justify-content: center; }
+  .dual-canvas .photo { width: 558px; height: 372px; }
+  .ab-badge {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    font: 600 11px/1 "Inter", "Segoe UI", sans-serif; color: #fff; letter-spacing: .02em;
+    background: var(--coral); box-shadow: 0 2px 8px rgba(209, 68, 44, .28);
+  }
+  .ab-badge.b { background: var(--teal); box-shadow: 0 2px 8px rgba(46, 111, 99, .28); }
+  .dual-top { position: absolute; top: 16px; left: 16px; display: flex; align-items: center; gap: 10px; }
+  .dual-chip { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px; border-radius: 12px;
+    border: 1px solid var(--chrome-border); background: var(--chrome-surface); box-shadow: var(--chrome-shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--chrome-ink); }
+  .dual-chip.badge-pane { padding: 0 10px 0 6px; }
+  .dual-chip .ic { width: 15px; height: 15px; }
+  .dual-file { display: flex; align-items: center; height: 38px; padding: 0 12px; border-radius: 12px;
+    border: 1px solid var(--chrome-border); background: var(--chrome-surface); box-shadow: var(--chrome-shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .dual-nav { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 35;
+    display: flex; align-items: center; height: 38px; padding: 4px; gap: 2px; border-radius: 12px;
+    border: 1px solid var(--chrome-border); background: var(--chrome-surface); box-shadow: var(--chrome-shadow); }
+  .dual-nav .ab-badge { width: 28px; height: 28px; }
+  .dual-nav .nav-btn { width: 34px; height: 30px; display: grid; place-items: center; border: 0; background: transparent;
+    border-radius: 8px; color: var(--chrome-ink-secondary); cursor: pointer; }
+  .dual-nav .nav-btn .ic { width: 17px; height: 17px; }
+  .dual-nav .nav-btn:hover { background: var(--chrome-hover); color: var(--chrome-ink); }
+  .dual-divider { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--chrome-divider); }
+  .dual-handle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 20px; height: 48px;
+    border-radius: 10px; border: 1px solid var(--chrome-border); background: var(--chrome-surface-strong);
+    box-shadow: var(--chrome-shadow); display: grid; place-items: center; }
+  .dual-handle i { display: block; width: 8px; height: 1.5px; border-radius: 1px; background: var(--chrome-ink-muted); }
+
+  /* ================= edit drawer ================= */
+  .edit-drawer { position: absolute; right: 22px; top: 82px; bottom: 22px; width: 350px; z-index: 35;
+    display: flex; flex-direction: column; overflow: hidden; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-panel); }
+  .edit-head { display: flex; justify-content: space-between; gap: 10px; padding: 19px 14px 13px 20px; }
+  .edit-eyebrow { font: 600 9px/1 "Inter", "Segoe UI", sans-serif; letter-spacing: 1.6px; color: var(--coral); text-transform: uppercase; }
+  .edit-title { font-size: 23px; font-weight: 600; letter-spacing: -.6px; margin-top: 5px; }
+  .edit-sub { font-size: 11.5px; line-height: 1.45; color: var(--ink-secondary); margin-top: 5px; max-width: 268px; }
+  .edit-body { flex: 1; overflow: hidden; padding: 0 20px; display: flex; flex-direction: column; }
+  .edit-section { border-top: 1px solid var(--border); padding: 13px 0; }
+  .edit-section.first { border-top: 0; padding-top: 2px; }
+  .edit-section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .edit-section-title { font: 600 9.5px/1 "Inter", "Segoe UI", sans-serif; letter-spacing: 1.5px; color: var(--ink-tertiary); text-transform: uppercase; }
+  .edit-link { border: 0; background: transparent; padding: 0; font-size: 10px; color: var(--accent-soft-text); cursor: pointer; }
+  .edit-link:hover { text-decoration: underline; }
+  .transform-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .transform-btn { height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    border: 1px solid var(--border-emphasis); border-radius: 9px; background: var(--surface-alt); color: var(--ink-secondary);
+    font-size: 9.5px; cursor: pointer; }
+  .transform-btn .ic { width: 16px; height: 16px; color: var(--ink); }
+  .transform-btn:hover { background: var(--surface-hover); border-color: var(--border-hover); color: var(--ink); }
+  .crop-chips { display: flex; gap: 5px; margin-bottom: 10px; }
+  .crop-chip { height: 27px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--border-emphasis);
+    background: transparent; color: var(--ink-secondary); font-size: 10.5px; cursor: pointer; }
+  .crop-chip.active { background: var(--accent-soft); border-color: var(--coral); color: var(--accent-soft-text); font-weight: 600; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 11px;
+    border-radius: 9px; background: var(--surface-alt); font-size: 11px; color: var(--ink-secondary); }
+  .switch { width: 34px; height: 18px; border-radius: 9px; background: var(--coral); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+  .export-entry { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 11px; border-radius: 10px;
+    border: 1px solid var(--border-emphasis); background: var(--surface-alt); text-align: left; cursor: pointer; }
+  .export-entry:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+  .entry-icon { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--coral);
+    display: grid; place-items: center; flex: none; }
+  .entry-icon .ic { width: 15px; height: 15px; }
+  .entry-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+  .entry-sub { font-size: 9.5px; color: var(--ink-tertiary); margin-top: 2px; }
+  .edit-foot { padding: 12px 20px 18px; }
+  .safe-note { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: var(--teal); margin-bottom: 11px; }
+  .safe-note .ic { width: 12px; height: 12px; }
+  .edit-actions { display: flex; gap: 10px; }
+  .btn-secondary { height: 38px; flex: 1; border-radius: 9px; border: 1px solid var(--btn-secondary-border);
+    background: var(--btn-secondary-bg); color: var(--btn-secondary-ink); font-size: 11.5px; cursor: pointer; }
+  .btn-secondary:hover { background: var(--surface-hover); color: var(--ink); }
+  .btn-primary { height: 38px; flex: 1.5; border: 0; border-radius: 9px; background: var(--coral); color: var(--on-coral);
+    font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { background: var(--accent-pressed); }
+
+  /* ================= export modal ================= */
+  .export-layer { position: absolute; inset: 0; z-index: 64; }
+  .scrim { position: absolute; inset: 0; background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .export-modal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 790px; height: 596px; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 40px 100px rgba(13, 17, 23, .38); }
+  .modal-head { display: flex; justify-content: space-between; padding: 18px 24px 12px; }
+  .modal-eyebrow { font: 600 9px/1 "Inter", "Segoe UI", sans-serif; letter-spacing: 1.8px; color: var(--ink-tertiary); text-transform: uppercase; }
+  .modal-title { font-size: 23px; font-weight: 600; letter-spacing: -.5px; margin-top: 5px; }
+  .modal-sub { font-size: 11px; color: var(--ink-secondary); margin-top: 4px; }
+  .rule { height: 1px; background: var(--border); margin: 0 24px; }
+  .modal-body { flex: 1; display: grid; grid-template-columns: 360px 1fr; gap: 22px; padding: 18px 24px 16px; min-height: 0; }
+  .well { align-self: start; background: var(--canvas); border-radius: 10px; padding: 20px 24px 10px; }
+  .well-frame { position: relative; aspect-ratio: 4 / 3; border-radius: 4px; overflow: hidden;
+    background: var(--surface-raised); border: 1px solid var(--border-strong); }
+  .well-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .well-frame i { position: absolute; width: 22px; height: 2px; background: var(--coral); }
+  .well-frame i::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 22px; background: var(--coral); }
+  .well-frame i.tl { left: 0; top: 0; }
+  .well-frame i.tr { right: 0; top: 0; transform: scaleX(-1); }
+  .well-frame i.bl { left: 0; bottom: 0; transform: scaleY(-1); }
+  .well-frame i.br { right: 0; bottom: 0; transform: scale(-1, -1); }
+  .well-caption { text-align: center; font-size: 10.5px; color: var(--ink-secondary); margin-top: 9px; }
+  .modal-settings { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+  .field-label { font: 600 9.5px/1 "Inter", "Segoe UI", sans-serif; letter-spacing: 1.3px; color: var(--ink-tertiary); text-transform: uppercase; margin-bottom: 7px; }
+  .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 8px;
+    background: var(--surface-sunken); border: 1px solid var(--border); }
+  .segmented button { height: 27px; border: 1px solid transparent; border-radius: 6px; background: transparent;
+    color: var(--ink-secondary); font-size: 10.5px; font-weight: 600; cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--segment-active); border-color: var(--border); color: var(--ink); }
+  .slider-row { display: grid; grid-template-columns: 1fr 44px; gap: 10px; align-items: center; }
+  .slider { position: relative; height: 20px; }
+  .slider .track { position: absolute; left: 0; right: 0; top: 8px; height: 4px; border-radius: 2px; background: var(--border); }
+  .slider .fill { position: absolute; left: 0; top: 8px; height: 4px; width: 83%; border-radius: 2px; background: var(--coral); }
+  .slider .knob { position: absolute; left: 83%; top: 3px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--coral); border: 2px solid var(--surface); transform: translateX(-7px); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+  .slider-row output { text-align: right; font: 600 11px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink); }
+  .row2 { display: grid; grid-template-columns: 1fr 96px; gap: 8px; }
+  .input, .select { width: 100%; height: 34px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid var(--input-border); background: var(--input-bg); color: var(--ink); font-size: 11.5px; }
+  .select { display: flex; align-items: center; justify-content: space-between; }
+  .select .ic { width: 12px; height: 12px; color: var(--ink-tertiary); }
+  .input.mono { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; font-size: 10.5px; }
+  .input.focus { border-color: var(--coral); box-shadow: 0 0 0 3px rgba(209, 68, 44, .14); }
+  .path-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .path-field { position: relative; }
+  .path-field .ic { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 13px; height: 13px; color: var(--ink-tertiary); }
+  .path-field .input { padding-left: 30px; color: var(--ink-secondary); }
+  .link-btn { height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: transparent; color: var(--ink); font-size: 11px; cursor: pointer; }
+  .link-btn:hover { background: var(--surface-hover); }
+  .hint { font-size: 10px; color: var(--ink-tertiary); margin-top: 5px; }
+  .check-row { display: flex; align-items: center; gap: 7px; font-size: 10.5px; color: var(--ink-secondary); }
+  .checkbox { width: 14px; height: 14px; border-radius: 3px; background: var(--coral); color: #fff; display: grid; place-items: center; flex: none; }
+  .checkbox .ic { width: 9px; height: 9px; stroke-width: 2.6; }
+  .modal-foot { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-top: 1px solid var(--border); }
+  .modal-status { font-size: 10px; color: var(--ink-tertiary); font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace; }
+  .modal-actions { margin-left: auto; display: flex; gap: 10px; }
+  .modal-actions .btn-secondary { width: 110px; flex: none; }
+  .modal-actions .btn-primary { width: 150px; flex: none; }
+
+  /* ================= empty state ================= */
+  .empty-layer { position: absolute; inset: 0; z-index: 20; align-items: center; justify-content: center;
+    background: radial-gradient(760px 620px at 50% 34%, var(--canvas-0) 0%, var(--canvas-1) 58%, var(--canvas-2) 100%); }
+  .empty-brand { position: absolute; left: 22px; top: 16px; display: flex; align-items: center; gap: 8px; height: 38px;
+    padding: 0 12px; border-radius: 12px; border: 1px solid var(--chrome-border); background: var(--chrome-surface);
+    box-shadow: var(--chrome-shadow); color: var(--chrome-ink); font-size: 12.5px; font-weight: 600; }
+  .empty-brand i { width: 16px; height: 16px; border-radius: 5px; background: var(--coral); }
+  .empty-card { width: 570px; padding: 38px 38px 30px; border-radius: 24px; background: var(--surface);
+    border: 1px solid var(--border); box-shadow: var(--shadow-panel); text-align: center; }
+  .empty-icon { width: 58px; height: 58px; margin: 0 auto; border-radius: 18px; background: var(--accent-soft); color: var(--coral);
+    display: grid; place-items: center; }
+  .empty-icon .ic { width: 27px; height: 27px; stroke-width: 1.5; }
+  .empty-title { font-size: 24px; font-weight: 600; letter-spacing: -.5px; margin-top: 20px; color: var(--ink); }
+  .empty-message { font-size: 12.5px; line-height: 1.6; color: var(--ink-secondary); margin-top: 9px; }
+  .empty-actions { display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
+  .empty-primary { height: 38px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 9px;
+    background: var(--coral); color: var(--on-coral); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .empty-primary .ic { width: 14px; height: 14px; }
+  .empty-primary:hover { background: var(--accent-hover); }
+  .empty-secondary { height: 38px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 9px;
+    border: 1px solid var(--border-strong); background: var(--btn-secondary-bg); color: var(--ink-secondary);
+    font-size: 12px; cursor: pointer; }
+  .empty-secondary .ic { width: 14px; height: 14px; }
+  .empty-secondary:hover { background: var(--surface-hover); color: var(--ink); }
+  .empty-shortcut { margin-top: 24px; font: 500 10px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink-tertiary); }
+
+  /* ================= fullscreen ================= */
+  .fullscreen-layer { position: absolute; inset: 0; z-index: 60; background: var(--canvas-fullscreen);
+    display: flex; align-items: center; justify-content: center; }
+  .fullscreen-layer img { width: 1066px; height: 711px; object-fit: cover; display: block; }
+  .fs-hint { position: absolute; right: 22px; bottom: 18px; display: flex; align-items: center; gap: 8px;
+    padding: 8px 11px; border-radius: 8px; background: rgba(10, 14, 19, .58); border: 1px solid rgba(255, 255, 255, .10);
+    font: 500 10px/1 "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: #C9C2B5; }
+  .fs-hint b { color: #F5EFE8; font-weight: 600; }
+
+  /* ================= settings ================= */
+  .settings-layer { position: absolute; inset: 0; z-index: 66; align-items: center; justify-content: center; }
+  .settings-window { position: relative; width: 580px; height: 680px; display: flex; flex-direction: column;
+    background: var(--paper); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 40px 100px rgba(13, 17, 23, .38); overflow: hidden; }
+  .settings-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 16px 12px 24px; }
+  .settings-title { font-size: 20px; font-weight: 600; letter-spacing: -.4px; }
+  .settings-body { flex: 1; overflow: hidden; padding: 4px 24px 8px; display: flex; flex-direction: column; gap: 20px; }
+  .settings-section { display: flex; flex-direction: column; gap: 9px; }
+  .settings-row { display: grid; grid-template-columns: 160px 1fr; align-items: center; gap: 12px; }
+  .settings-row.wide { grid-template-columns: 220px 1fr; }
+  .settings-label { font-size: 12.5px; color: var(--ink-secondary); }
+  .settings-combo { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+    border-radius: 8px; border: 1px solid var(--input-border); background: var(--input-bg); font-size: 12px; color: var(--ink); }
+  .settings-combo .ic { width: 12px; height: 12px; color: var(--ink-tertiary); }
+  .toggle { width: 38px; height: 20px; border-radius: 10px; background: var(--border-strong); position: relative; }
+  .toggle.on { background: var(--coral); }
+  .toggle::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .22); }
+  .toggle.on::after { left: 20px; }
+  .settings-caption { font-size: 11.5px; color: var(--ink-secondary); line-height: 1.5; }
+  .cache-row { display: flex; align-items: center; justify-content: space-between; }
+  .cache-value { font: 500 12px "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink); }
+  .link { border: 0; background: transparent; padding: 0; color: var(--accent-soft-text); font-size: 11.5px; cursor: pointer; text-align: left; }
+  .link:hover { text-decoration: underline; }
+  .settings-foot { display: flex; justify-content: flex-end; padding: 12px 24px; border-top: 1px solid var(--border); }
+  .settings-foot .btn-primary { width: 96px; flex: none; }
+
+  /* ================= state board ================= */
+  .states-board { position: absolute; inset: 0; overflow: hidden; padding: 22px 26px; background: var(--paper-deep); }
+  .sb-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sb-title { font-size: 18px; font-weight: 600; letter-spacing: -.3px; }
+  .sb-sub { font-size: 11px; color: var(--ink-tertiary); }
+  .sb-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px;
+    height: calc(100% - 52px); }
+  .sb-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px 18px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
+  .sb-panel h3 { margin: 0 0 4px; font: 600 9.5px/1 "Inter", "Segoe UI", sans-serif; letter-spacing: 1.4px; color: var(--ink-tertiary); text-transform: uppercase; }
+  .sb-panel p { margin: 0 0 12px; font-size: 10.5px; color: var(--ink-muted); }
+  .sb-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sb-swatch { display: flex; align-items: center; gap: 7px; font: 500 9.5px "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink-secondary); }
+  .sb-dot { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--border); }
+  .sb-dock { display: flex; align-items: center; gap: 1px; height: 52px; padding: 6px; border-radius: 16px;
+    border: 1px solid var(--chrome-border); background: var(--chrome-surface); box-shadow: var(--chrome-shadow); width: max-content; }
+  .sb-label { font-size: 9px; color: var(--ink-muted); margin: 2px 0 4px; }
+  .sb-panel.full { grid-column: 1 / -1; display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 18px; }
+  .sb-panel.full h3 { grid-column: 1 / -1; }
+  .swatch-line { display: flex; align-items: center; justify-content: space-between; padding: 6px 0;
+    border-bottom: 1px dashed var(--border); font-size: 10px; }
+  .swatch-line:last-child { border-bottom: 0; }
+  .swatch-line code { font: 500 9.5px "JetBrains Mono", "Cascadia Mono", Consolas, monospace; color: var(--ink-secondary); }
+  .focus-demo { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px;
+    background: var(--surface-alt); border: 1px solid var(--border); outline: 2px solid var(--focus); outline-offset: 2px;
+    font-size: 11px; color: var(--ink); }
+  .light-demo { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px; margin-top: 2px;
+    border-radius: 9px; background: linear-gradient(135deg, #FDFBF8 0%, #F1ECE4 52%, #DCD3C6 100%); }
+  .tool.is-hover { background: var(--chrome-hover); color: var(--chrome-ink); }
+  .tool.is-disabled { opacity: .38; }
+  .win-btn.is-hover { background: var(--chrome-hover); color: var(--chrome-ink); }
+  .win-btn.close.is-close-hover { background: var(--chrome-close-hover); color: #fff; }
+  .thumb.hover .thumb-img { opacity: .96; }
+  .nav.is-hover { color: var(--chrome-ink); background: var(--chrome-surface-strong); box-shadow: var(--chrome-shadow-strong); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.2 7.4A1.6 1.6 0 0 1 4.8 5.8h4.1l1.9 2.3h8.4a1.6 1.6 0 0 1 1.6 1.6v7.5a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2z"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="5.4" y="5.4" width="13.2" height="13.2" rx="1.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M5.5 9.5 12 16l6.5-6.5"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3"/><rect x="8.6" y="8.6" width="6.8" height="6.8" rx="1"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M19.6 12a7.6 7.6 0 1 1-2.2-5.4"/><path d="M20 4.2v4.6h-4.6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.2" y="5" width="17.6" height="14" rx="2"/><path d="M7.8 5v14M16.2 5v14M3.2 9.2h4.6M16.2 9.2h4.6M3.2 14.8h4.6M16.2 14.8h4.6"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><rect x="3.2" y="4.6" width="7.2" height="14.8" rx="1.6"/><rect x="13.6" y="4.6" width="7.2" height="14.8" rx="1.6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 5.6 18 12l-9.6 6.4z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.8 19.2h3.4l9.5-9.5a2.4 2.4 0 0 0-3.4-3.4l-9.5 9.5z"/><path d="M13.4 7.2l3.4 3.4"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4.2 9V5.6a1.4 1.4 0 0 1 1.4-1.4H9M15 4.2h3.4a1.4 1.4 0 0 1 1.4 1.4V9M19.8 15v3.4a1.4 1.4 0 0 1-1.4 1.4H15M9 19.8H5.6a1.4 1.4 0 0 1-1.4-1.4V15"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4.6 8.2h14.8M4.6 15.8h14.8"/><circle cx="9.2" cy="8.2" r="2.1"/><circle cx="15" cy="15.8" r="2.1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2"/><circle cx="9" cy="9.6" r="1.5"/><path d="m4.6 17.4 4.8-4.4 4 3.6 2.4-2.2 3.6 3.2"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.2 7.4A1.6 1.6 0 0 1 4.8 5.8h4.1l1.9 2.3h8.4a1.6 1.6 0 0 1 1.6 1.6v7.5a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M12 10.7v4.9M9.6 13.2h4.9"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.8 12a7.2 7.2 0 1 0 2.1-5.1"/><path d="M4.4 4.8v4.4H8.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.2 4.2L19 6.8"/></symbol>
+  <symbol id="i-chev-right-sm" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.5v10M8 11l4 4 4-4M5 19.5h14"/></symbol>
+</svg>
+
+<div class="toolbar" id="toolbar">
+  <span class="tag">交互稿 · 非实现</span>
+  <div class="group" id="themeGroup">
+    <button type="button" data-set-theme="white" aria-pressed="true">白色 White</button>
+    <button type="button" data-set-theme="paper" aria-pressed="false">现状 Light</button>
+    <button type="button" data-set-theme="dark" aria-pressed="false">深色 Dark</button>
+  </div>
+  <div class="sep"></div>
+  <select id="stateSelect" aria-label="切换界面状态"></select>
+</div>
+
+<div class="board-note">
+  <b>白色主题 · 交互视觉稿</b>
+  <span>用上方按钮切换主题与界面状态；截图时加 <code>?ui=0&amp;theme=white&amp;state=viewer</code>。</span>
+</div>
+
+<svg id="icons" width="0" height="0" style="display:none" aria-hidden="true"></svg>
+
+<div class="stage">
+  <div class="window" id="app" data-state="viewer">
+    <!-- ============ single canvas ============ -->
+    <div class="canvas" id="canvas">
+      <div class="canvas-inner">
+        <div class="photo" id="photo">
+          <img src="assets/sample-photo.jpg" alt="示例照片">
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ top chrome ============ -->
+    <div class="topbar" id="topbar">
+      <div class="chip chip-folder">
+        <svg class="ic"><use href="#i-folder"/></svg>
+        <span class="chip-name">images</span>
+        <span class="chip-count">2</span>
+      </div>
+      <div class="top-center">
+        <div class="file-chip">
+          <span class="file-name">a.jpg</span>
+          <span class="file-sep"></span>
+          <span class="file-meta">1600 × 1067 · 100%</span>
+          <span class="file-pos">01 / 02</span>
+        </div>
+      </div>
+      <div class="window-chip">
+        <button class="win-btn" title="切换到深色"><svg class="ic"><use href="#i-sun"/></svg></button>
+        <button class="win-btn"><svg class="ic"><use href="#i-min"/></svg></button>
+        <button class="win-btn"><svg class="ic"><use href="#i-max"/></svg></button>
+        <button class="win-btn close"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+
+    <!-- ============ prev / next ============ -->
+    <button class="nav prev" aria-label="上一张"><svg class="ic"><use href="#i-chev-left"/></svg></button>
+    <button class="nav next" aria-label="下一张"><svg class="ic"><use href="#i-chev-right"/></svg></button>
+
+    <!-- ============ bottom dock ============ -->
+    <div class="dock" id="dock">
+      <button class="tool" title="缩小"><svg class="ic"><use href="#i-minus"/></svg></button>
+      <button class="dock-zoom" title="缩放级别">100%</button>
+      <button class="tool" title="放大"><svg class="ic"><use href="#i-plus"/></svg></button>
+      <span class="dock-div"></span>
+      <button class="tool" title="适应窗口"><svg class="ic"><use href="#i-fit"/></svg></button>
+      <button class="tool wide" title="实际大小"><span class="tool-text">1:1</span></button>
+      <span class="dock-div"></span>
+      <button class="tool" title="顺时针旋转"><svg class="ic"><use href="#i-rotate"/></svg></button>
+      <button class="tool" id="dockInfo" title="信息面板"><svg class="ic"><use href="#i-info"/></svg></button>
+      <button class="tool" id="dockFilm" title="胶片条"><svg class="ic"><use href="#i-film"/></svg></button>
+      <button class="tool" id="dockDual" title="双画布"><svg class="ic"><use href="#i-split"/></svg></button>
+      <button class="tool" title="幻灯片"><svg class="ic"><use href="#i-play"/></svg></button>
+      <span class="dock-div"></span>
+      <button class="tool" id="dockEdit" title="编辑"><svg class="ic"><use href="#i-edit"/></svg></button>
+      <button class="tool" title="全屏"><svg class="ic"><use href="#i-full"/></svg></button>
+      <button class="tool" title="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+    </div>
+
+    <!-- ============ filmstrip drawer ============ -->
+    <div class="filmstrip" id="filmstrip">
+      <div class="film-head">
+        <span class="film-title">胶片条</span>
+        <span class="film-count">2 张 · 点击切换</span>
+        <button class="film-close" title="收起"><svg class="ic"><use href="#i-chev-down"/></svg></button>
+      </div>
+      <div class="film-list">
+        <div class="thumb current">
+          <div class="thumb-img"><img src="assets/sample-photo.jpg" alt=""></div>
+          <div class="thumb-name">a.jpg</div>
+        </div>
+        <div class="thumb">
+          <div class="thumb-img"><img src="assets/sample-photo.jpg" alt=""></div>
+          <div class="thumb-name">b.jpg</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ information drawer ============ -->
+    <div class="drawer" id="infoDrawer">
+      <div class="drawer-head">
+        <span class="eyebrow">信息</span>
+        <button class="drawer-close" title="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="drawer-body">
+        <div class="info-sec">
+          <div class="sec-label">文件</div>
+          <div class="info-row"><dt>文件名</dt><dd>a.jpg</dd></div>
+          <div class="info-row"><dt>完整路径</dt><dd class="mono info-path">C:\Users\11019\AppData\Local\Temp\airglance-capture-b5bb3699a4d8d49863d0b8f7f7286\images\a.jpg</dd></div>
+          <div class="info-row"><dt>文件大小</dt><dd>50 KB</dd></div>
+          <div class="info-row"><dt>修改时间</dt><dd class="mono">2026-11-17 20:27</dd></div>
+        </div>
+        <div class="info-sec">
+          <div class="sec-label">图片</div>
+          <div class="info-row"><dt>尺寸</dt><dd class="mono">1600 × 1067</dd></div>
+          <div class="info-row"><dt>格式</dt><dd>JPEG</dd></div>
+          <div class="info-row"><dt>位深</dt><dd class="mono">8 位</dd></div>
+        </div>
+        <div class="info-sec">
+          <div class="sec-label">色彩</div>
+          <div class="info-row"><dt>色彩空间</dt><dd>sRGB</dd></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ analysis drawer ============ -->
+    <div class="drawer" id="analysisDrawer">
+      <div class="drawer-head">
+        <span class="eyebrow">分析</span>
+        <button class="drawer-close" title="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="tabs">
+        <button class="tab active">直方图</button>
+        <button class="tab">色彩</button>
+        <button class="tab">画质</button>
+        <button class="tab">数据</button>
+      </div>
+      <div class="drawer-body">
+        <div class="seg-chips">
+          <button class="seg-chip active">亮度</button>
+          <button class="seg-chip">RGB</button>
+          <button class="seg-chip">色相</button>
+          <button class="seg-chip">饱和度</button>
+        </div>
+        <div class="chart-card">
+          <svg class="chart" id="histChart" viewBox="0 0 294 190" preserveAspectRatio="none"></svg>
+          <div class="axis-row"><span>0</span><span>128</span><span>255</span></div>
+        </div>
+        <div class="stats">
+          <div><div class="stat-label">均值</div><div class="stat-value">78.4</div></div>
+          <div><div class="stat-label">中位数</div><div class="stat-value">79</div></div>
+          <div><div class="stat-label">标准差</div><div class="stat-value">30.9</div></div>
+        </div>
+        <div class="clip-cards">
+          <div class="clip-card">
+            <div class="clip-title"><span class="clip-dot" style="background:var(--ink-muted)"></span>阴影</div>
+            <div class="clip-value">0.0% <small>≤ 2</small></div>
+          </div>
+          <div class="clip-card">
+            <div class="clip-title"><span class="clip-dot" style="background:var(--coral)"></span>高光</div>
+            <div class="clip-value">0.0% <small>≥ 253</small></div>
+          </div>
+        </div>
+        <div class="zone-head"><span class="zone-title">色调区域</span><span class="zone-switch">● → 10</span></div>
+        <div class="zones">
+          <div class="zone"><div class="zone-bar" style="height:4%"></div><div class="zone-cap"><div class="zone-name">阴影</div><div class="zone-count">0</div></div></div>
+          <div class="zone"><div class="zone-bar on" style="height:38%"></div><div class="zone-cap"><div class="zone-name">暗部</div><div class="zone-count">2</div></div></div>
+          <div class="zone"><div class="zone-bar on" style="height:52%"></div><div class="zone-cap"><div class="zone-name">中间调</div><div class="zone-count">5</div></div></div>
+          <div class="zone"><div class="zone-bar on" style="height:28%"></div><div class="zone-cap"><div class="zone-name">亮部</div><div class="zone-count">3</div></div></div>
+          <div class="zone"><div class="zone-bar" style="height:10%"></div><div class="zone-cap"><div class="zone-name">高光</div><div class="zone-count">0</div></div></div>
+        </div>
+        <div class="note"><b>硬裁剪：</b>0 = 0.0% · 255 = 0.0%<br>低饱和像素已从色相统计中排除。亮度使用 sRGB 编码值，不做线性化。</div>
+      </div>
+      <div class="drawer-foot">基于 1400 × 934 的预览图计算</div>
+    </div>
+
+    <!-- ============ dual canvas ============ -->
+    <div class="dual-root">
+      <div class="dual-pane a active">
+        <div class="dual-frame"></div>
+        <div class="dual-canvas">
+          <div class="photo"><img src="assets/sample-photo.jpg" alt=""></div>
+        </div>
+        <div class="dual-top">
+          <div class="ab-badge">A</div>
+          <div class="dual-chip"><svg class="ic"><use href="#i-folder"/></svg><span class="chip-name">Burst-2026</span><span class="chip-count">27</span></div>
+          <div class="dual-file">
+            <span class="file-name">DSC_0142.jpg</span><span class="file-sep"></span>
+            <span class="file-meta">1600 × 1067 · 71%</span><span class="file-pos">03 / 27</span>
+          </div>
+        </div>
+        <div class="dual-nav">
+          <div class="ab-badge">A</div>
+          <button class="nav-btn"><svg class="ic"><use href="#i-chev-left"/></svg></button>
+          <button class="nav-btn"><svg class="ic"><use href="#i-chev-right"/></svg></button>
+        </div>
+      </div>
+      <div class="dual-pane b">
+        <div class="dual-frame"></div>
+        <div class="dual-canvas">
+          <div class="photo"><img src="assets/sample-photo.jpg" alt=""></div>
+        </div>
+        <div class="dual-top">
+          <div class="ab-badge b">B</div>
+          <div class="dual-chip"><svg class="ic"><use href="#i-folder"/></svg><span class="chip-name">Saved Pictu…</span><span class="chip-count">2</span></div>
+          <div class="dual-file">
+            <span class="file-name">phot…jpg</span><span class="file-sep"></span>
+            <span class="file-meta">1600 × 1067 · 35%</span><span class="file-pos">02 / 02</span>
+          </div>
+        </div>
+        <div class="dual-nav">
+          <div class="ab-badge b">B</div>
+          <button class="nav-btn"><svg class="ic"><use href="#i-chev-left"/></svg></button>
+          <button class="nav-btn"><svg class="ic"><use href="#i-chev-right"/></svg></button>
+        </div>
+      </div>
+      <div class="dual-divider"></div>
+      <div class="dual-handle"><i></i><i></i><i></i></div>
+      <div style="position:absolute;top:16px;right:18px;z-index:40">
+        <div class="window-chip">
+          <button class="win-btn" title="切换到深色"><svg class="ic"><use href="#i-sun"/></svg></button>
+          <button class="win-btn"><svg class="ic"><use href="#i-min"/></svg></button>
+          <button class="win-btn"><svg class="ic"><use href="#i-max"/></svg></button>
+          <button class="win-btn close"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div class="dock" style="z-index:50">
+        <span class="ab-badge" style="width:30px;height:30px;margin:0 5px 0 3px">A</span>
+        <button class="tool" title="缩小"><svg class="ic"><use href="#i-minus"/></svg></button>
+        <button class="dock-zoom" title="缩放级别">41%</button>
+        <button class="tool" title="放大"><svg class="ic"><use href="#i-plus"/></svg></button>
+        <span class="dock-div"></span>
+        <button class="tool" title="适应窗口"><svg class="ic"><use href="#i-fit"/></svg></button>
+        <button class="tool wide" title="实际大小"><span class="tool-text">1:1</span></button>
+        <span class="dock-div"></span>
+        <button class="tool" title="顺时针旋转"><svg class="ic"><use href="#i-rotate"/></svg></button>
+        <button class="tool" title="信息面板"><svg class="ic"><use href="#i-info"/></svg></button>
+        <button class="tool" title="胶片条"><svg class="ic"><use href="#i-film"/></svg></button>
+        <button class="tool active" title="双画布"><svg class="ic"><use href="#i-split"/></svg></button>
+        <button class="tool" title="幻灯片"><svg class="ic"><use href="#i-play"/></svg></button>
+        <span class="dock-div"></span>
+        <button class="tool" title="全屏"><svg class="ic"><use href="#i-full"/></svg></button>
+        <button class="tool" title="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </div>
+    </div>
+
+    <!-- ============ edit drawer ============ -->
+    <div class="edit-drawer">
+      <div class="edit-head">
+        <div>
+          <div class="edit-eyebrow">Non-destructive</div>
+          <div class="edit-title">编辑</div>
+          <div class="edit-sub">更改会保留在本次会话，原文件不会被修改。</div>
+        </div>
+        <button class="drawer-close" title="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="edit-body">
+        <div class="edit-section first">
+          <div class="edit-section-head">
+            <span class="edit-section-title">变换</span>
+            <button class="edit-link">重置</button>
+          </div>
+          <div class="transform-grid">
+            <button class="transform-btn"><svg class="ic"><use href="#i-rotate"/></svg>左转</button>
+            <button class="transform-btn"><svg class="ic" style="transform:scaleX(-1)"><use href="#i-rotate"/></svg>右转</button>
+            <button class="transform-btn"><svg class="ic"><use href="#i-split"/></svg>水平翻转</button>
+            <button class="transform-btn"><svg class="ic" style="transform:rotate(90deg)"><use href="#i-split"/></svg>垂直翻转</button>
+          </div>
+        </div>
+        <div class="edit-section">
+          <div class="edit-section-head">
+            <span class="edit-section-title">裁剪</span>
+            <button class="edit-link">重置裁剪</button>
+          </div>
+          <div class="crop-chips">
+            <button class="crop-chip active">自由</button>
+            <button class="crop-chip">原比例</button>
+            <button class="crop-chip">1:1</button>
+            <button class="crop-chip">4:3</button>
+            <button class="crop-chip">16:9</button>
+          </div>
+          <div class="toggle-row">
+            <span>裁剪叠层</span>
+            <span class="switch"></span>
+          </div>
+        </div>
+        <div class="edit-section">
+          <div class="edit-section-head">
+            <span class="edit-section-title">导出</span>
+          </div>
+          <button class="export-entry">
+            <span class="entry-icon"><svg class="ic"><use href="#i-download"/></svg></span>
+            <span style="flex:1;min-width:0">
+              <span class="entry-title">导出副本…</span>
+              <span class="entry-sub" style="display:block">JPEG、PNG 或 WebP · 调整尺寸 · 保留元数据</span>
+            </span>
+            <svg class="ic" style="width:13px;height:13px;color:var(--ink-tertiary)"><use href="#i-chev-right-sm"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="edit-foot">
+        <div class="safe-note"><svg class="ic"><use href="#i-check"/></svg>原图不会被修改</div>
+        <div class="edit-actions">
+          <button class="btn-secondary">取消</button>
+          <button class="btn-primary">导出副本…</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ export modal ============ -->
+    <div class="export-layer">
+      <div class="scrim"></div>
+      <div class="export-modal">
+        <div class="modal-head">
+          <div>
+            <div class="modal-eyebrow">Edit / Export</div>
+            <div class="modal-title">准备导出</div>
+            <div class="modal-sub">会写入一个新文件，原图不会被修改。</div>
+          </div>
+          <button class="drawer-close" title="关闭" style="margin-top:-4px"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="rule"></div>
+        <div class="modal-body">
+          <div class="well">
+            <div class="well-frame">
+              <img src="assets/sample-photo.jpg" alt="">
+              <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+            </div>
+            <div class="well-caption">4000 × 3000 · 裁剪预览</div>
+          </div>
+          <div class="modal-settings">
+            <div>
+              <div class="field-label">格式</div>
+              <div class="segmented">
+                <button aria-pressed="true">JPEG</button>
+                <button aria-pressed="false">PNG</button>
+                <button aria-pressed="false">WebP</button>
+              </div>
+            </div>
+            <div>
+              <div class="field-label">质量</div>
+              <div class="slider-row">
+                <div class="slider">
+                  <span class="track"></span><span class="fill"></span><span class="knob"></span>
+                </div>
+                <output>90</output>
+              </div>
+            </div>
+            <div>
+              <div class="field-label">尺寸</div>
+              <div class="row2">
+                <div class="select"><span>原始像素</span><svg class="ic"><use href="#i-chev-down"/></svg></div>
+                <div class="input mono" style="display:flex;align-items:center">4000</div>
+              </div>
+            </div>
+            <div>
+              <div class="field-label">文件名</div>
+              <div class="input mono" style="display:flex;align-items:center">DSCF0001-edited.jpg</div>
+            </div>
+            <div>
+              <div class="field-label">保存到</div>
+              <div class="path-row">
+                <div class="path-field">
+                  <svg class="ic"><use href="#i-folder"/></svg>
+                  <div class="input mono" style="display:flex;align-items:center;padding-left:30px">图片\2010\2010-04-29</div>
+                </div>
+                <button class="link-btn">更改…</button>
+              </div>
+              <div class="hint">将保存为 DSCF0001-edited.jpg（与原图相同文件夹）</div>
+            </div>
+            <label class="check-row">
+              <span class="checkbox"><svg class="ic"><use href="#i-check"/></svg></span>
+              <span>在支持时保留 EXIF 与 ICC 元数据</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <span class="modal-status">JPEG · quality 90 · 原始像素</span>
+          <div class="modal-actions">
+            <button class="btn-secondary">取消</button>
+            <button class="btn-primary">导出副本…</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ empty state ============ -->
+    <div class="empty-layer">
+      <div class="empty-brand"><i></i>AirGlance</div>
+      <div style="position:absolute;top:16px;right:18px">
+        <div class="window-chip">
+          <button class="win-btn" title="切换到深色"><svg class="ic"><use href="#i-sun"/></svg></button>
+          <button class="win-btn"><svg class="ic"><use href="#i-min"/></svg></button>
+          <button class="win-btn"><svg class="ic"><use href="#i-max"/></svg></button>
+          <button class="win-btn close"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div class="empty-card">
+        <div class="empty-icon"><svg class="ic"><use href="#i-folder-plus"/></svg></div>
+        <div class="empty-title">把图片或文件夹拖进来。</div>
+        <div class="empty-message">也支持从命令行、文件对话框或右键菜单打开。<br>JPEG、PNG、WebP、AVIF、GIF、TIFF、SVG、PSD 与相机 RAW 预览。</div>
+        <div class="empty-actions">
+          <button class="empty-primary"><svg class="ic"><use href="#i-folder"/></svg>打开文件夹</button>
+          <button class="empty-secondary"><svg class="ic"><use href="#i-image"/></svg>打开图片</button>
+        </div>
+        <div class="empty-shortcut">Ctrl+O · Ctrl+Shift+O · 拖放图片或文件夹</div>
+      </div>
+    </div>
+
+    <!-- ============ fullscreen ============ -->
+    <div class="fullscreen-layer">
+      <img src="assets/sample-photo.jpg" alt="">
+      <div class="fs-hint"><b>Esc</b> 退出全屏 · 移动鼠标显示控件</div>
+    </div>
+
+    <!-- ============ settings window ============ -->
+    <div class="settings-layer">
+      <div class="settings-window">
+        <div class="settings-head">
+          <span class="settings-title">设置</span>
+          <button class="drawer-close" title="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="rule" style="margin:0 24px"></div>
+        <div class="settings-body">
+          <div class="settings-section">
+            <div class="sec-label">外观</div>
+            <div class="settings-row">
+              <span class="settings-label">语言</span>
+              <div class="settings-combo"><span>简体中文</span><svg class="ic"><use href="#i-chev-down"/></svg></div>
+            </div>
+            <div class="settings-row">
+              <span class="settings-label">主题</span>
+              <div class="settings-combo"><span>白色</span><svg class="ic"><use href="#i-chev-down"/></svg></div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="sec-label">查看</div>
+            <div class="settings-row wide">
+              <span class="settings-label">透明区域显示棋盘格</span>
+              <span class="toggle on" style="justify-self:end"></span>
+            </div>
+            <div class="settings-row wide">
+              <span class="settings-label">切换图片时记住缩放</span>
+              <span class="toggle" style="justify-self:end"></span>
+            </div>
+            <div class="settings-row">
+              <span class="settings-label">幻灯片间隔</span>
+              <div class="settings-combo"><span>5 s</span><svg class="ic"><use href="#i-chev-down"/></svg></div>
+            </div>
+            <div class="settings-row wide">
+              <span class="settings-label">锁定缩放</span>
+              <span class="toggle" style="justify-self:end"></span>
+            </div>
+            <div class="settings-row">
+              <span class="settings-label">排序</span>
+              <div class="settings-combo"><span>文件名（升序）</span><svg class="ic"><use href="#i-chev-down"/></svg></div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="sec-label">缓存</div>
+            <div class="settings-caption">缩略图缓存保存在本机，30 天后自动清理。</div>
+            <div class="cache-row">
+              <span class="cache-value">12.4 MB</span>
+              <button class="btn-secondary" style="width:92px;height:32px;flex:none">清除缓存</button>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="sec-label">关于</div>
+            <div class="settings-caption">AirGlance 0.8.2 · MIT License</div>
+            <div class="settings-caption">没有账号，没有遥测，没有网络请求。</div>
+            <button class="link">GitHub</button>
+            <button class="link">第三方许可</button>
+          </div>
+        </div>
+        <div class="settings-foot"><button class="btn-primary">完成</button></div>
+      </div>
+    </div>
+
+    <!-- ============ component state board ============ -->
+    <div class="states-board">
+      <div class="sb-head"><span class="sb-title">白色主题 · 组件与状态</span><span class="sb-sub">所有浮层控件都从 26 个语义 token 生成，不再有硬编码深色玻璃</span></div>
+      <div class="sb-grid">
+        <div class="sb-panel">
+          <h3>顶部浮层</h3>
+          <p>白色玻璃 + 1 px 描边 + 柔和投影；深色图片上也不会脏。</p>
+          <div class="sb-row">
+            <div class="chip" style="height:34px"><svg class="ic"><use href="#i-folder"/></svg><span class="chip-name">images</span><span class="chip-count">2</span></div>
+          </div>
+          <div class="sb-row">
+            <div class="file-chip" style="height:34px"><span class="file-name">a.jpg</span><span class="file-sep"></span><span class="file-meta">1600 × 1067 · 100%</span><span class="file-pos">01 / 02</span></div>
+          </div>
+          <div class="sb-label">窗口按钮 · 默认 / hover / 关闭 hover</div>
+          <div class="sb-row">
+            <div class="window-chip" style="height:34px">
+              <button class="win-btn"><svg class="ic"><use href="#i-sun"/></svg></button>
+              <button class="win-btn is-hover"><svg class="ic"><use href="#i-min"/></svg></button>
+              <button class="win-btn"><svg class="ic"><use href="#i-max"/></svg></button>
+              <button class="win-btn close is-close-hover"><svg class="ic"><use href="#i-close"/></svg></button>
+            </div>
+          </div>
+          <div class="sb-label">浮层在浅色照片上的表现</div>
+          <div class="light-demo">
+            <div class="chip" style="height:32px"><svg class="ic"><use href="#i-folder"/></svg><span class="chip-name">images</span><span class="chip-count">2</span></div>
+            <div class="window-chip" style="height:32px">
+              <button class="win-btn" style="width:26px;height:26px"><svg class="ic"><use href="#i-sun"/></svg></button>
+              <button class="win-btn" style="width:26px;height:26px"><svg class="ic"><use href="#i-min"/></svg></button>
+              <button class="win-btn" style="width:26px;height:26px"><svg class="ic"><use href="#i-max"/></svg></button>
+              <button class="win-btn close" style="width:26px;height:26px"><svg class="ic"><use href="#i-close"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sb-panel">
+          <h3>底部 dock</h3>
+          <p>38 × 40 点击区；hover 提亮、active 用珊瑚浅底，zoom 用等宽字。</p>
+          <div class="sb-dock">
+            <button class="tool is-hover" title="hover"><svg class="ic"><use href="#i-minus"/></svg></button>
+            <button class="dock-zoom">100%</button>
+            <button class="tool" title="default"><svg class="ic"><use href="#i-plus"/></svg></button>
+            <span class="dock-div"></span>
+            <button class="tool is-active" title="active"><svg class="ic"><use href="#i-film"/></svg></button>
+            <button class="tool" title="default"><svg class="ic"><use href="#i-split"/></svg></button>
+            <button class="tool is-disabled" title="disabled"><svg class="ic"><use href="#i-edit"/></svg></button>
+          </div>
+          <div class="sb-label">状态：hover / active / disabled</div>
+          <div class="sb-row" style="margin-top:10px">
+            <div class="nav" style="position:static;transform:none;width:42px;height:42px"><svg class="ic"><use href="#i-chev-left"/></svg></div>
+            <div class="nav is-hover" style="position:static;transform:none;width:42px;height:42px"><svg class="ic"><use href="#i-chev-right"/></svg></div>
+            <span class="sb-label" style="margin:0 0 0 4px">上一张 / 下一张（46 px 圆）</span>
+          </div>
+        </div>
+
+        <div class="sb-panel">
+          <h3>胶片条</h3>
+          <p>抽屉改为白色表面；选中用 2 px 珊瑚描边，多选用珊瑚薄雾 + 内描边。</p>
+          <div class="sb-row" style="gap:10px">
+            <div class="thumb" style="width:92px"><div class="thumb-img"><img src="assets/sample-photo.jpg" alt=""></div><div class="thumb-name">default.jpg</div></div>
+            <div class="thumb hover" style="width:92px"><div class="thumb-img"><img src="assets/sample-photo.jpg" alt=""></div><div class="thumb-name">hover.jpg</div></div>
+            <div class="thumb current" style="width:92px"><div class="thumb-img"><img src="assets/sample-photo.jpg" alt=""></div><div class="thumb-name">current.jpg</div></div>
+            <div class="thumb selected" style="width:92px"><div class="thumb-wash"></div><div class="thumb-img"><img src="assets/sample-photo.jpg" alt=""></div><div class="thumb-name">selected.jpg</div></div>
+          </div>
+          <div class="sb-label">默认 / hover / 当前 / 多选</div>
+        </div>
+
+        <div class="sb-panel">
+          <h3>按钮与表单</h3>
+          <p>主按钮珊瑚底白字；次按钮白底描边；输入框用 3:1 描边 + 3 px 焦点光晕。</p>
+          <div class="sb-row">
+            <button class="btn-primary" style="width:104px;flex:none">主按钮</button>
+            <button class="btn-secondary" style="width:104px;flex:none">次按钮</button>
+            <button class="edit-link">文字链接</button>
+          </div>
+          <div class="sb-row">
+            <div class="input focus" style="width:140px;display:flex;align-items:center">聚焦输入框</div>
+            <div class="settings-combo" style="width:140px"><span>下拉选择</span><svg class="ic"><use href="#i-chev-down"/></svg></div>
+          </div>
+          <div class="sb-row" style="margin-top:10px">
+            <div class="segmented" style="grid-template-columns:repeat(3,64px)">
+              <button aria-pressed="true">JPEG</button>
+              <button aria-pressed="false">PNG</button>
+              <button aria-pressed="false">WebP</button>
+            </div>
+            <span class="toggle on"></span>
+          </div>
+        </div>
+
+        <div class="sb-panel">
+          <h3>反馈与焦点</h3>
+          <p>toast、加载与焦点环在白底与照片上都保持可读。</p>
+          <div class="sb-row"><span class="focus-demo"><svg class="ic" style="width:13px;height:13px"><use href="#i-info"/></svg>键盘焦点</span></div>
+          <div class="sb-row">
+            <span style="display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--chrome-shadow);font-size:10.5px;color:var(--ink-secondary)">
+              <svg class="ic" style="width:12px;height:12px;color:var(--teal)"><use href="#i-check"/></svg>已复制到剪贴板
+            </span>
+          </div>
+          <div class="sb-row">
+            <span style="display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent-soft-pressed);font-size:10.5px;color:var(--accent-soft-text)">
+              <svg class="ic" style="width:12px;height:12px"><use href="#i-info"/></svg>正在解码区域 2 / 6
+            </span>
+          </div>
+        </div>
+
+        <div class="sb-panel">
+          <h3>颜色 token</h3>
+          <p>白色主题的对照值；括号内为白底对比度。</p>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#171B22"></i>Ink</span><code>#171B22 · 17.3</code></div>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#59616D"></i>InkSecondary</span><code>#59616D · 6.0</code></div>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#687080"></i>InkTertiary</span><code>#687080 · 4.7</code></div>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#D1442C"></i>Coral</span><code>#D1442C · 4.6</code></div>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#8B95A1"></i>ControlBorder</span><code>#8B95A1 · 3.0</code></div>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#EDF0F4"></i>Canvas</span><code>#EDF0F4 · 照片底板</code></div>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#F6F7F9"></i>SurfaceAlt</span><code>#F6F7F9 · 浮层填充</code></div>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#E4E7EC"></i>Border</span><code>#E4E7EC · 发丝线</code></div>
+          <div class="swatch-line"><span class="sb-swatch"><i class="sb-dot" style="background:#FFF1ED"></i>AccentSoft</span><code>#FFF1ED · 选中底</code></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATES-INSERT -->
+  </div>
+</div>
+
+<script>
+(function () {
+  const app = document.getElementById('app');
+  const params = new URLSearchParams(location.search);
+  const states = [
+    ['viewer', '看图 · 默认'],
+    ['filmstrip', '胶片条展开'],
+    ['info', '信息抽屉'],
+    ['analysis', '分析抽屉'],
+    ['dual', '双画布 A/B'],
+    ['edit', '编辑抽屉'],
+    ['export', '导出副本'],
+    ['empty', '空状态'],
+    ['fullscreen', '全屏'],
+    ['settings', '设置'],
+    ['states', '组件状态板']
+  ];
+
+  const select = document.getElementById('stateSelect');
+  states.forEach(([key, label]) => {
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = label;
+    select.appendChild(option);
+  });
+
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.querySelectorAll('[data-set-theme]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.setTheme === theme));
+    });
+    // The window chip shows the current appearance (sun for light, moon for dark),
+    // matching the app's theme button.
+    document.querySelectorAll('.win-btn:first-child').forEach((button) => {
+      const use = button.querySelector('use');
+      if (use) use.setAttribute('href', theme === 'dark' ? '#i-moon' : '#i-sun');
+      button.title = theme === 'dark' ? '切换到浅色' : '切换到深色';
+    });
+    drawHistogram();
+  }
+
+  function setState(state) {
+    if (!states.some(([key]) => key === state)) state = 'viewer';
+    app.setAttribute('data-state', state);
+    select.value = state;
+  }
+
+  const requestedTheme = params.get('theme');
+  setTheme(['white', 'paper', 'dark'].includes(requestedTheme) ? requestedTheme : 'white');
+  setState(params.get('state') || 'viewer');
+  if (params.get('ui') === '0') document.body.classList.add('capture');
+
+  document.querySelectorAll('[data-set-theme]').forEach((button) => {
+    button.addEventListener('click', () => setTheme(button.dataset.setTheme));
+  });
+  select.addEventListener('change', () => setState(select.value));
+
+  // Interactive bits of the window itself.
+  const go = (state) => () => setState(state);
+  const on = (id, state) => { const el = document.getElementById(id); if (el) el.addEventListener('click', go(state)); };
+  on('dockInfo', 'info');
+  on('dockFilm', 'filmstrip');
+  on('dockDual', 'dual');
+  on('dockEdit', 'edit');
+  document.querySelectorAll('.film-close, .drawer-close').forEach((button) => {
+    button.addEventListener('click', go('viewer'));
+  });
+  document.querySelectorAll('.export-entry, .modal-actions .btn-primary').forEach((button) => {
+    button.addEventListener('click', go('export'));
+  });
+  document.querySelectorAll('.win-btn:first-child').forEach((button) => {
+    button.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      setTheme(current === 'dark' ? 'white' : 'dark');
+    });
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const index = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].indexOf(event.key);
+    if (index >= 0) setState(states[index][0]);
+    if (event.key === '0') setState(states[9][0]);
+    if (event.key === 'w' || event.key === 'W') setTheme('white');
+    if (event.key === 'p' || event.key === 'P') setTheme('paper');
+    if (event.key === 'd' || event.key === 'D') setTheme('dark');
+  });
+
+  // Deterministic luminance histogram used by the analysis drawer.
+  function drawHistogram() {
+    const svg = document.getElementById('histChart');
+    if (!svg) return;
+    const W = 294, H = 190, pad = 4, baseline = H - 1;
+    const bins = 128;
+    const values = new Array(bins).fill(0);
+    let seed = 7;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < bins; i++) {
+      const x = i / (bins - 1);
+      values[i] = 21 * Math.exp(-Math.pow((x - .16) / .018, 2))
+                + 41 * Math.exp(-Math.pow((x - .22) / .010, 2))
+                + 33 * Math.exp(-Math.pow((x - .27) / .012, 2))
+                + 26 * Math.exp(-Math.pow((x - .35) / .030, 2))
+                + 15 * Math.exp(-Math.pow((x - .52) / .016, 2))
+                + 12 * Math.exp(-Math.pow((x - .57) / .013, 2))
+                + 6 * Math.exp(-Math.pow((x - .47) / .06, 2))
+                + 2.4 * rand();
+    }
+    const max = Math.max(...values);
+    const step = W / bins;
+    let d = `M 0 ${baseline}`;
+    for (let i = 0; i < bins; i++) {
+      const x = i * step;
+      const y = baseline - (values[i] / max) * (H - pad * 2);
+      d += ` L ${x.toFixed(1)} ${y.toFixed(1)} L ${(x + step).toFixed(1)} ${y.toFixed(1)}`;
+    }
+    d += ` L ${W} ${baseline} Z`;
+    let grid = '';
+    for (const gx of [0, 73.5, 147, 220.5, 294]) {
+      grid += `<line class="grid" x1="${gx}" y1="0" x2="${gx}" y2="${baseline}"></line>`;
+    }
+    for (const gy of [47.5, 95, 142.5]) {
+      grid += `<line class="grid" x1="0" y1="${gy}" x2="${W}" y2="${gy}"></line>`;
+    }
+    svg.innerHTML = grid + `<path class="hist-fill" d="${d}"></path>`;
+  }
+})();
+</script>
+</body>
+</html>

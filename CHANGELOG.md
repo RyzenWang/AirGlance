@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-09
+
+### Changed
+
+- A neutral light theme is now available alongside the original warm and dark
+  themes. In the UI the neutral theme is "Light / 浅色", the original paper
+  palette is "Warm / 暖色", and the persisted values are `White` (neutral) and
+  `Warm` (paper). The follow-system choice is gone: the theme is always explicit.
+  Older settings store `Light` or `System`; both migrate to `Warm`, so existing
+  installs keep the warm appearance, while new installs start on Light. The
+  neutral palette uses white surfaces, a light neutral canvas and white floating
+  chrome (top chips, dock, filmstrip, previous/next arrows and the dual-canvas
+  headers). Its coral accent is deepened to `#D1442C`
+  so white text on it meets AA. In the neutral theme, photos get a 1 px frame
+  with a faint halo in window mode; fullscreen keeps the plain dark canvas and
+  the warm theme keeps its frameless photos.
+- The window theme button now cycles Light -> Dark -> Warm, and the settings
+  dropdown lists the three explicit themes. The warm theme is a custom
+  `ThemeVariant` that inherits Light, so stock Fluent controls keep following the
+  light palette.
+- Overlay chrome colors moved from hard-coded values in `Controls.axaml` and the
+  code-built views into `Chrome*` resources shared by the light, warm and dark
+  palettes. The warm and dark themes keep their original values.
+
+### Fixed
+
+- The transparency checkerboard setting now has an effect: the viewer binds the
+  `CheckerboardEnabled` flag and the checker brushes instead of leaving them
+  unset, so transparent images show the themed checkerboard behind them.
+- The edit drawer no longer renders at a double margin (top 164 / right 44) or
+  overlaps the bottom dock: the panel positions itself at top 82 / right 22 and
+  the dock is hidden while the drawer is open.
+
 ## [0.8.2] - 2026-12-07
 
 ### Added
@@ -799,6 +832,7 @@ First public release. AirGlance opens one folder at a time and shows one image a
 - PNG `eXIf` orientation is read for the information panel but is not applied to the displayed pixels. JPEG EXIF orientation is applied.
 - Windows MSIX packages require a real publisher certificate. The manifest publisher placeholder `CN=AirWorks` must be replaced with the Partner Center publisher before Store submission.
 
+[0.8.3]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.3
 [0.8.2]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.2
 [0.8.1]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.1
 [0.8.0]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.0

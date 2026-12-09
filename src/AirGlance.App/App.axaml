@@ -11,7 +11,15 @@
   </Application.Resources>
 
   <Application.Styles>
-    <FluentTheme />
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <!-- Stock Fluent controls (toggles, checkboxes, sliders, focus) use the
+             brand accent instead of the platform accent. -->
+        <ColorPaletteResources x:Key="Light" Accent="#D1442C" />
+        <!-- The warm theme is a custom variant that inherits this Light palette. -->
+        <ColorPaletteResources x:Key="Dark" Accent="#FF6B4E" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
     <StyleInclude Source="avares://AirGlance/Styles/Controls.axaml" />
   </Application.Styles>
 </Application>

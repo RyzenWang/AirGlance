@@ -43,4 +43,5 @@
   <StreamGeometry x:Key="IconFullscreen">M 4 9 V 4 H 9 M 20 9 V 4 H 15 M 4 15 V 20 H 9 M 20 15 V 20 H 15</StreamGeometry>
   <StreamGeometry x:Key="IconMoon">M 21 12.8 A 9 9 0 1 1 11.2 3 A 7 7 0 0 0 21 12.8 Z</StreamGeometry>
   <StreamGeometry x:Key="IconTheme">M 12 3.5 V 5.5 M 12 18.5 V 20.5 M 3.5 12 H 5.5 M 18.5 12 H 20.5 M 5.9 5.9 L 7.3 7.3 M 16.7 16.7 L 18.1 18.1 M 18.1 5.9 L 16.7 7.3 M 7.3 16.7 L 5.9 18.1 M 15.3 12 A 3.3 3.3 0 1 1 8.7 12 A 3.3 3.3 0 1 1 15.3 12 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconWarm">M 4 15.8 H 20 M 12 3.8 V 6 M 6.7 6.1 L 8.3 7.7 M 17.3 6.1 L 15.7 7.7 M 15.6 12.2 A 3.6 3.6 0 1 1 8.4 12.2 A 3.6 3.6 0 1 1 15.6 12.2 Z</StreamGeometry>
 </ResourceDictionary>

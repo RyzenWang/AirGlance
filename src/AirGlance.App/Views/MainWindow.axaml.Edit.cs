@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AirGlance.App.Controls;
 using AirGlance.App.Services;
+using AirGlance.App.Styles;
 using AirGlance.App.ViewModels;
 using AirGlance.Core.Files;
 using AirGlance.Core.Imaging;
@@ -254,7 +255,7 @@ public partial class MainWindow
 
         _exportScrim = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(148, 10, 8, 6)),
+            Background = ThemeResources.Brush("Scrim", Color.FromArgb(148, 10, 8, 6)),
             IsHitTestVisible = true
         };
         _exportScrim.SetValue(Panel.ZIndexProperty, 65);

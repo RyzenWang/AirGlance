@@ -100,7 +100,7 @@ public sealed class SettingsServiceTests : IDisposable
         var settings = service.Load();
 
         Assert.Contains(settings.Language, new[] { "en", "zh-CN" });
-        Assert.Equal("System", settings.Theme);
+        Assert.Equal("White", settings.Theme);
         Assert.Equal("name", settings.Sort);
         Assert.Equal(5, settings.SlideshowSeconds);
         Assert.True(settings.RememberZoom);
@@ -135,6 +135,31 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void White_theme_roundtrips()
+    {
+        var service = new SettingsService(_folder);
+        service.Save(new AppSettings { Theme = "White" });
+
+        Assert.Equal("White", service.Load().Theme);
+    }
+
+    [Fact]
+    public void Legacy_light_theme_is_migrated_to_warm()
+    {
+        File.WriteAllText(Path.Combine(_folder, "settings.json"), "{\"theme\":\"Light\"}");
+
+        Assert.Equal("Warm", new SettingsService(_folder).Load().Theme);
+    }
+
+    [Fact]
+    public void Removed_system_theme_is_migrated_to_warm()
+    {
+        File.WriteAllText(Path.Combine(_folder, "settings.json"), "{\"theme\":\"System\"}");
+
+        Assert.Equal("Warm", new SettingsService(_folder).Load().Theme);
+    }
+
+    [Fact]
     public void Invalid_values_are_repaired()
     {
         var service = new SettingsService(_folder);
@@ -154,7 +179,7 @@ public sealed class SettingsServiceTests : IDisposable
         var loaded = service.Load();
 
         Assert.Equal("en", loaded.Language);
-        Assert.Equal("System", loaded.Theme);
+        Assert.Equal("White", loaded.Theme);
         Assert.Equal("name", loaded.Sort);
         Assert.Equal(5, loaded.SlideshowSeconds);
         Assert.Equal("fit", loaded.ZoomMode);
@@ -170,7 +195,7 @@ public sealed class SettingsServiceTests : IDisposable
 
         var settings = new SettingsService(_folder).Load();
 
-        Assert.Equal("System", settings.Theme);
+        Assert.Equal("White", settings.Theme);
         Assert.Equal(5, settings.SlideshowSeconds);
     }
 
@@ -221,6 +246,6 @@ public sealed class SettingsServiceTests : IDisposable
 
         var loaded = await service.LoadAsync();
 
-        Assert.Equal("System", loaded.Theme);
+        Assert.Equal("White", loaded.Theme);
     }
 }

@@ -100,6 +100,8 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
 
     private bool _chromeVisible = true;
 
+    private bool _checkerboardSetting;
+
     private readonly Button _infoTabA;
 
     private readonly Button _infoTabB;
@@ -140,6 +142,7 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
         _thumbnailService = new ThumbnailService(services.Thumbnails);
         Focusable = true;
         ClipToBounds = true;
+        _checkerboardSetting = services.Settings.Checkerboard;
 
         _a = CreatePane(0);
         _b = CreatePane(1);
@@ -216,6 +219,17 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
         Active.Bitmap ?? Active.Animation?.Frames.FirstOrDefault();
 
     public bool HasAnyImage => _a.CurrentPath is not null || _b.CurrentPath is not null;
+
+    /// <summary>Applies a checkerboard setting changed while the dual view is cached.</summary>
+    public void SetCheckerboardEnabled(bool enabled)
+    {
+        _checkerboardSetting = enabled;
+        ApplyCheckerboard(_a);
+        ApplyCheckerboard(_b);
+    }
+
+    private void ApplyCheckerboard(PaneSlot pane) =>
+        pane.Viewer.CheckerboardEnabled = _checkerboardSetting && pane.Metadata?.HasAlpha == true;
 
     public bool HasOverlay => _infoVisible || _filmstripVisible || _menuVisible;
 
