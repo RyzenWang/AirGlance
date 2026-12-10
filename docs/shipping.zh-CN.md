@@ -19,9 +19,9 @@
 | Windows x64 MSIX | `AirGlance_1.0.2.0_x64.msix` | 仓库中无 | `packaging/msix/Build-Msix.ps1` / `store.yml` | Microsoft Store / Partner Center |
 | Windows arm64 MSIX | `AirGlance_1.0.2.0_arm64.msix` | 仓库中无 | 仅本地用 `packaging/msix/Build-Msix.ps1` 构建；`store.yml` 只构建 x64 | 未提交到 Store |
 
-上表是 0.7.0 的快照。归档文件名使用三段式产品版本，MSIX 文件名使用四段式包版本，所以当前版本的文件是 `AirGlance-0.8.3-*.zip` 与 `AirGlance_1.0.7.0_x64.msix`。`win-x64`、`win-arm64`、`osx-x64`、`osx-arm64`、`linux-x64` 和 `linux-arm64` 是 .NET 的运行时标识符。
+上表是 0.7.0 的快照。归档文件名使用三段式产品版本，MSIX 文件名使用四段式包版本，所以当前版本的文件是 `AirGlance-0.8.3-*.zip` 与 `AirGlance_1.0.8.0_x64.msix`。`win-x64`、`win-arm64`、`osx-x64`、`osx-arm64`、`linux-x64` 和 `linux-arm64` 是 .NET 的运行时标识符。
 
-> **当前 Store 包（0.8.2）：** Store 包为 `AirGlance_1.0.7.0_x64.msix`，已为 0.8.2 提交准备好。下面的流程以 0.7.0 为例，当前的上传说明见 [packaging/msix/STORE-UPDATE-0.8.2.md](../packaging/msix/STORE-UPDATE-0.8.2.md)。
+> **当前 Store 包（0.8.3）：** Store 包为 `AirGlance_1.0.8.0_x64.msix`，已为 0.8.3 提交准备好。下面的流程以 0.7.0 为例，当前的上传说明见 [packaging/msix/STORE-UPDATE-0.8.3.md](../packaging/msix/STORE-UPDATE-0.8.3.md)。
 
 发布工作流只发布六个便携归档：Windows 的 x64/arm64 zip、macOS 的 x64/arm64 zip 和 Linux 的 x64/arm64 tar.gz。它会拒绝 MSIX 文件，因此 Store 包绝不会出现在公开的 GitHub 发布中。MSIX 文件由 `store.yml` 构建，用于 Store 审核和 Partner Center。
 

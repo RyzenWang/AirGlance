@@ -14,6 +14,16 @@
   <a href="https://github.com/RyzenWang/AirGlance/releases/latest">最新发布</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/RyzenWang/AirGlance/actions/workflows/build.yml">
+    <img alt="CI" src="https://github.com/RyzenWang/AirGlance/actions/workflows/build.yml/badge.svg" />
+  </a>
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square" />
+  <img alt="Avalonia 11" src="https://img.shields.io/badge/Avalonia-11.3-8B44AC?style=flat-square" />
+  <img alt="MIT 许可证" src="https://img.shields.io/badge/license-MIT-2E6F63?style=flat-square" />
+  <img alt="平台" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-E3563B?style=flat-square" />
+</p>
+
 AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。它一次打开一个文件夹、显示一张图片，不用标签页、图库或工作区就能浏览其余图片。当前版本是 0.8.3。它刻意保持小巧。
 
 > **Windows：** 推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) 安装，更新由商店负责。商店版本可能落后于 GitHub Release；Windows、macOS 和 Linux 的便携包仍可在 [GitHub Releases](https://github.com/RyzenWang/AirGlance/releases/latest) 下载。
