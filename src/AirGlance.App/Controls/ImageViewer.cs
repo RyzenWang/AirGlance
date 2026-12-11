@@ -437,7 +437,7 @@ public sealed class ImageViewer : Control
         _tiles = null;
         _animation = animation;
         _animationIndex = 0;
-        Source = animation.Frames[0];
+        Source = animation.GetFrame(0);
         SourcePixelWidth = animation.SourceWidth;
         SourcePixelHeight = animation.SourceHeight;
         ImageScale = animation.Scale <= 0 ? 1.0 : animation.Scale;
@@ -486,7 +486,20 @@ public sealed class ImageViewer : Control
         }
 
         _animationIndex = (_animationIndex + 1) % _animation.FrameCount;
-        Source = _animation.Frames[_animationIndex];
+        WriteableBitmap frame;
+        try
+        {
+            frame = _animation.GetFrame(_animationIndex);
+        }
+        catch (Exception)
+        {
+            // Frames come from the file on demand, so a deleted or truncated file ends the
+            // playback instead of throwing on the dispatcher.
+            StopAnimation();
+            return;
+        }
+
+        Source = frame;
         _animationTimer.Interval = TimeSpan.FromMilliseconds(
             Math.Clamp(_animation.DelaysMilliseconds[_animationIndex], 20, 10_000));
         InvalidateVisual();
@@ -1413,7 +1426,5 @@ public sealed class ImageViewer : Control
         public bool IsValid => Zoom > 0 && ImageWidth > 0 && ImageHeight > 0;
     }
 }
-
-
 
 

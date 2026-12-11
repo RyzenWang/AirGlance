@@ -67,7 +67,7 @@ public sealed partial class DualCanvasView
             var (targetWidth, targetHeight) = PanePreviewTarget(pane);
             var metadata = await Task.Run(() => ImageDecoder.ReadMetadata(path), token);
             var animation = metadata.IsAnimated
-                ? await _services.Images.DecodeAnimationAsync(path, targetWidth, targetHeight, token)
+                ? await _services.Images.DecodeAnimationAsync(path, token)
                 : null;
             DecodedBitmap? still = null;
             if (animation is null)
@@ -91,23 +91,18 @@ public sealed partial class DualCanvasView
             ApplyCheckerboard(pane);
             if (animation is not null)
             {
-                var frames = new List<WriteableBitmap>(animation.Frames.Count);
-                foreach (var frame in animation.Frames)
+                try
                 {
-                    frames.Add(BitmapFactory.FromDecoded(frame));
+                    var animated = new AnimatedImage(animation);
+                    pane.Animation = animated;
+                    pane.Bitmap = null;
+                    pane.Viewer.SetAnimation(animated, resetView: true);
                 }
-
-                var first = animation.Frames[0];
-                var animated = new AnimatedImage(
-                    frames,
-                    animation.DelaysMilliseconds,
-                    first.SourceWidth,
-                    first.SourceHeight,
-                    first.Scale,
-                    animation.RepetitionCount);
-                pane.Animation = animated;
-                pane.Bitmap = null;
-                pane.Viewer.SetAnimation(animated, resetView: true);
+                catch
+                {
+                    animation.Dispose();
+                    throw;
+                }
             }
             else
             {

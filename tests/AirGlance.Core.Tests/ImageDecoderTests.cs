@@ -161,15 +161,51 @@ public sealed class ImageDecoderTests
     [Fact]
     public void Animated_gif_decodes_every_frame_and_delay()
     {
-        var animation = ImageDecoder.DecodeAnimation(Asset("animated.gif"), 40, 40);
+        using var animation = ImageDecoder.DecodeAnimation(Asset("animated.gif"));
 
         Assert.NotNull(animation);
         Assert.Equal(3, animation.FrameCount);
         Assert.Equal([100, 100, 100], animation.DelaysMilliseconds);
-        Assert.Equal(40, animation.Frames[0].Width);
-        Assert.Equal("red", Classify(Pixel(animation.Frames[0], 20, 20)));
-        Assert.Equal("teal", Classify(Pixel(animation.Frames[1], 20, 20)));
-        Assert.Equal("yellow", Classify(Pixel(animation.Frames[2], 20, 20)));
+        Assert.Equal(40, animation.SourceWidth);
+        Assert.Equal("red", Classify(Pixel(animation.GetFrame(0), 20, 20)));
+        Assert.Equal("teal", Classify(Pixel(animation.GetFrame(1), 20, 20)));
+        Assert.Equal("yellow", Classify(Pixel(animation.GetFrame(2), 20, 20)));
+    }
+
+    /// <summary>
+    /// Frames are composited on demand, so a request that is not the next one in
+    /// sequence has to rewind the stream. The pixels must still match sequential
+    /// playback, which is what pinned the disposal and blend handling to the codec.
+    /// </summary>
+    [Fact]
+    public void Animated_gif_frames_can_be_requested_out_of_order()
+    {
+        using var animation = ImageDecoder.DecodeAnimation(Asset("animated.gif"));
+
+        Assert.NotNull(animation);
+        Assert.Equal("yellow", Classify(Pixel(animation.GetFrame(2), 20, 20)));
+        Assert.Equal("teal", Classify(Pixel(animation.GetFrame(1), 20, 20)));
+        Assert.Equal("red", Classify(Pixel(animation.GetFrame(0), 20, 20)));
+    }
+
+    /// <summary>
+    /// Frames stay at the file's own size: the animation used to be downscaled whenever
+    /// the frame count pushed it past a pixel budget, which showed a long GIF blurred.
+    /// </summary>
+    [Fact]
+    public void Animated_gif_frames_keep_the_file_resolution()
+    {
+        using var animation = ImageDecoder.DecodeAnimation(Asset("animated.gif"));
+
+        Assert.NotNull(animation);
+        for (var index = 0; index < animation.FrameCount; index++)
+        {
+            var frame = animation.GetFrame(index);
+            Assert.Equal(animation.SourceWidth, frame.Width);
+            Assert.Equal(animation.SourceHeight, frame.Height);
+            Assert.Equal(animation.SourceWidth, frame.SourceWidth);
+            Assert.Equal(1.0, frame.Scale);
+        }
     }
 
     [Fact]
@@ -184,7 +220,7 @@ public sealed class ImageDecoderTests
     [Fact]
     public void Still_image_has_no_animation()
     {
-        Assert.Null(ImageDecoder.DecodeAnimation(Asset("alpha.png"), 40, 40));
+        Assert.Null(ImageDecoder.DecodeAnimation(Asset("alpha.png")));
     }
 
     [Fact]
@@ -294,17 +330,17 @@ public sealed class ImageDecoderTests
     [Fact]
     public void Animated_webp_decodes_every_frame_and_delay()
     {
-        var animation = ImageDecoder.DecodeAnimation(Asset("animated.webp"), 40, 40);
+        using var animation = ImageDecoder.DecodeAnimation(Asset("animated.webp"));
 
         Assert.NotNull(animation);
-        Assert.Equal(3, animation!.FrameCount);
+        Assert.Equal(3, animation.FrameCount);
         Assert.Equal([100, 200, 300], animation.DelaysMilliseconds);
 
-        var first = Pixel(animation.Frames[0], 20, 20);
+        var first = Pixel(animation.GetFrame(0), 20, 20);
         Assert.True(first.R > 180 && first.G < 90 && first.B < 90, "frame 1 should be red");
-        var second = Pixel(animation.Frames[1], 20, 20);
+        var second = Pixel(animation.GetFrame(1), 20, 20);
         Assert.True(second.G > 150 && second.R < 90, "frame 2 should be green");
-        var third = Pixel(animation.Frames[2], 20, 20);
+        var third = Pixel(animation.GetFrame(2), 20, 20);
         Assert.True(third.B > 150 && third.R < 90, "frame 3 should be blue");
     }
 

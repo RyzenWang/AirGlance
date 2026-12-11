@@ -69,10 +69,8 @@ public sealed class ImageLoadService
 
     public Task<DecodedAnimation?> DecodeAnimationAsync(
         string path,
-        int maxWidth,
-        int maxHeight,
         CancellationToken cancellationToken) =>
-        Task.Run(() => ImageDecoder.DecodeAnimation(path, maxWidth, maxHeight, cancellationToken), cancellationToken);
+        Task.Run(() => ImageDecoder.DecodeAnimation(path, cancellationToken), cancellationToken);
 
     public void Clear()
     {

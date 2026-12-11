@@ -216,7 +216,7 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
     public string? PanePath(int paneIndex) => Pane(paneIndex).CurrentPath;
 
     public WriteableBitmap? ActiveBitmap =>
-        Active.Bitmap ?? Active.Animation?.Frames.FirstOrDefault();
+        Active.Bitmap ?? Active.Animation?.GetFrame(0);
 
     public bool HasAnyImage => _a.CurrentPath is not null || _b.CurrentPath is not null;
 

@@ -212,7 +212,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public string? CurrentFilePath => _currentPath;
 
-    public WriteableBitmap? CurrentBitmap => _currentAnimation?.Frames[0] ?? _currentBitmap;
+    public WriteableBitmap? CurrentBitmap => _currentAnimation?.GetFrame(0) ?? _currentBitmap;
 
     public bool IsTiled => _tiledSource is not null;
 
@@ -1210,28 +1210,35 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _metadataCache[path] = metadata;
             var (targetWidth, targetHeight) = PreviewTarget();
 
-            // An animated GIF is decoded as a frame set; the ordinary preview cache
-            // only holds the first frame and must not replace the animation.
+            // An animated GIF is a frame stream rather than a decoded bitmap; the
+            // ordinary preview cache only holds the first frame and must not replace it.
             if (metadata.IsAnimated)
             {
                 var animationStopwatch = Stopwatch.StartNew();
-                var animation = await _loader.DecodeAnimationAsync(
-                    path,
-                    targetWidth,
-                    targetHeight,
-                    cancellationToken);
+                var animation = await _loader.DecodeAnimationAsync(path, cancellationToken);
                 animationStopwatch.Stop();
                 if (animation is not null)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (version != _loadVersion)
+                    try
                     {
-                        return;
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (version != _loadVersion)
+                        {
+                            return;
+                        }
+
+                        _metadata = metadata;
+                        LastDecodeMilliseconds = animationStopwatch.Elapsed.TotalMilliseconds;
+                        PresentAnimation(animation, metadata, resetView: navigation, animate: navigation && animate);
+                        animation = null;
+                    }
+                    finally
+                    {
+                        // Ownership moves to the presented image; anything else closes the
+                        // file handle here instead of leaking it on a superseded load.
+                        animation?.Dispose();
                     }
 
-                    _metadata = metadata;
-                    LastDecodeMilliseconds = animationStopwatch.Elapsed.TotalMilliseconds;
-                    PresentAnimation(animation, metadata, resetView: navigation, animate: navigation && animate);
                     UpdateStatus(metadata);
                     RebuildInfo();
 
@@ -1671,22 +1678,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var oldBitmap = _currentBitmap;
         var oldAnimation = _currentAnimation;
 
-        var frames = new List<WriteableBitmap>(animation.FrameCount);
+        // The animation owns an open file handle and decodes frames on demand, so only the
+        // first frame has to exist before the window can show the image.
+        DecodedAnimation? pending = animation;
+        AnimatedImage? animatedImage = null;
         try
         {
-            foreach (var frame in animation.Frames)
-            {
-                frames.Add(BitmapFactory.FromDecoded(frame));
-            }
-
-            var source = animation.Frames[0];
-            var animatedImage = new AnimatedImage(
-                frames,
-                animation.DelaysMilliseconds,
-                source.SourceWidth,
-                source.SourceHeight,
-                source.Scale,
-                animation.RepetitionCount);
+            var source = animation.GetFrame(0);
+            animatedImage = new AnimatedImage(animation, source);
+            pending = null;
 
             _currentBitmap = null;
             _currentAnimation = animatedImage;
@@ -1720,11 +1720,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         catch
         {
-            foreach (var frame in frames)
+            if (ReferenceEquals(_currentAnimation, animatedImage))
             {
-                frame.Dispose();
+                _currentAnimation = null;
             }
 
+            animatedImage?.Dispose();
+            pending?.Dispose();
             throw;
         }
 
@@ -2487,7 +2489,3 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 }
-
-
-
-

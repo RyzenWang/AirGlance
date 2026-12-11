@@ -90,7 +90,7 @@ public sealed partial class DualCanvasView
 
     private async Task CopyMenuImageAsync()
     {
-        var bitmap = Pane(_menuPane).Bitmap ?? Pane(_menuPane).Animation?.Frames.FirstOrDefault();
+        var bitmap = Pane(_menuPane).Bitmap ?? Pane(_menuPane).Animation?.GetFrame(0);
         ClosePaneMenu();
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (bitmap is null || clipboard is null)

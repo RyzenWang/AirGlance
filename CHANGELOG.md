@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A long animated GIF now opens immediately and plays at its own resolution. A
+  354-frame 1120 x 760 GIF took 21.9 s to open and then played 316 x 214 frames,
+  because every frame was decoded as a standalone request — each one replaying all
+  the frames before it, which is quadratic in the frame count — and the whole
+  animation was then downscaled to fit a 24 MP budget. Frames are now composited on
+  demand: the codec is opened once and every step tells Skia which frame is already
+  in the destination buffer, so one frame costs 0.55 ms and only a single canvas is
+  alive, whatever the frame count. Measured on that file: open 32 ms, first frame
+  4 ms, a full 354-frame pass 195 ms, and the last frame is pixel-identical to
+  Pillow's.
+
+### Changed
+
+- `ImageDecoder.DecodeAnimation` opens a frame stream instead of decoding every frame
+  up front, returns an `IDisposable`, and no longer takes a display size. The view
+  model and the dual panes hand its ownership to `AnimatedImage`, which keeps a
+  bounded cache of the frames the player is near.
+
 ## [0.8.3] - 2026-12-09
 
 ### Changed

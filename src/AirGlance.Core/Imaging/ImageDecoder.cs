@@ -281,14 +281,13 @@ public static partial class ImageDecoder
     }
 
     /// <summary>
-    /// Decodes every frame of an animated GIF. This is intentionally GIF-only:
-    /// SkiaSharp exposes frame metadata for WebP too, but the current viewer and
-    /// documentation only promise GIF animation. Returns null for still images.
+    /// Opens an animated GIF or WebP as a stream of frames. Frames are composited on
+    /// demand at the file's native resolution: opening is one codec read rather than a
+    /// full decode, and a several-hundred-frame animation keeps its sharpness instead of
+    /// being downscaled to fit a pixel budget. Returns null for a still image.
     /// </summary>
     public static DecodedAnimation? DecodeAnimation(
         string path,
-        int maxWidth,
-        int maxHeight,
         CancellationToken cancellationToken = default)
     {
         Validate(path);
@@ -303,123 +302,11 @@ public static partial class ImageDecoder
 
         // This used to gate on ".gif" because GIF was the only animated format when it was
         // written. SKCodec exposes WebP frames through the same API, and a still image
-        // reports a frame count of one below, so the extension check is gone.
+        // reports a frame count of one, so the extension check is gone.
         try
         {
-            using var stream = OpenRead(path);
-            using var codec = SKCodec.Create(stream)
-                ?? throw new ImageLoadException(
-                    ImageLoadFailure.Corrupt,
-                    "SkiaSharp could not read the image.",
-                    path,
-                    ".gif");
-
-            var frameCount = codec.FrameCount;
-            if (frameCount <= 1)
-            {
-                return null;
-            }
-
-            var sourceWidth = codec.Info.Width;
-            var sourceHeight = codec.Info.Height;
-            var targetScale = maxWidth <= 0 || maxHeight <= 0
-                ? 1.0
-                : Math.Min(1.0, Math.Min((double)maxWidth / sourceWidth, (double)maxHeight / sourceHeight));
-            targetScale = Math.Max(targetScale, 1.0 / 64.0);
-            var scaled = NormalizeScaled(codec.GetScaledDimensions((float)targetScale), codec.Info);
-            var targetWidth = scaled.Width;
-            var targetHeight = scaled.Height;
-
-            // A GIF can contain hundreds of frames. Keep the whole animation under a
-            // fixed pixel budget rather than letting one file consume the process.
-            const long MaximumAnimationPixels = 24_000_000;
-            var totalPixels = (long)targetWidth * targetHeight * frameCount;
-            if (totalPixels > MaximumAnimationPixels)
-            {
-                var factor = Math.Sqrt(MaximumAnimationPixels / (double)totalPixels);
-                targetWidth = Math.Max(1, (int)Math.Round(targetWidth * factor));
-                targetHeight = Math.Max(1, (int)Math.Round(targetHeight * factor));
-            }
-
-            var info = new SKImageInfo(
-                targetWidth,
-                targetHeight,
-                SKColorType.Bgra8888,
-                SKAlphaType.Premul,
-                SKColorSpace.CreateSrgb());
-            var frameInfos = codec.FrameInfo;
-            var canvas = new byte[checked(targetWidth * targetHeight * 4)];
-            var frames = new List<DecodedBitmap>(Math.Min(frameCount, 1024));
-            var delays = new List<int>(Math.Min(frameCount, 1024));
-            byte[]? snapshotBeforePrevious = null;
-            SKCodecFrameInfo? previousInfo = null;
-            SKRectI previousRect = SKRectI.Empty;
-
-            for (var index = 0; index < frameCount; index++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var frameInfo = frameInfos[index];
-
-                if (previousInfo is { } previous)
-                {
-                    switch (previous.DisposalMethod)
-                    {
-                        case SKCodecAnimationDisposalMethod.RestoreBackgroundColor:
-                            ClearRect(canvas, targetWidth, previousRect);
-                            break;
-                        case SKCodecAnimationDisposalMethod.RestorePrevious:
-                            if (snapshotBeforePrevious is not null)
-                            {
-                                Buffer.BlockCopy(snapshotBeforePrevious, 0, canvas, 0, canvas.Length);
-                            }
-
-                            break;
-                    }
-                }
-
-                snapshotBeforePrevious = frameInfo.DisposalMethod == SKCodecAnimationDisposalMethod.RestorePrevious
-                    ? (byte[])canvas.Clone()
-                    : null;
-
-                var raw = GC.AllocateUninitializedArray<byte>(info.Width * info.Height * 4);
-                SKCodecResult result;
-                unsafe
-                {
-                    fixed (byte* destination = raw)
-                    {
-                        result = codec.GetPixels(info, (IntPtr)destination, new SKCodecOptions(index));
-                    }
-                }
-
-                if (result != SKCodecResult.Success)
-                {
-                    throw new ImageLoadException(
-                        ImageLoadFailure.Corrupt,
-                        $"The GIF frame could not be decoded ({result}).",
-                        path,
-                        ".gif");
-                }
-
-                var targetRect = ScaleRect(frameInfo.FrameRect, sourceWidth, sourceHeight, targetWidth, targetHeight);
-                CopyFrame(canvas, raw, targetWidth, targetHeight, targetRect, frameInfo.Blend);
-
-                frames.Add(new DecodedBitmap(
-                    targetWidth,
-                    targetHeight,
-                    (byte[])canvas.Clone(),
-                    sourceWidth,
-                    sourceHeight,
-                    targetWidth / (double)sourceWidth)
-                {
-                    HasAlpha = true
-                });
-                delays.Add(Math.Clamp(frameInfo.Duration <= 0 ? 100 : frameInfo.Duration, 20, 10_000));
-
-                previousInfo = frameInfo;
-                previousRect = targetRect;
-            }
-
-            return new DecodedAnimation(frames, delays, codec.RepetitionCount);
+            var stream = AnimationStream.TryOpen(path);
+            return stream is null ? null : new DecodedAnimation(stream);
         }
         catch (ImageLoadException)
         {
