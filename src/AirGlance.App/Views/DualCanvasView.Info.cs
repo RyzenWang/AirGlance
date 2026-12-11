@@ -63,6 +63,11 @@ public sealed partial class DualCanvasView
             (_services.Localization.T("L.InfoFormat"), metadata.FormatName),
             (_services.Localization.T("L.InfoBitDepth"), metadata.BitDepth.ToString(CultureInfo.InvariantCulture))
         };
+        if (!string.IsNullOrWhiteSpace(metadata.ColorModeName))
+        {
+            imageRows.Add((_services.Localization.T("L.InfoColorMode"), metadata.ColorModeName!));
+        }
+
         if (metadata.HasLargerRawFrame)
         {
             imageRows.Add((
@@ -72,7 +77,13 @@ public sealed partial class DualCanvasView
 
         AddInfoSection(_infoContent, _services.Localization.T("L.SectionImage"), [.. imageRows]);
         AddInfoSection(_infoContent, _services.Localization.T("L.SectionColor"),
-            (_services.Localization.T("L.InfoColorSpace"), metadata.ColorSpaceDisplay));
+            (
+                _services.Localization.T("L.InfoColorSpace"),
+
+                // The pane must not present an assumed press space as the file's own.
+                metadata.IccAssumed
+                    ? _services.Localization.Format("L.ColorSpaceAssumedFormat", metadata.ColorSpaceDisplay)
+                    : metadata.ColorSpaceDisplay));
     }
 
     private static void AddInfoTitle(StackPanel content, string text)

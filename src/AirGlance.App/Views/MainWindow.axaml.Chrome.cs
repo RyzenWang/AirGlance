@@ -762,10 +762,17 @@ public partial class MainWindow
 
         FileChip.IsVisible = _viewModel.HasImage;
         FileNameText.Text = _viewModel.TitleFileName;
-        var meta = new List<string>(2);
+        var meta = new List<string>(3);
         if (!string.IsNullOrEmpty(_viewModel.StatusDimensions))
         {
             meta.Add(_viewModel.StatusDimensions);
+        }
+
+        // The colour mode sits between the size and the zoom: whether a file is CMYK or
+        // grayscale explains more about what is on screen than its pixel count does.
+        if (_viewModel.Metadata is { ColorModeName: { Length: > 0 } colorMode })
+        {
+            meta.Add(colorMode);
         }
 
         if (!string.IsNullOrEmpty(_viewModel.ZoomText))

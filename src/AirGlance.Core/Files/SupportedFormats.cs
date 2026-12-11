@@ -67,6 +67,14 @@ public static class SupportedFormats
     public static bool IsSvg(string? path) =>
         string.Equals(Path.GetExtension(path), ".svg", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsJpeg(string? path)
+    {
+        var extension = Path.GetExtension(path);
+        return string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(extension, ".jfif", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool IsTiff(string? path) =>
         string.Equals(Path.GetExtension(path), ".tif", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(Path.GetExtension(path), ".tiff", StringComparison.OrdinalIgnoreCase);

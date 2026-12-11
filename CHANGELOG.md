@@ -7,7 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The file chip reports the source colour mode between the pixel size and the zoom
+  — RGB, CMYK, Grayscale or Indexed — so a file whose colours need explaining says so
+  before the zoom level. The mode is read from the JPEG frame header, the PNG IHDR or
+  the container, and the information panel now lists it for every format rather than
+  for PSD alone.
+
+- The dual-view pane headers report it too. A pane is half a window, so its header
+  drops the pixel size before the colour mode when the pane is narrow, and shows both
+  when the pane has the room; the dual information panel gains the same colour-mode row
+  and the same "assumed press profile" marker as the single view.
+
 ### Fixed
+
+- A CMYK JPEG that carries no ICC profile no longer renders too vivid. Without a stated
+  colour space libjpeg falls back to the ink complement, so pure cyan becomes
+  (0, 255, 255) where Photoshop shows (0, 174, 239) in its default press space. The
+  viewer now injects a bundled CC0 press profile into an in-memory copy of such a file
+  and lets Skia convert through it: measured against LittleCMS on the same fixture, the
+  four ink quadrants land within two code values. A CMYK file that states its own
+  profile is untouched, and the information panel marks the assumed conversion instead
+  of presenting it as the file's own.
 
 - A long animated GIF now opens immediately and plays at its own resolution. A
   354-frame 1120 x 760 GIF took 21.9 s to open and then played 316 x 214 frames,

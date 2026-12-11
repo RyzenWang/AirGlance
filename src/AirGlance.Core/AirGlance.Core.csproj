@@ -17,4 +17,10 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Condition="$([MSBuild]::IsOSPlatform('Linux'))" ExcludeAssets="native" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- CC0 press profile used only for CMYK files that carry no profile of their own.
+         See THIRD-PARTY-NOTICES.md. -->
+    <EmbeddedResource Include="Resources\cmyk-default.icc" />
+  </ItemGroup>
 </Project>

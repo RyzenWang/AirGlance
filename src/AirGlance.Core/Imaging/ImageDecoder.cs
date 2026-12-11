@@ -221,6 +221,7 @@ public static partial class ImageDecoder
                     Path.GetExtension(path));
 
             var header = ImageHeaderReader.Read(path);
+            var assumedCmyk = SupportedFormats.IsJpeg(path) && CmykDefaultProfile.Applies(header);
             var orientation = GetOrientation(codec);
             if (orientation == ImageOrientation.TopLeft && header.Exif.Orientation is >= 1 and <= 8)
             {
@@ -243,7 +244,11 @@ public static partial class ImageDecoder
                 FormatName = DescribeFormat(codec.EncodedFormat, path),
                 FrameCount = Math.Max(1, codec.FrameCount),
                 BitDepth = header.BitDepth ?? 8,
-                IccDescription = IccProfile.ReadDescription(header.IccProfile),
+                ColorModeName = header.ColorModeName ?? DescribeColorMode(codec.EncodedFormat),
+                IccDescription = assumedCmyk
+                    ? CmykDefaultProfile.Description
+                    : IccProfile.ReadDescription(header.IccProfile),
+                IccAssumed = assumedCmyk,
                 Exif = header.Exif
             };
         }

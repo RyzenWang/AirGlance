@@ -70,6 +70,12 @@ The test projects also use `xunit.runner.visualstudio` and the Microsoft test SD
 
 They are test fixtures only. They are not compiled into AirGlance, are not shipped in the application, and are not runtime dependencies. The generated test images in `tests/Assets` use these profiles to exercise ICC reading and conversion. `tools/make-test-assets.py` records the source filenames.
 
+## Bundled ICC profile
+
+`src/AirGlance.Core/Resources/cmyk-default.icc` is `CGATS001Compat-v2-micro.icc` from [saucecontrol/Compact-ICC-Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) and modelled on Adobe's U.S. Web Coated (SWOP) v2.
+
+Unlike the test profiles above, this one **is** compiled into AirGlance as an embedded resource. It is applied only to a CMYK JPEG that carries no profile of its own, where the alternative is libjpeg's ink complement, which renders every ink as a fully saturated primary. No profile is written to any file.
+
 ## Application assets
 
 The AirGlance icon, test images and other files under `src/AirGlance.App/Assets`, `packaging/` and `tests/Assets` are part of this repository. The test images and profiles are not shipped with the application.

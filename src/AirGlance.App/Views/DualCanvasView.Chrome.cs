@@ -799,14 +799,65 @@ public sealed partial class DualCanvasView
         ToolTip.SetTip(pane.FolderChip, string.IsNullOrEmpty(folderText) ? null : folderText);
         ToolTip.SetTip(pane.FileChip, string.IsNullOrEmpty(fileText) ? null : fileText);
 
-        var showDimensions = !compact && !narrow;
+        // The middle cell has to share the chip with the name, the zoom and the page counter,
+        // which together take about 181 px, and one character of the meta line is roughly
+        // 6 px at the chrome size. Decide from what is actually left rather than from the
+        // window width, so a wide pane in an uneven split keeps its size readout.
+        const int MetaCharacterWidth = 6;
+        const int ChromeReservedWidth = 181;
+        const int SizeSeparatorWidth = 18;
+        var metaBudget = Math.Max(0, fileMax - ChromeReservedWidth);
+        var colorMode = compact ? null : pane.Metadata?.ColorModeName;
+        var colorModeWidth = string.IsNullOrEmpty(colorMode) ? 0 : colorMode.Length * MetaCharacterWidth;
+        var sizeWidth = 12 * MetaCharacterWidth;
+
+        var showDimensions = !compact && metaBudget >= sizeWidth;
+        var showColorMode = false;
+        if (colorModeWidth > 0 && colorModeWidth <= metaBudget)
+        {
+            // Show both when they fit, otherwise keep the colour mode: a pane is half a
+            // window, and "CMYK" says more about what is on screen than the pixel count.
+            showColorMode = true;
+            if (showDimensions && sizeWidth + SizeSeparatorWidth + colorModeWidth > metaBudget)
+            {
+                showDimensions = false;
+            }
+        }
+
         var showZoom = !compact;
-        pane.FileMeta.IsVisible = showDimensions;
-        pane.FileSeparator1.IsVisible = showDimensions;
+        pane.FileMeta.Text = FormatPaneFileMeta(pane.Metadata, showDimensions, showColorMode);
+        pane.FileMeta.IsVisible = showDimensions || showColorMode;
+        pane.FileSeparator1.IsVisible = pane.FileMeta.IsVisible;
         pane.FileZoom.IsVisible = showZoom;
         pane.FileSeparator2.IsVisible = true;
         pane.FilePosition.IsVisible = true;
         pane.FolderCount.IsVisible = !compact;
+    }
+
+    /// <summary>
+    /// The middle cell of a pane header: the pixel size when the pane is wide enough, the
+    /// colour mode on its own when it is only moderately wide, and both at the widest.
+    /// </summary>
+    internal static string FormatPaneFileMeta(
+        ImageMetadata? metadata,
+        bool showDimensions,
+        bool showColorMode)
+    {
+        if (metadata is null)
+        {
+            return string.Empty;
+        }
+
+        var dimensions = showDimensions
+            ? $"{metadata.DisplayWidth} × {metadata.DisplayHeight}"
+            : null;
+        var colorMode = showColorMode ? metadata.ColorModeName : null;
+        if (dimensions is not null && !string.IsNullOrEmpty(colorMode))
+        {
+            return $"{dimensions} · {colorMode}";
+        }
+
+        return dimensions ?? colorMode ?? string.Empty;
     }
 
     private static string TruncateLabel(string value, int maxChars)

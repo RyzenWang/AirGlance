@@ -53,7 +53,7 @@ AirGlance 在图像显示到屏幕之前会做两项检查：
 
 | 格式 | 扩展名 | 解码方式 | 帧数 | Alpha 通道 | EXIF 方向 | ICC 配置文件 | 测试证据 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| JPEG | `.jpg`、`.jpeg`、`.jfif` | 8 位 BGRA 输出；报告为 8 位 | 1 | 否；保存的 JPEG 副本会被压平为白色 | 已应用，EXIF 1–8 | 从 APP2 读取并转换为 sRGB | `orientation-1..8.jpg`、`display-p3.jpg`、`adobe-rgb.jpg`、`srgb.jpg`、`exif-full.jpg` |
+| JPEG | `.jpg`、`.jpeg`、`.jfif` | 8 位 BGRA 输出；报告为 8 位 | 1 | 否；保存的 JPEG 副本会被压平为白色 | 已应用，EXIF 1–8 | 从 APP2 读取并转换为 sRGB；无配置文件的 CMYK 使用内置印刷配置文件 | `orientation-1..8.jpg`、`display-p3.jpg`、`adobe-rgb.jpg`、`srgb.jpg`、`exif-full.jpg`、`cmyk.jpg`、`cmyk-tagged.jpg` |
 | PNG | `.png` | BGRA 输出；源位深从 IHDR 报告（测试夹具中为 8 或 16） | 1 | 保留 | 为信息面板从 `eXIf` 读取；不应用到像素 | 从 `iCCP` 读取并转换为 sRGB | `alpha.png`、`display-p3.png`、`gradient-16bit.png` |
 | WebP | `.webp` | 8 位 BGRA 输出 | 1 | 保留 | 为信息面板读取 EXIF；没有显示方向测试夹具 | 从 `ICCP` 读取并转换为 sRGB | `alpha.webp` |
 | AVIF | `.avif` | libavif + dav1d 输出 8 位 BGRA；报告源位深 8/10/12 | 1（第一帧） | 保留，预乘 | 从 `irot`/`imir` 应用，缺失时回退到 EXIF 方向 | 为信息面板读取 AVIF ICC 项；像素暂不做 ICC 色彩管理 | `sample.avif`、`alpha.avif`、`irot.avif`、`icc-exif.avif`、`animated.avif`、`white-1x1.avif` |
@@ -149,7 +149,7 @@ JPEG、PNG 和 WebP 的配置文件在解码过程中会转换为 sRGB。覆盖�
 - PNG 的 Display P3 通过读取 `iCCP` 描述来测试，而不是比较像素。
 - WebP 的 ICC 转换已实现，但没有测试夹具，也未经过测试验证。
 
-缺少配置文件时会按 sRGB 处理。CMYK JPEG、特殊传递曲线和超大配置文件没有单独测试。超过 4 MiB 的 ICC 载荷和不完整的 JPEG APP2 分段集合会被元数据读取器忽略，因此信息面板没有配置文件描述；像素解码仍遵循 Skia 对该文件的处理。
+缺少配置文件时会按 sRGB 处理，只有一个例外。没有配置文件的 CMYK JPEG 没有可用的源色彩空间，libjpeg 会退回油墨补色换算，把每种油墨都渲染成饱和的原色：纯青色得到 (0, 255, 255)，而按印刷配置文件转换是 (0, 174, 239)。这种情况下解码器会把内置的 CC0 印刷配置文件（`CGATS001`，按 SWOP v2 建模）以 APP2 分段写入文件的内存副本，再交给 Skia 转换。在 `cmyk.jpg` 上，四个油墨色块与 LittleCMS 的结果相差不超过两个码值。自带配置文件的 CMYK 文件按原样解码（`cmyk-tagged.jpg`），信息面板会把替代的色彩空间标注为推定。特殊传递曲线和超大配置文件没有单独测试。超过 4 MiB 的 ICC 载荷和不完整的 JPEG APP2 分段集合会被元数据读取器忽略，因此信息面板没有配置文件描述；像素解码仍遵循 Skia 对该文件的处理。
 
 ### Alpha 与位深
 
@@ -263,7 +263,7 @@ XMP、IPTC、厂商注释以及 `eXIf` 之外的 PNG 文本块不会被读取。
 - 动画 WebP 已按动画解码并有夹具测试；APNG 仍只显示单帧。
 - GIF 的透明度和 BMP 的 Alpha 没有专门的测试夹具覆盖。
 - TIFF 的多页文件和 TIFF 内 12 位 JPEG 没有夹具覆盖；BigTIFF 已覆盖（`bigtiff-lzw.tif`）。条带式、瓦片式、金字塔、平面、CMYK、调色板、YCbCr、浮点以及有符号/无符号 16 位路径都有覆盖，对应夹具见上方分组表。
-- CMYK JPEG、渐进式 JPEG 和超大 JPEG 没有单独测试。
+- 渐进式 JPEG 和超大 JPEG 没有单独测试；CMYK JPEG 已覆盖（`cmyk.jpg`、`cmyk-tagged.jpg`）。
 - 16 位 PNG 测试检查的是所报告的位深，而不是 8 位结果的精度。
 - 格式测试在 `build.yml` 中的每个主机上运行（Windows、Linux 和 macOS），但没有按操作系统分开的测试夹具或预期结果矩阵。
 - 相机 RAW 的夹具是合成的容器：IFD 链、SubIFD、CR3 的 box、RW2 的私有标签和无预览的负例都有覆盖，但没有真实相机文件入库，也没有逐机型的预期结果矩阵。八个品牌十六个真实文件的结果记录在 [raw-validation.md](raw-validation.md)，MIE 读取器覆盖 TIF 家族、RAF、CR3 与 RW2 的四种元数据来源，MakerNote 里的预览和 CR3/RAF 的 raw frame 尺寸仍未读取。

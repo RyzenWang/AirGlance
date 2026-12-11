@@ -123,9 +123,9 @@ public sealed partial class DualCanvasView
         pane.FolderCount.Text = pane.Files.Count > 0
             ? pane.Files.Count.ToString(CultureInfo.InvariantCulture)
             : string.Empty;
-        pane.FileMeta.Text = pane.Metadata is null
-            ? string.Empty
-            : $"{pane.Metadata.DisplayWidth} × {pane.Metadata.DisplayHeight}";
+        // The width-aware form is chosen in ApplyPaneHeaderLayout; this is the full text it
+        // falls back to when the pane has not been measured yet.
+        pane.FileMeta.Text = FormatPaneFileMeta(pane.Metadata, showDimensions: true, showColorMode: true);
         pane.FileZoom.Text = pane.Metadata is null
             ? string.Empty
             : $"· {pane.Viewer.ZoomPercent:0}%";

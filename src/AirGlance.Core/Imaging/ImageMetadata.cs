@@ -78,6 +78,13 @@ public sealed class ImageMetadata
     /// </summary>
     public bool IccAppliedToPixels { get; init; } = true;
 
+    /// <summary>
+    /// True when the file states no colour profile and the viewer supplied its own press
+    /// space, which is what a CMYK JPEG without a profile gets. The information panel says
+    /// so rather than presenting an assumed conversion as the file's own space.
+    /// </summary>
+    public bool IccAssumed { get; init; }
+
     public ExifDetails Exif { get; init; } = ExifDetails.Empty;
 
     public bool HasIccProfile => !string.IsNullOrWhiteSpace(IccDescription);
@@ -126,6 +133,7 @@ public sealed class ImageMetadata
             VerticalResolution = VerticalResolution,
             IccDescription = IccDescription,
             IccAppliedToPixels = IccAppliedToPixels,
+            IccAssumed = IccAssumed,
             Exif = Exif
         };
     }

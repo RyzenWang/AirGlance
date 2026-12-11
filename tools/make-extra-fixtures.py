@@ -7,6 +7,8 @@ Writes into tests/Assets:
   sample.bmp          32 x 16 BMP, four colour quadrants
   sample.ico          32 x 32 ICO with a transparent corner
   bigtiff-lzw.tif     BigTIFF (64-bit offsets) 64 x 32 quadrants, LZW
+  cmyk.jpg            64 x 32 CMYK JPEG with no ICC profile, four ink quadrants
+  cmyk-tagged.jpg     the same image with the bundled CC0 press profile embedded
 
 Deterministic: same Pillow output for the same Pillow version. The ICC profile is
 read from tests/Assets/profiles/DisplayP3.icc, which is already committed.
@@ -94,9 +96,36 @@ def bigtiff():
     print(f"wrote {target.name}")
 
 
+def cmyk_jpeg():
+    """A CMYK JPEG that states no colour space, which is the case the viewer must guess.
+
+    The quadrants are pure cyan, pure magenta, overprinted magenta + yellow (a saturated
+    red on press) and solid black. Decoding it through the bundled CC0 press profile gives
+    roughly (0, 174, 239), (236, 0, 140), (237, 28, 36) and (35, 31, 32); the naive ink
+    complement would give (0, 255, 255), (255, 0, 255), (255, 0, 0) and (0, 0, 0).
+    """
+    inks = [(255, 0, 0, 0), (0, 255, 0, 0), (0, 255, 255, 0), (0, 0, 0, 255)]
+    image = Image.new("CMYK", (64, 32))
+    half_w, half_h = 32, 16
+    image.paste(inks[0], (0, 0, half_w, half_h))
+    image.paste(inks[1], (half_w, 0, 64, half_h))
+    image.paste(inks[2], (0, half_h, half_w, 32))
+    image.paste(inks[3], (half_w, half_h, 64, 32))
+    # No icc_profile: the fixture exists to exercise the default-press-space fallback.
+    image.save(ASSETS / "cmyk.jpg", quality=95, subsampling=0)
+    print("wrote cmyk.jpg")
+
+    # The same pixels with a profile of their own: the viewer must keep that space and
+    # must not report an assumed one.
+    profile = (ROOT / "src" / "AirGlance.Core" / "Resources" / "cmyk-default.icc").read_bytes()
+    image.save(ASSETS / "cmyk-tagged.jpg", quality=95, subsampling=0, icc_profile=profile)
+    print("wrote cmyk-tagged.jpg")
+
+
 if __name__ == "__main__":
     orientation_png()
     animated_webp()
     icc_exif_webp()
     bitmaps()
     bigtiff()
+    cmyk_jpeg()

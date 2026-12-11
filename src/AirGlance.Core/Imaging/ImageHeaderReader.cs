@@ -14,6 +14,12 @@ public sealed class ImageHeader
 
     public int? BitDepth { get; init; }
 
+    /// <summary>
+    /// The source colour mode, for example RGB, CMYK, Grayscale or Indexed. Null when the
+    /// container does not state it.
+    /// </summary>
+    public string? ColorModeName { get; init; }
+
     public JpegInfo? Jpeg { get; init; }
 }
 
@@ -77,6 +83,7 @@ public static class ImageHeaderReader
         var iccChunks = new Dictionary<int, (int Count, byte[] Data)>();
         int? estimatedQuality = null;
         var subsampling = string.Empty;
+        string? colorMode = null;
         var progressive = false;
         var baseline = false;
         int? restartInterval = null;
@@ -149,6 +156,13 @@ public static class ImageHeaderReader
                 }
 
                 subsampling = ReadSubsampling(data);
+                colorMode = data[5] switch
+                {
+                    1 => "Grayscale",
+                    3 => "RGB",
+                    4 => "CMYK",
+                    _ => null
+                };
                 progressive = marker == 0xC2;
                 baseline = marker == 0xC0;
                 continue;
@@ -231,6 +245,7 @@ public static class ImageHeaderReader
             Exif = exif is null ? ExifDetails.Empty : ExifReader.Read(exif),
             IccProfile = icc,
             BitDepth = 8,
+            ColorModeName = colorMode,
             Jpeg = estimatedQuality is null && subsampling.Length == 0 &&
                    !progressive && !baseline && restartInterval is null
                 ? null
@@ -373,6 +388,7 @@ public static class ImageHeaderReader
         byte[]? icc = null;
         byte[]? exif = null;
         int? bitDepth = null;
+        string? colorMode = null;
 
         var chunkHeader = new byte[8];
         while (true)
@@ -398,6 +414,13 @@ public static class ImageHeaderReader
                 }
 
                 bitDepth = data[8];
+                colorMode = data[9] switch
+                {
+                    0 or 4 => "Grayscale",
+                    2 or 6 => "RGB",
+                    3 => "Indexed",
+                    _ => null
+                };
                 stream.Seek(4, SeekOrigin.Current);
                 continue;
             }
@@ -447,7 +470,8 @@ public static class ImageHeaderReader
         {
             Exif = exif is null ? ExifDetails.Empty : ExifReader.Read(exif),
             IccProfile = icc,
-            BitDepth = bitDepth
+            BitDepth = bitDepth,
+            ColorModeName = colorMode
         };
     }
 
@@ -506,7 +530,10 @@ public static class ImageHeaderReader
         {
             Exif = exif is null ? ExifDetails.Empty : ExifReader.Read(exif),
             IccProfile = icc,
-            BitDepth = 8
+            BitDepth = 8,
+
+            // WebP stores YUV or RGB samples; it has no CMYK or palette variant.
+            ColorModeName = "RGB"
         };
     }
 

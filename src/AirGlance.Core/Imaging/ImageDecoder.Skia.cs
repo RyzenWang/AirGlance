@@ -74,12 +74,8 @@ public static partial class ImageDecoder
             }
 
             using var stream = OpenRead(path);
-            using var codec = SKCodec.Create(stream)
-                ?? throw new ImageLoadException(
-                    ImageLoadFailure.Corrupt,
-                    "SkiaSharp could not read the image.",
-                    path,
-                    Path.GetExtension(path));
+            using var patchedSource = OpenCodec(path, stream, out var codec);
+            using var codecOwner = codec;
 
             var orientation = GetOrientation(codec);
             if (orientation == ImageOrientation.TopLeft)
@@ -329,5 +325,53 @@ public static partial class ImageDecoder
         SKEncodedImageFormat.Ico => "ICO",
         SKEncodedImageFormat.Wbmp => "WBMP",
         _ => SupportedFormats.Describe(path)
+    };
+
+    /// <summary>
+    /// Opens the codec for <paramref name="path"/>, injecting the default CMYK profile into
+    /// an in-memory copy first when the file is a CMYK JPEG that carries none of its own.
+    /// The returned <see cref="SKData"/> must outlive the codec and is null otherwise.
+    /// </summary>
+    private static SKData? OpenCodec(string path, FileStream stream, out SKCodec codec)
+    {
+        if (CmykDefaultProfile.NeedsProfile(path))
+        {
+            // Only this case pays for a copy of the file; every other format and every
+            // CMYK JPEG that states its own space decodes straight from the stream.
+            var data = SKData.CreateCopy(CmykDefaultProfile.WithProfile(File.ReadAllBytes(path)));
+            try
+            {
+                codec = SKCodec.Create(data) ?? throw CorruptImage(path);
+                return data;
+            }
+            catch
+            {
+                data.Dispose();
+                throw;
+            }
+        }
+
+        codec = SKCodec.Create(stream) ?? throw CorruptImage(path);
+        return null;
+    }
+
+    private static ImageLoadException CorruptImage(string path) =>
+        new(
+            ImageLoadFailure.Corrupt,
+            "SkiaSharp could not read the image.",
+            path,
+            Path.GetExtension(path));
+
+    /// <summary>
+    /// The colour mode for containers whose header reader does not report one. GIF and ICO
+    /// are always palette or RGBA sources, BMP stores BGR triples, and WBMP is bilevel.
+    /// </summary>
+    private static string? DescribeColorMode(SKEncodedImageFormat format) => format switch
+    {
+        SKEncodedImageFormat.Gif => "Indexed",
+        SKEncodedImageFormat.Ico => "RGB",
+        SKEncodedImageFormat.Bmp => "RGB",
+        SKEncodedImageFormat.Wbmp => "Grayscale",
+        _ => null
     };
 }

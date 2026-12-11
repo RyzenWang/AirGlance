@@ -2186,7 +2186,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         var colorRows = new List<InfoRow>
         {
-            new(localization.T("L.InfoColorSpace"), metadata.ColorSpaceDisplay)
+            new(
+                localization.T("L.InfoColorSpace"),
+                metadata.IccAssumed
+                    ? localization.Format("L.ColorSpaceAssumedFormat", metadata.ColorSpaceDisplay)
+                    : metadata.ColorSpaceDisplay,
+                isMono: !metadata.IccAssumed)
         };
         if (metadata.HasIccProfile)
         {

@@ -2,6 +2,7 @@ using AirGlance.App.Controls;
 using AirGlance.App.Services;
 using AirGlance.App.ViewModels;
 using AirGlance.App.Views;
+using AirGlance.Core.Imaging;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -615,6 +616,30 @@ public sealed class MainWindowTests
         await WaitUntilAsync(() => !ReferenceEquals(first, viewer.Source), 3_000);
     }
 
+    /// <summary>
+    /// The file chip reports the source colour mode between the size and the zoom, so a
+    /// CMYK file explains why its colours may differ from another viewer's.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_file_chip_reports_the_colour_mode()
+    {
+        using var fixture = new WindowFixture("cmyk.jpg");
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => viewModel.HasImage);
+        Dispatcher.UIThread.RunJobs();
+
+        // Several chrome chips share the class; the file one is the one with the size.
+        var chip = window.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Where(text => text.Classes.Contains("chrome-meta"))
+            .Select(text => text.Text)
+            .FirstOrDefault(text => text?.Contains('\u00D7') == true);
+        Assert.NotNull(chip);
+        Assert.Contains("CMYK", chip);
+    }
+
     [AvaloniaFact]
     public async Task Svg_is_presented_as_an_image()
     {
@@ -699,6 +724,52 @@ public sealed class MainWindowTests
         await WaitUntilAsync(() =>
             window.GetVisualDescendants().OfType<DualCanvasView>().All(view => !view.IsVisible) &&
             window.GetVisualDescendants().OfType<ImageViewer>().First().Source is not null);
+    }
+
+    /// <summary>
+    /// A pane header is half a window wide, so it drops the pixel size before the colour
+    /// mode; at the widest it shows both.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true, "64 × 32 · CMYK")]
+    [InlineData(false, true, "CMYK")]
+    [InlineData(true, false, "64 × 32")]
+    [InlineData(false, false, "")]
+    public void Dual_pane_meta_drops_the_size_before_the_colour_mode(
+        bool showDimensions,
+        bool showColorMode,
+        string expected)
+    {
+        var metadata = ImageDecoder.ReadMetadata(
+            Path.Combine(AppContext.BaseDirectory, "Assets", "cmyk.jpg"));
+
+        var text = DualCanvasView.FormatPaneFileMeta(metadata, showDimensions, showColorMode);
+
+        Assert.Equal(expected, text);
+    }
+
+    [AvaloniaFact]
+    public async Task Dual_view_pane_header_reports_the_colour_mode()
+    {
+        using var fixture = new WindowFixture("cmyk.jpg");
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+
+        window.KeyPressQwerty(PhysicalKey.D, RawInputModifiers.None);
+        await WaitUntilAsync(() => window.GetVisualDescendants().OfType<DualCanvasView>()
+            .Any(dual => dual.IsVisible && dual.PanePath(0)?.EndsWith("cmyk.jpg") == true));
+        Dispatcher.UIThread.RunJobs();
+
+        var dualView = window.GetVisualDescendants().OfType<DualCanvasView>().Single(view => view.IsVisible);
+        var metas = dualView.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Where(text => text.Classes.Contains("chrome-meta"))
+            .Select(text => text.Text)
+            .Where(text => !string.IsNullOrEmpty(text))
+            .ToList();
+        Assert.Contains(metas, text => text!.Contains("CMYK", StringComparison.Ordinal));
     }
 
     [AvaloniaFact]

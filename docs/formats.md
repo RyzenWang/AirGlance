@@ -70,7 +70,7 @@ A file with an unsupported extension is refused even if its content happens to b
 
 | Format | Extensions | Decoded as | Frames | Alpha | EXIF orientation | ICC profile | Test evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| JPEG | `.jpg`, `.jpeg`, `.jfif` | 8-bit BGRA output; 8-bit reported | 1 | No; saved JPEG copies are flattened to white | Applied, EXIF 1–8 | Read from APP2 and converted to sRGB | `orientation-1..8.jpg`, `display-p3.jpg`, `adobe-rgb.jpg`, `srgb.jpg`, `exif-full.jpg` |
+| JPEG | `.jpg`, `.jpeg`, `.jfif` | 8-bit BGRA output; 8-bit reported | 1 | No; saved JPEG copies are flattened to white | Applied, EXIF 1–8 | Read from APP2 and converted to sRGB; a CMYK file without one uses the bundled press profile | `orientation-1..8.jpg`, `display-p3.jpg`, `adobe-rgb.jpg`, `srgb.jpg`, `exif-full.jpg`, `cmyk.jpg`, `cmyk-tagged.jpg` |
 | PNG | `.png` | BGRA output; source bit depth reported from IHDR (8 or 16 in the fixtures) | 1 | Preserved | Read from `eXIf` for the info panel; not applied to pixels | Read from `iCCP` and converted to sRGB | `alpha.png`, `display-p3.png`, `gradient-16bit.png` |
 | WebP | `.webp` | 8-bit BGRA output | 1 | Preserved | EXIF read for the info panel; no display-orientation fixture | Read from `ICCP` and converted to sRGB | `alpha.webp` |
 | AVIF | `.avif` | 8-bit BGRA output from libavif + dav1d; source depth 8/10/12 reported | 1 (first frame) | Preserved, premultiplied | Applied from `irot`/`imir`, falling back to EXIF orientation | Read from the AVIF ICC item for the info panel; pixels are not colour-managed from ICC yet | `sample.avif`, `alpha.avif`, `irot.avif`, `icc-exif.avif`, `animated.avif`, `white-1x1.avif` |
@@ -171,7 +171,7 @@ JPEG, PNG and WebP profiles are converted to sRGB during decode. Coverage differ
 - PNG Display P3 is tested by reading the `iCCP` description, not by comparing pixels.
 - WebP ICC conversion is implemented but has no fixture and is not test-verified.
 
-A missing profile is treated as sRGB. CMYK JPEG, exotic transfer curves and very large profiles are not separately tested. ICC payloads over 4 MiB and incomplete JPEG APP2 segment sets are ignored by the metadata reader, so the info panel has no profile description; pixel decoding still follows Skia's handling of the file.
+A missing profile is treated as sRGB, with one exception. A CMYK JPEG that states no profile has no source space to convert from, so libjpeg falls back to the ink complement and renders every ink as a fully saturated primary: pure cyan comes out (0, 255, 255) where a press conversion gives (0, 174, 239). For that case the decoder adds the bundled CC0 press profile (`CGATS001`, modelled on SWOP v2) to an in-memory copy of the file as an APP2 segment and lets Skia convert it. On `cmyk.jpg` the four ink quadrants land within two code values of LittleCMS. A CMYK file that carries its own profile is decoded unchanged (`cmyk-tagged.jpg`), and the information panel marks the substituted space as assumed. Exotic transfer curves and very large profiles are not separately tested. ICC payloads over 4 MiB and incomplete JPEG APP2 segment sets are ignored by the metadata reader, so the info panel has no profile description; pixel decoding still follows Skia's handling of the file.
 
 ### Alpha and bit depth
 
@@ -287,7 +287,7 @@ The matrix is a description of tested behavior, not a claim that every supported
 - Animated WebP is decoded as an animation and fixture-tested; APNG is still shown as a single frame.
 - GIF transparency and BMP alpha are not covered by dedicated fixtures.
 - TIFF multi-page files and 12-bit JPEG-in-TIFF are not covered by fixtures; BigTIFF is (`bigtiff-lzw.tif`). The stripped, tiled, pyramidal, planar, CMYK, palette, YCbCr, float and signed/unsigned 16-bit paths are; the grouped table above lists the fixtures that prove them.
-- CMYK JPEG, progressive JPEG and very large JPEGs are not separately tested.
+- Progressive JPEG and very large JPEGs are not separately tested; CMYK JPEG is (`cmyk.jpg`, `cmyk-tagged.jpg`).
 - The 16-bit PNG test checks the reported depth, not the precision of the 8-bit result.
 - The format tests run on each host in `build.yml` (Windows, Linux and macOS), but there is no separate per-OS fixture or expected-result matrix.
 - Camera RAW fixtures are synthetic containers: the IFD chain, a SubIFD, CR3's boxes, RW2's private tags and a container without a preview are all covered, but no real camera file is committed and there is no per-body expected-result matrix. Eight brands and sixteen real files are recorded in [raw-validation.md](raw-validation.md); the reader covers the four metadata sources (TIF family, RAF, CR3, RW2), while previews inside a MakerNote and the raw frame size of CR3/RAF files are still unread.

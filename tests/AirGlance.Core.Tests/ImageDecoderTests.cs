@@ -6,6 +6,9 @@ namespace AirGlance.Core.Tests;
 
 public sealed class ImageDecoderTests
 {
+    /// <summary>The assumed press space a CMYK JPEG without its own profile is converted through.</summary>
+    private const string CmykDefaultProfileName = "CGATS001";
+
     private static string Asset(string name) => Path.Combine(AppContext.BaseDirectory, "Assets", name);
 
     private static (byte B, byte G, byte R, byte A) Pixel(DecodedBitmap bitmap, int x, int y)
@@ -465,6 +468,75 @@ public sealed class ImageDecoderTests
 
         Assert.NotNull(metadata.IccDescription);
         Assert.Contains("P3", metadata.IccDescription, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// A CMYK JPEG usually states its press space; this one does not, which used to fall
+    /// back to the ink complement and render every ink as a fully saturated primary —
+    /// (0, 255, 255) for cyan against (0, 174, 239) through a real press profile. The
+    /// viewer now supplies the bundled default space, and says so.
+    /// </summary>
+    [Fact]
+    public void Cmyk_jpeg_without_a_profile_is_converted_through_the_default_press_space()
+    {
+        var metadata = ImageDecoder.ReadMetadata(Asset("cmyk.jpg"));
+
+        Assert.Equal("CMYK", metadata.ColorModeName);
+        Assert.True(metadata.IccAssumed);
+        Assert.Equal(CmykDefaultProfileName, metadata.IccDescription);
+
+        var bitmap = ImageDecoder.Decode(Asset("cmyk.jpg"), 0, 0);
+
+        // LittleCMS renders the same inks as (0, 174, 239), (236, 0, 140),
+        // (237, 28, 36) and (35, 31, 32); allow a few codes for a different CMM.
+        var cyan = Pixel(bitmap, 16, 8);
+        Assert.InRange(cyan.B, 228, 250);
+        Assert.InRange(cyan.G, 160, 190);
+        Assert.InRange(cyan.R, 0, 6);
+
+        var magenta = Pixel(bitmap, 48, 8);
+        Assert.InRange(magenta.R, 225, 245);
+        Assert.InRange(magenta.G, 0, 10);
+        Assert.InRange(magenta.B, 130, 150);
+
+        var red = Pixel(bitmap, 16, 24);
+        Assert.InRange(red.R, 225, 245);
+        Assert.InRange(red.G, 18, 42);
+        Assert.InRange(red.B, 25, 50);
+
+        // Solid black is a press black, not (0, 0, 0).
+        var black = Pixel(bitmap, 48, 24);
+        Assert.InRange(black.R, 25, 45);
+        Assert.InRange(black.G, 22, 42);
+        Assert.InRange(black.B, 22, 45);
+    }
+
+    [Fact]
+    public void Cmyk_jpeg_that_carries_a_profile_keeps_it()
+    {
+        var metadata = ImageDecoder.ReadMetadata(Asset("cmyk-tagged.jpg"));
+
+        Assert.Equal("CMYK", metadata.ColorModeName);
+        Assert.False(metadata.IccAssumed);
+
+        // The profile's own description tag wins over the assumed default.
+        Assert.NotNull(metadata.IccDescription);
+        Assert.NotEqual(CmykDefaultProfileName, metadata.IccDescription);
+
+        var bitmap = ImageDecoder.Decode(Asset("cmyk-tagged.jpg"), 0, 0);
+        var cyan = Pixel(bitmap, 16, 8);
+        Assert.InRange(cyan.B, 228, 250);
+        Assert.InRange(cyan.G, 160, 190);
+    }
+
+    [Fact]
+    public void Colour_mode_is_reported_for_the_common_formats()
+    {
+        Assert.Equal("RGB", ImageDecoder.ReadMetadata(Asset("srgb.jpg")).ColorModeName);
+        Assert.Equal("RGB", ImageDecoder.ReadMetadata(Asset("alpha.png")).ColorModeName);
+        Assert.Equal("Indexed", ImageDecoder.ReadMetadata(Asset("animated.gif")).ColorModeName);
+        Assert.Equal("RGB", ImageDecoder.ReadMetadata(Asset("sample.bmp")).ColorModeName);
+        Assert.Equal("RGB", ImageDecoder.ReadMetadata(Asset("animated.webp")).ColorModeName);
     }
 
     [Fact]

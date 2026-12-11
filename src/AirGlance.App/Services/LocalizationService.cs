@@ -106,6 +106,7 @@ public sealed class LocalizationService : IDisposable
             ["L.InfoYes"] = ("Yes", "是"),
             ["L.InfoFrames"] = ("Frames", "帧数"),
             ["L.InfoColorSpace"] = ("Color space", "色彩空间"),
+            ["L.ColorSpaceAssumedFormat"] = ("{0} (assumed press profile)", "{0}（推定印刷配置文件）"),
             ["L.InfoIcc"] = ("ICC profile", "ICC 配置"),
             ["L.InfoCamera"] = ("Camera", "相机"),
             ["L.InfoLens"] = ("Lens", "镜头"),
