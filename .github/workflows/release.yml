@@ -199,16 +199,19 @@ jobs:
 
       - name: Install AVIF build dependencies (macOS)
         if: matrix.platform == 'macos'
-        # brew sat in this step for over half an hour on the Intel image without
-        # finishing, which would have timed the package job out. Install only what
-        # the image is missing, never let brew update first, and cap the step so a
-        # stall fails fast instead of holding the whole release.
+        # `brew install meson` on the Intel image wants eight dependency upgrades,
+        # one of them an openssl@4 built from source, and sat in this step for over
+        # half an hour. Meson comes from PyPI in a throwaway venv instead; the
+        # Xcode toolchain, cmake and ninja are already on the image. nasm is a leaf
+        # formula that only affects the x86_64 dav1d build.
         timeout-minutes: 15
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
-          command -v meson >/dev/null 2>&1 || brew install meson
+          python3 -m venv "$RUNNER_TEMP/avif-tools"
+          "$RUNNER_TEMP/avif-tools/bin/pip" install --quiet --disable-pip-version-check meson==1.12.1
+          echo "$RUNNER_TEMP/avif-tools/bin" >> "$GITHUB_PATH"
           if [[ "$(uname -m)" == "x86_64" ]]; then
             command -v nasm >/dev/null 2>&1 || brew install nasm
           fi
