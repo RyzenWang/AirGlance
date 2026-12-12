@@ -199,10 +199,18 @@ jobs:
 
       - name: Install AVIF build dependencies (macOS)
         if: matrix.platform == 'macos'
+        # brew sat in this step for over half an hour on the Intel image without
+        # finishing, which would have timed the package job out. Install only what
+        # the image is missing, never let brew update first, and cap the step so a
+        # stall fails fast instead of holding the whole release.
+        timeout-minutes: 15
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
-          brew install meson
+          command -v meson >/dev/null 2>&1 || brew install meson
           if [[ "$(uname -m)" == "x86_64" ]]; then
-            brew install nasm
+            command -v nasm >/dev/null 2>&1 || brew install nasm
           fi
 
       - name: Install AVIF build dependencies (Windows)
