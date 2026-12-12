@@ -758,19 +758,27 @@ public sealed class MainWindowTests
         await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
 
         window.KeyPressQwerty(PhysicalKey.D, RawInputModifiers.None);
-        await WaitUntilAsync(() => window.GetVisualDescendants().OfType<DualCanvasView>()
-            .Any(dual => dual.IsVisible && dual.PanePath(0)?.EndsWith("cmyk.jpg") == true));
-        Dispatcher.UIThread.RunJobs();
 
-        var dualView = window.GetVisualDescendants().OfType<DualCanvasView>().Single(view => view.IsVisible);
-        var metas = dualView.GetVisualDescendants()
-            .OfType<TextBlock>()
-            .Where(text => text.Classes.Contains("chrome-meta"))
-            .Select(text => text.Text)
-            .Where(text => !string.IsNullOrEmpty(text))
-            .ToList();
-        Assert.Contains(metas, text => text!.Contains("CMYK", StringComparison.Ordinal));
+        // The pane has to be laid out before its header exists, and the load continues on a
+        // background task, so wait for the text itself: querying the tree as soon as the
+        // path appears is a race that a fast runner wins and a slower one loses.
+        DualCanvasView? dualView = null;
+        await WaitUntilAsync(() =>
+        {
+            dualView = window.GetVisualDescendants().OfType<DualCanvasView>()
+                .FirstOrDefault(view => view.IsVisible && view.PanePath(0)?.EndsWith("cmyk.jpg") == true);
+            return dualView is not null && PaneHeaderSays(dualView, "CMYK");
+        });
+
+        Assert.NotNull(dualView);
+        Assert.True(PaneHeaderSays(dualView, "CMYK"), "the pane header should report CMYK");
     }
+
+    private static bool PaneHeaderSays(DualCanvasView dualView, string expected) =>
+        dualView.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Where(text => text.Classes.Contains("chrome-meta") && text.Text is not null)
+            .Any(text => text.Text!.Contains(expected, StringComparison.Ordinal));
 
     [AvaloniaFact]
     public async Task Dual_view_plays_an_animated_gif_in_its_pane()
