@@ -1,14 +1,14 @@
 # AirGlance MSIX packaging
 
 This directory contains the Desktop Bridge (full-trust) MSIX manifest and the
-`Build-Msix.ps1` helper for AirGlance 0.8.3. The package uses the Windows desktop
+`Build-Msix.ps1` helper for AirGlance 0.8.4. The package uses the Windows desktop
 application model: it executes the normal `AirGlance.exe` with the
 `Windows.FullTrustApplication` entry point and declares the `runFullTrust`
 restricted capability.
 
 The current Store submission is documented in
-[STORE-UPDATE-0.8.3.md](STORE-UPDATE-0.8.3.md); the earlier notes stay as history
-([0.8.2](STORE-UPDATE-0.8.2.md), [0.8.1](STORE-UPDATE-0.8.1.md), [0.8.0](STORE-UPDATE-0.8.0.md), [0.7.2](STORE-UPDATE-0.7.2.md), [0.7.1](STORE-UPDATE-0.7.1.md), [0.7.0](STORE-UPDATE-0.7.0.md)).
+[STORE-UPDATE-0.8.4.md](STORE-UPDATE-0.8.4.md); the earlier notes stay as history
+([0.8.3](STORE-UPDATE-0.8.3.md), [0.8.2](STORE-UPDATE-0.8.2.md), [0.8.1](STORE-UPDATE-0.8.1.md), [0.8.0](STORE-UPDATE-0.8.0.md), [0.7.2](STORE-UPDATE-0.7.2.md), [0.7.1](STORE-UPDATE-0.7.1.md), [0.7.0](STORE-UPDATE-0.7.0.md)).
 
 ## Layout
 
