@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A CMYK PSD no longer renders far too vivid. The spike converted the four planes with
+  the ink complement, so every ink became a fully saturated primary; on a press
+  photograph the result differs from a LittleCMS conversion by 38 code values on
+  average and 58 at worst, which is the "PSD looks more saturated than Photoshop"
+  report. Skia has no CMYK colour type, so there is no colour space to hand it;
+  instead the bundled CC0 press profile is sampled into an 11^4 table by
+  `tools/make-cmyk-lut.py` and interpolated in four dimensions at runtime. The same
+  image now lands within 0.2 of LittleCMS on average and 2 at worst.
+
+- A CMYK PSD is now converted through the profile it names. That fixed table was the
+  only route, so a document tagged Japan Color 2001 Coated — the working space many
+  Chinese and Japanese installs default to — was rendered as U.S. Web Coated (SWOP) v2
+  and came out visibly lighter: on a press photograph the two spaces differ by 9.5 code
+  values on average and 26 at worst. Skia has no CMYK colour type, so there was nothing
+  to hand the profile to; the A2B0 (lut16Type) table is now evaluated directly. Against
+  LittleCMS the result is within two code values on Adobe's press profiles. Profiles in
+  other ICC forms fall back to the bundled CC0 table, and the information panel says
+  which of the two ran.
+
 ## [0.8.4] - 2026-12-12
 
 ### Added

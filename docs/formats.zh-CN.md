@@ -61,7 +61,7 @@ AirGlance 在图像显示到屏幕之前会做两项检查：
 | GIF | `.gif` | 8 位 BGRA 输出；按 GIF 处置规则合成每一帧 | 全部帧 | 通过合成输出保留；没有专门的透明度测试夹具 | 未读取 | 未读取 | `animated.gif` |
 | ICO | `.ico` | 由编解码器选择的一幅图像 | 1 | 沿 BGRA 解码路径保留；未做测试夹具验证 | 未读取 | 未读取 | 无测试夹具 |
 | TIFF | `.tif`、`.tiff` | 第一页，由 LibTiff.NET 解码为 RGBA；测试覆盖 LZW、Deflate 和 JPEG 压缩 | 1（第一页） | 保留 | 从 TIFF 方向标签读取并应用 | 为信息面板读取标签；像素不做 TIFF ICC 色彩管理 | `rgb-lzw.tif`、`alpha.tif`、`orientation-6.tif` |
-| PSD / PSB（spike） | `.psd`、`.psb` | 文件末尾的合并图；图层/蒙版段按长度跳过。PSD 上限 30,000 px，PSB 上限 300,000 px；PSB 使用 8 字节图层段长度和 4 字节 RLE 行计数。RGB/灰度/CMYK/Lab/Duotone/Multichannel、Bitmap（1 位）与 Indexed；raw/RLE/ZIP（8/16/32 位 prediction）；RGB ICC；`Mtrn` alpha；1036 回退与快路径；颜色模式、图层数、分辨率元数据 | 1 | 只在存在合并透明标签 `Mtrn`/`Mt16`/`Mt32` 时解码，输出预乘 | 不适用 | RGB 转 sRGB；CMYK/Lab 配置只显示、不应用；32 位 HDR 超过 1 的高光裁剪 | 测试时由 `PsdFixtures.cs` 生成；真实文件 `Adidas1.psd`（185 层）、`test.psd`（254 层）、CMYK/Lab、PSB、32 位、Bitmap、Indexed、Duotone 和 Multichannel 样本已人工查看 |
+| PSD / PSB（spike） | `.psd`、`.psb` | 文件末尾的合并图；图层/蒙版段按长度跳过。PSD 上限 30,000 px，PSB 上限 300,000 px；PSB 使用 8 字节图层段长度和 4 字节 RLE 行计数。RGB/灰度/CMYK/Lab/Duotone/Multichannel、Bitmap（1 位）与 Indexed；raw/RLE/ZIP（8/16/32 位 prediction）；RGB ICC；CMYK 走内置印刷查找表；`Mtrn` alpha；1036 回退与快路径；颜色模式、图层数、分辨率元数据 | 1 | 只在存在合并透明标签 `Mtrn`/`Mt16`/`Mt32` 时解码，输出预乘 | 不适用 | RGB 转 sRGB；CMYK 优先按文件自带的 A2B 表转换（lut16Type 形式），否则用内置 CGATS001 印刷查找表；Lab 按解析式转换；32 位 HDR 超过 1 的高光裁剪 | 测试时由 `PsdFixtures.cs` 生成；真实文件 `Adidas1.psd`（185 层）、`test.psd`（254 层）、CMYK/Lab、PSB、32 位、Bitmap、Indexed、Duotone 和 Multichannel 样本已人工查看 |
 | SVG | `.svg` | 由 Svg.Skia 按请求的显示尺寸光栅化 | 1 | 保留透明背景 | 不适用 | 未读取 | `vector.svg` |
 | 相机 RAW | `.dng`、`.cr2`、`.cr3`、`.nef`、`.arw`、`.raf`、`.orf`、`.rw2` | 相机内嵌的 JPEG 预览：三条策略（IFD 链、RAF 头与 CR3 box、最后是有界扫描），传感器数据从不解码 | 1 | 预览自身携带的内容 | 从 IFD0 应用一次，除非预览自带 EXIF 方向 | 不读取（忽略预览的 ICC） | `preview-two-of-them.dng`、`preview-in-subifd.nef`、`preview-in-box.cr3`、`preview-private-tag.rw2`、`preview-missing.orf`，另有每个品牌一张真实文件（见 [raw-validation.md](raw-validation.md)） |
 
@@ -78,8 +78,8 @@ PSD。它读取 26 字节头、图像资源（ICC 1039、`hasRealMergedData` 105
   和 8 位 Indexed；raw、RLE 与 ZIP（含 8/16/32 位 prediction）；`Mtrn`/`Mt16`/`Mt32`
   alpha；RGB ICC 转 sRGB；1036 缩略图回退与快路径；颜色模式、图层数和分辨率元数据。
   PSB 支持 300,000 像素上限、8 字节图层段长度和 4 字节 RLE 行计数。
-- 暂不支持：CMYK/Lab 的 ICC 转换、16 位输出精度，以及超过 full-raster 预算时的
-  100% tile 流式。
+- 暂不支持：非 lut16Type 形式的 CMYK 配置（这类会回退到内置印刷查找表）、16 位输出精度，
+  以及超过 full-raster 预算时的 100% tile 流式。
 - 截断的 image data 会 best effort 预览：已经到达的行照常解码，缺失的尾部填黑；头部、
   资源或 RLE 行表损坏仍报 `Corrupt`。
 - 关闭 “Maximize Compatibility” 的文件没有合并图：如果有 1036 JPEG 或 raw RGB

@@ -370,6 +370,22 @@ internal static class PsdFixtures
 
     public static string WriteCmyk(string directory, int width = 8, int height = 8, string name = "cmyk.psd")
     {
+        return WriteCmykCore(directory, width, height, name, iccProfile: null);
+    }
+
+    /// <summary>A CMYK composite that embeds <paramref name="iccProfile"/> as resource 1039.</summary>
+    public static string WriteCmykWithProfile(string directory, byte[] iccProfile, string name = "cmyk-tagged.psd")
+    {
+        return WriteCmykCore(directory, 8, 8, name, iccProfile);
+    }
+
+    private static string WriteCmykCore(
+        string directory,
+        int width,
+        int height,
+        string name,
+        byte[]? iccProfile)
+    {
         var planes = new byte[width * height * 4];
         var halfWidth = width / 2;
         var halfHeight = height / 2;
@@ -407,7 +423,8 @@ internal static class PsdFixtures
             rle: false,
             withIcc: false,
             hasMerged: true,
-            withLayerSection: false);
+            withLayerSection: false,
+            iccProfile: iccProfile);
     }
 
     public static string WriteZip(string directory, string name = "zip.psd")
@@ -644,7 +661,8 @@ internal static class PsdFixtures
         byte[]? thumbnailResource = null,
         bool psb = false,
         byte[]? colorModeData = null,
-        int? transparencyIndex = null)
+        int? transparencyIndex = null,
+        byte[]? iccProfile = null)
     {
         var bytesPerSample = depth == 1 ? 0 : depth / 8;
         var rowBytes = depth == 1 ? (width + 7) / 8 : width * bytesPerSample;
@@ -669,7 +687,8 @@ internal static class PsdFixtures
             withIcc,
             hasMerged,
             thumbnailResource,
-            transparencyIndex);
+            transparencyIndex,
+            iccProfile);
         WriteUInt32(stream, (uint)resources.Length);
         stream.Write(resources);
 
@@ -860,10 +879,15 @@ internal static class PsdFixtures
         bool withIcc,
         bool hasMerged,
         byte[]? thumbnailResource,
-        int? transparencyIndex)
+        int? transparencyIndex,
+        byte[]? iccProfile = null)
     {
         using var stream = new MemoryStream();
-        if (withIcc)
+        if (iccProfile is not null)
+        {
+            WriteResource(stream, 1039, iccProfile);
+        }
+        else if (withIcc)
         {
             var profile = File.ReadAllBytes(
                 Path.Combine(AppContext.BaseDirectory, "Assets", "profiles", "DisplayP3.icc"));

@@ -76,6 +76,8 @@ They are test fixtures only. They are not compiled into AirGlance, are not shipp
 
 Unlike the test profiles above, this one **is** compiled into AirGlance as an embedded resource. It is applied only to a CMYK JPEG that carries no profile of its own, where the alternative is libjpeg's ink complement, which renders every ink as a fully saturated primary. No profile is written to any file.
 
+`src/AirGlance.Core/Resources/cmyk-press.lut` is derived from that profile by `tools/make-cmyk-lut.py`, which samples it on an 11 x 11 x 11 x 11 grid, and carries the same CC0 1.0 dedication. It is used to convert a CMYK PSD, which Skia cannot colour-manage because it has no CMYK colour type.
+
 ## Application assets
 
 The AirGlance icon, test images and other files under `src/AirGlance.App/Assets`, `packaging/` and `tests/Assets` are part of this repository. The test images and profiles are not shipped with the application.

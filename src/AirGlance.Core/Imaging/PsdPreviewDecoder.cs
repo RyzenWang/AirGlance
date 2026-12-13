@@ -57,6 +57,13 @@ internal static class PsdPreviewDecoder
                        (header.ColorMode == ColorModeIndexed &&
                         layout.TransparencyIndex is not null);
 
+        // A CMYK composite is converted either through the file's own A2B table, when this
+        // build can evaluate it, or through the bundled press table. The colour rows say
+        // which, instead of claiming the embedded profile always ran.
+        var cmyk = header.ColorMode == ColorModeCmyk;
+        var cmykUsesOwnProfile = cmyk && IccCmykTransform.TryCreate(layout.IccProfile) is not null;
+        var cmykAssumed = layout.HasComposite && cmyk && !cmykUsesOwnProfile;
+
         return new ImageMetadata
         {
             FilePath = path,
@@ -80,7 +87,9 @@ internal static class PsdPreviewDecoder
             VerticalResolution = layout.DpiY ?? 0,
             IccDescription = IccProfile.ReadDescription(layout.IccProfile),
             IccAppliedToPixels = layout.HasComposite &&
-                                 CanApplyRgbIcc(header, layout.IccProfile)
+                                 (cmyk || CanApplyRgbIcc(header, layout.IccProfile)),
+            IccAssumed = cmykAssumed,
+            ConvertedThroughIccName = cmykAssumed ? CmykDefaultProfile.Description : null
         };
     }
 
@@ -464,7 +473,8 @@ internal static class PsdPreviewDecoder
                 zipPlanes,
                 hasAlpha,
                 layout.Palette,
-                layout.TransparencyIndex);
+                layout.TransparencyIndex,
+                layout.IccProfile);
         }
 
         if (compression is not (CompressionRaw or CompressionRle))
@@ -613,7 +623,8 @@ internal static class PsdPreviewDecoder
             planes,
             hasAlpha,
             layout.Palette,
-            layout.TransparencyIndex);
+            layout.TransparencyIndex,
+            layout.IccProfile);
     }
 
     private static int BaseChannels(int colorMode) => colorMode switch
@@ -847,7 +858,7 @@ internal static class PsdPreviewDecoder
             }
         }
 
-        return BuildBitmap(header, targetWidth, targetHeight, [plane], false);
+        return BuildBitmap(header, targetWidth, targetHeight, [plane], false, iccProfile: layout.IccProfile);
     }
 
     private static DecodedBitmap DecodeComposite32(
@@ -885,7 +896,7 @@ internal static class PsdPreviewDecoder
                 compression,
                 keepLinearColor,
                 cancellationToken);
-            return BuildBitmap(header, targetWidth, targetHeight, zipPlanes, hasAlpha);
+            return BuildBitmap(header, targetWidth, targetHeight, zipPlanes, hasAlpha, iccProfile: layout.IccProfile);
         }
 
         if (compression is not (CompressionRaw or CompressionRle))
@@ -1028,7 +1039,7 @@ internal static class PsdPreviewDecoder
             }
         }
 
-        return BuildBitmap(header, targetWidth, targetHeight, planes, hasAlpha);
+        return BuildBitmap(header, targetWidth, targetHeight, planes, hasAlpha, iccProfile: layout.IccProfile);
     }
 
     private static byte[][] DecodeZipPlanes32(
@@ -1334,7 +1345,8 @@ internal static class PsdPreviewDecoder
         byte[][] planes,
         bool hasAlpha,
         byte[]? palette = null,
-        int? transparencyIndex = null)
+        int? transparencyIndex = null,
+        byte[]? iccProfile = null)
     {
         var pixels = Compose(
             header,
@@ -1343,7 +1355,8 @@ internal static class PsdPreviewDecoder
             planes,
             hasAlpha,
             palette,
-            transparencyIndex);
+            transparencyIndex,
+            iccProfile);
         return new DecodedBitmap(
             targetWidth,
             targetHeight,
@@ -1363,7 +1376,8 @@ internal static class PsdPreviewDecoder
         byte[][] planes,
         bool hasAlpha,
         byte[]? palette,
-        int? transparencyIndex)
+        int? transparencyIndex,
+        byte[]? iccProfile)
     {
         var pixels = GC.AllocateUninitializedArray<byte>(checked(targetWidth * targetHeight * 4));
         var pixelCount = targetWidth * targetHeight;
@@ -1392,16 +1406,45 @@ internal static class PsdPreviewDecoder
                     var magenta = planes[1];
                     var yellow = planes[2];
                     var black = planes[3];
+
+                    // The file's own profile wins when it is a form this build can evaluate;
+                    // otherwise the bundled press table stands in, which is the same fallback
+                    // an untagged file gets.
+                    var transform = IccCmykTransform.TryCreate(iccProfile);
                     for (var index = 0; index < pixelCount; index++)
                     {
-                        var c = 255 - cyan[index];
-                        var m = 255 - magenta[index];
-                        var y = 255 - yellow[index];
-                        var k = 255 - black[index];
+                        // The planes are stored inverted, so 255 is no ink. Converting through a
+                        // press space instead of the ink complement is what stops a CMYK document
+                        // from looking far more saturated than it does in Photoshop: the
+                        // complement renders every ink as a fully saturated primary.
+                        byte red, green, blue;
+                        if (transform is not null)
+                        {
+                            transform.ToSrgb(
+                                (byte)(255 - cyan[index]),
+                                (byte)(255 - magenta[index]),
+                                (byte)(255 - yellow[index]),
+                                (byte)(255 - black[index]),
+                                out red,
+                                out green,
+                                out blue);
+                        }
+                        else
+                        {
+                            CmykPressConversion.ToSrgb(
+                                (byte)(255 - cyan[index]),
+                                (byte)(255 - magenta[index]),
+                                (byte)(255 - yellow[index]),
+                                (byte)(255 - black[index]),
+                                out red,
+                                out green,
+                                out blue);
+                        }
+
                         var offset = index * 4;
-                        pixels[offset] = (byte)(255 - Math.Min(255, y + k));
-                        pixels[offset + 1] = (byte)(255 - Math.Min(255, m + k));
-                        pixels[offset + 2] = (byte)(255 - Math.Min(255, c + k));
+                        pixels[offset] = blue;
+                        pixels[offset + 1] = green;
+                        pixels[offset + 2] = red;
                         pixels[offset + 3] = 255;
                     }
 
@@ -1604,54 +1647,8 @@ internal static class PsdPreviewDecoder
         byte blueYellow,
         out byte red,
         out byte green,
-        out byte blue)
-    {
-        var l = lightness * 100.0 / 255.0;
-        var a = greenRed - 128.0;
-        var b = blueYellow - 128.0;
-
-        var fy = (l + 16.0) / 116.0;
-        var fx = fy + a / 500.0;
-        var fz = fy - b / 200.0;
-        var xr = LabInverse(fx);
-        var yr = LabInverse(fy);
-        var zr = LabInverse(fz);
-
-        // PSD Lab is D50. The Bradford matrix adapts to D65 before the sRGB matrix.
-        const double referenceX = 0.96422;
-        const double referenceY = 1.0;
-        const double referenceZ = 0.82521;
-        var x = xr * referenceX;
-        var y = yr * referenceY;
-        var z = zr * referenceZ;
-
-        var d65X = 0.9555766 * x - 0.0230393 * y + 0.0631636 * z;
-        var d65Y = -0.0282895 * x + 1.0099416 * y + 0.0210077 * z;
-        var d65Z = 0.0122982 * x - 0.0204830 * y + 1.3299098 * z;
-
-        var linearRed = 3.2404542 * d65X - 1.5371385 * d65Y - 0.4985314 * d65Z;
-        var linearGreen = -0.9692660 * d65X + 1.8760108 * d65Y + 0.0415560 * d65Z;
-        var linearBlue = 0.0556434 * d65X - 0.2040259 * d65Y + 1.0572252 * d65Z;
-
-        red = ToSrgbByte(linearRed);
-        green = ToSrgbByte(linearGreen);
-        blue = ToSrgbByte(linearBlue);
-    }
-
-    private static double LabInverse(double value)
-    {
-        var cube = value * value * value;
-        return cube > 0.008856 ? cube : (value - 16.0 / 116.0) / 7.787;
-    }
-
-    private static byte ToSrgbByte(double linear)
-    {
-        var clamped = Math.Clamp(linear, 0.0, 1.0);
-        var encoded = clamped <= 0.0031308
-            ? 12.92 * clamped
-            : 1.055 * Math.Pow(clamped, 1.0 / 2.4) - 0.055;
-        return (byte)Math.Clamp(Math.Round(encoded * 255.0), 0, 255);
-    }
+        out byte blue) =>
+        ColorConversion.LabBytesToSrgb(lightness, greenRed, blueYellow, out red, out green, out blue);
 
     private static void DecodePackBits(ReadOnlySpan<byte> source, Span<byte> destination, string path)
     {

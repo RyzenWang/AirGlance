@@ -85,17 +85,26 @@ public sealed class ImageMetadata
     /// </summary>
     public bool IccAssumed { get; init; }
 
+    /// <summary>
+    /// The space the pixels were actually converted through, when that is not the file's own
+    /// profile. A CMYK PSD names its profile in the ICC row but is converted through the
+    /// bundled press table, because Skia has no CMYK colour type to hand that profile to.
+    /// </summary>
+    public string? ConvertedThroughIccName { get; init; }
+
     public ExifDetails Exif { get; init; } = ExifDetails.Empty;
 
     public bool HasIccProfile => !string.IsNullOrWhiteSpace(IccDescription);
 
     /// <summary>What the viewer shows, for example "Display P3 → sRGB".</summary>
     public string ColorSpaceDisplay =>
-        !HasIccProfile || IccDescription!.Contains("sRGB", StringComparison.OrdinalIgnoreCase)
-            ? "sRGB"
-            : IccAppliedToPixels
-                ? $"{IccDescription} → sRGB"
-                : IccDescription!;
+        ConvertedThroughIccName is { Length: > 0 } converted
+            ? $"{converted} → sRGB"
+            : !HasIccProfile || IccDescription!.Contains("sRGB", StringComparison.OrdinalIgnoreCase)
+                ? "sRGB"
+                : IccAppliedToPixels
+                    ? $"{IccDescription} → sRGB"
+                    : IccDescription!;
 
     public double Megapixels => DisplayWidth * (double)DisplayHeight / 1_000_000d;
 
@@ -134,6 +143,7 @@ public sealed class ImageMetadata
             IccDescription = IccDescription,
             IccAppliedToPixels = IccAppliedToPixels,
             IccAssumed = IccAssumed,
+            ConvertedThroughIccName = ConvertedThroughIccName,
             Exif = Exif
         };
     }

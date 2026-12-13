@@ -22,5 +22,12 @@
     <!-- CC0 press profile used only for CMYK files that carry no profile of their own.
          See THIRD-PARTY-NOTICES.md. -->
     <EmbeddedResource Include="Resources\cmyk-default.icc" />
+    <!-- The same profile sampled into an 11^4 lookup table by tools/make-cmyk-lut.py, so a
+         CMYK PSD can be converted without a colour-management library at runtime. -->
+    <EmbeddedResource Include="Resources\cmyk-press.lut" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AirGlance.Core.Tests" />
   </ItemGroup>
 </Project>

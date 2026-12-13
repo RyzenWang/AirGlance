@@ -47,6 +47,26 @@ public sealed class PsdPreviewTests
         Assert.Equal(255, pixel.A);
     }
 
+    /// <summary>
+    /// A CMYK composite is converted through the sampled press table, so its colours are
+    /// press approximations and a few code values of slack are expected.
+    /// </summary>
+    private static void AssertPixelNear(
+        DecodedBitmap bitmap,
+        int x,
+        int y,
+        int blue,
+        int green,
+        int red,
+        int tolerance = 3)
+    {
+        var pixel = Pixel(bitmap, x, y);
+        Assert.InRange(pixel.B, blue - tolerance, blue + tolerance);
+        Assert.InRange(pixel.G, green - tolerance, green + tolerance);
+        Assert.InRange(pixel.R, red - tolerance, red + tolerance);
+        Assert.Equal(255, pixel.A);
+    }
+
     private static void AssertQuadrants(DecodedBitmap bitmap)
     {
         var left = bitmap.Width / 4;
@@ -185,8 +205,8 @@ public sealed class PsdPreviewTests
         var path = PsdFixtures.WriteCmyk32(folder.Path);
 
         var bitmap = ImageDecoder.DecodeFull(path);
-        AssertPixel(bitmap, 0, 0, blue: 255, green: 255, red: 255);
-        AssertPixel(bitmap, 1, 0, blue: 0, green: 0, red: 255);
+        AssertPixelNear(bitmap, 0, 0, blue: 255, green: 255, red: 255);
+        AssertPixelNear(bitmap, 1, 0, blue: 36, green: 28, red: 237);
     }
 
     [Fact]
@@ -447,10 +467,53 @@ public sealed class PsdPreviewTests
 
         Assert.Equal(8, bitmap.Width);
         Assert.Equal(8, bitmap.Height);
-        AssertPixel(bitmap, 2, 2, blue: 0, green: 0, red: 255);
-        AssertPixel(bitmap, 6, 2, blue: 0, green: 255, red: 0);
-        AssertPixel(bitmap, 2, 6, blue: 255, green: 0, red: 0);
-        AssertPixel(bitmap, 6, 6, blue: 0, green: 255, red: 255);
+
+        // Press conversions of the same inks rather than the saturated primaries the ink
+        // complement produced: magenta + yellow is (237, 28, 36) through the bundled press
+        // space, where the complement gave (255, 0, 0).
+        AssertPixelNear(bitmap, 2, 2, blue: 36, green: 28, red: 237);
+        AssertPixelNear(bitmap, 6, 2, blue: 80, green: 166, red: 0);
+        AssertPixelNear(bitmap, 2, 6, blue: 146, green: 48, red: 46);
+        AssertPixelNear(bitmap, 6, 6, blue: 0, green: 242, red: 255);
+    }
+
+    /// <summary>
+    /// A CMYK composite that names its own profile is converted through that profile's A2B
+    /// table, not through the bundled assumption, and the panel says so.
+    /// </summary>
+    [Fact]
+    public void Cmyk_composite_is_converted_through_its_own_profile()
+    {
+        using var folder = new TempFolder();
+        var profile = File.ReadAllBytes(TestPaths.Resource("cmyk-default.icc"));
+        var taggedPath = PsdFixtures.WriteCmykWithProfile(folder.Path, profile);
+        var plainPath = PsdFixtures.WriteCmyk(folder.Path, name: "plain-cmyk.psd");
+
+        var tagged = ImageDecoder.ReadMetadata(taggedPath);
+        var plain = ImageDecoder.ReadMetadata(plainPath);
+
+        Assert.False(tagged.IccAssumed);
+        Assert.Null(tagged.ConvertedThroughIccName);
+        Assert.False(string.IsNullOrWhiteSpace(tagged.IccDescription));
+
+        Assert.True(plain.IccAssumed);
+        Assert.Equal("CGATS001", plain.ConvertedThroughIccName);
+
+        // Both routes must land on the same ink conversion: the embedded table is exact, the
+        // bundled one is an eleven-point resampling of the same profile.
+        var taggedPixels = ImageDecoder.DecodeFull(taggedPath);
+        var plainPixels = ImageDecoder.DecodeFull(plainPath);
+        for (var x = 0; x < 8; x += 4)
+        {
+            for (var y = 0; y < 8; y += 4)
+            {
+                var fromProfile = Pixel(taggedPixels, x, y);
+                var fromTable = Pixel(plainPixels, x, y);
+                Assert.InRange(fromProfile.R, fromTable.R - 4, fromTable.R + 4);
+                Assert.InRange(fromProfile.G, fromTable.G - 4, fromTable.G + 4);
+                Assert.InRange(fromProfile.B, fromTable.B - 4, fromTable.B + 4);
+            }
+        }
     }
 
     [Fact]
