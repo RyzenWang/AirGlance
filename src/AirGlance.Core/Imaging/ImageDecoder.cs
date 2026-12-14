@@ -246,7 +246,7 @@ public static partial class ImageDecoder
                 BitDepth = header.BitDepth ?? 8,
                 ColorModeName = header.ColorModeName ?? DescribeColorMode(codec.EncodedFormat),
                 IccDescription = assumedCmyk
-                    ? CmykDefaultProfile.Description
+                    ? CmykAssumption.Current.Description
                     : IccProfile.ReadDescription(header.IccProfile),
                 IccAssumed = assumedCmyk,
                 Exif = header.Exif

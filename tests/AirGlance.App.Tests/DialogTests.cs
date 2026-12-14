@@ -1,8 +1,11 @@
 using AirGlance.App.Services;
 using AirGlance.App.ViewModels;
 using AirGlance.App.Views;
+using AirGlance.Core.Imaging;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Xunit;
 
 namespace AirGlance.App.Tests;
@@ -23,6 +26,7 @@ public sealed class DialogTests : IDisposable
     public void Dispose()
     {
         _services.Dispose();
+        CmykAssumption.UseBuiltIn();
 
         try
         {
@@ -53,6 +57,25 @@ public sealed class DialogTests : IDisposable
 
         Assert.Equal("Dark", _services.Settings.Theme);
         Assert.False(_services.Settings.Checkerboard);
+
+        window.Close();
+    }
+
+    /// <summary>The new Color section is compiled into the window and resolves its labels.</summary>
+    [AvaloniaFact]
+    public void Settings_window_shows_the_assumed_cmyk_space()
+    {
+        var window = new SettingsWindow(_services);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var texts = window.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Select(block => block.Text ?? string.Empty)
+            .ToList();
+
+        Assert.Contains(texts, text => text.Contains("Assumed CMYK space", StringComparison.Ordinal));
+        Assert.Contains(texts, text => text.StartsWith("Current:", StringComparison.Ordinal) && text.Contains("CGATS001"));
 
         window.Close();
     }

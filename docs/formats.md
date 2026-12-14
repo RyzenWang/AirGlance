@@ -101,6 +101,14 @@ previews in about 70 ms (JIT) without touching its layer pixels.
 - Not supported yet: CMYK profiles that are not lut16Type A2B tables (those fall back to
   the bundled press table), 16-bit output precision and 100% tile streaming for images
   above the full-raster budget.
+- A CMYK file that states no profile — a PSD or a JPEG — is converted through the assumed
+  press space. Built in is CGATS001 (SWOP-like, the bundled CC0 profile); **Settings →
+  Color → Assumed CMYK space for files without a profile** can point this at another ICC
+  profile, typically the working space Photoshop uses (Japan Color 2001 Coated on many
+  Chinese and Japanese installs). The chosen file must be a lut16Type (mft2) CMYK profile
+  with a Lab PCS, the form the PSD evaluator handles; anything else is refused with a
+  message and the previous choice stays. Untagged PSDs and JPEGs are then converted
+  through it and re-rendered at once; files that carry their own profile are unaffected.
 - Spot channels are not composited. Channels past the colour plates and the merged
   transparency are counted in the `Extra channels` row as "(not composited)", and when
   the colour plates are blank — a document whose artwork lives only in spot inks, which
@@ -177,7 +185,7 @@ JPEG, PNG and WebP profiles are converted to sRGB during decode. Coverage differ
 - PNG Display P3 is tested by reading the `iCCP` description, not by comparing pixels.
 - WebP ICC conversion is implemented but has no fixture and is not test-verified.
 
-A missing profile is treated as sRGB, with one exception. A CMYK JPEG that states no profile has no source space to convert from, so libjpeg falls back to the ink complement and renders every ink as a fully saturated primary: pure cyan comes out (0, 255, 255) where a press conversion gives (0, 174, 239). For that case the decoder adds the bundled CC0 press profile (`CGATS001`, modelled on SWOP v2) to an in-memory copy of the file as an APP2 segment and lets Skia convert it. On `cmyk.jpg` the four ink quadrants land within two code values of LittleCMS. A CMYK file that carries its own profile is decoded unchanged (`cmyk-tagged.jpg`), and the information panel marks the substituted space as assumed. Exotic transfer curves and very large profiles are not separately tested. ICC payloads over 4 MiB and incomplete JPEG APP2 segment sets are ignored by the metadata reader, so the info panel has no profile description; pixel decoding still follows Skia's handling of the file.
+A missing profile is treated as sRGB, with one exception. A CMYK JPEG that states no profile has no source space to convert from, so libjpeg falls back to the ink complement and renders every ink as a fully saturated primary: pure cyan comes out (0, 255, 255) where a press conversion gives (0, 174, 239). For that case the decoder adds the assumed press profile — the bundled CC0 `CGATS001` (modelled on SWOP v2) unless Settings → Color names another — to an in-memory copy of the file as an APP2 segment and lets Skia convert it. On `cmyk.jpg` the four ink quadrants land within two code values of LittleCMS. A CMYK file that carries its own profile is decoded unchanged (`cmyk-tagged.jpg`), and the information panel marks the substituted space as assumed. Exotic transfer curves and very large profiles are not separately tested. ICC payloads over 4 MiB and incomplete JPEG APP2 segment sets are ignored by the metadata reader, so the info panel has no profile description; pixel decoding still follows Skia's handling of the file.
 
 ### Alpha and bit depth
 

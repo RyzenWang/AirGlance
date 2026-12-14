@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using AirGlance.Core.Imaging;
 using AirGlance.Core.Storage;
 
 namespace AirGlance.App.Services;
@@ -21,6 +22,7 @@ public sealed class AppServices : IDisposable
         Localization.Apply(Settings.Language);
 
         Theme = new ThemeService(Settings.Theme);
+        ApplyAssumedCmykProfile();
 
         // Old thumbnails are removed in the background; startup never waits for it.
         _ = Task.Run(() => Thumbnails.Cleanup(TimeSpan.FromDays(30)));
@@ -65,6 +67,44 @@ public sealed class AppServices : IDisposable
         Settings.Theme = ThemeService.Normalize(mode);
         Theme.Set(Settings.Theme);
         SaveSettings();
+    }
+
+    /// <summary>
+    /// Makes <paramref name="path"/> the assumed press space for CMYK images without a
+    /// profile. On failure nothing changes: the settings file and the active space keep
+    /// their previous values, and the caller shows the reason.
+    /// </summary>
+    public CmykAssumptionFailure SetAssumedCmykProfile(string path)
+    {
+        var failure = CmykAssumption.TryUseFile(path, out var applied);
+        if (failure != CmykAssumptionFailure.None || applied is null)
+        {
+            return failure == CmykAssumptionFailure.None ? CmykAssumptionFailure.Unreadable : failure;
+        }
+
+        Settings.AssumedCmykProfile = applied.SourcePath ?? string.Empty;
+        SaveSettings();
+        return CmykAssumptionFailure.None;
+    }
+
+    public void ResetAssumedCmykProfile()
+    {
+        Settings.AssumedCmykProfile = string.Empty;
+        CmykAssumption.UseBuiltIn();
+        SaveSettings();
+    }
+
+    /// <summary>
+    /// Activates the profile remembered in the settings file, or the built-in CGATS001
+    /// space when there is none or the file can no longer be used.
+    /// </summary>
+    private void ApplyAssumedCmykProfile()
+    {
+        if (string.IsNullOrWhiteSpace(Settings.AssumedCmykProfile) ||
+            CmykAssumption.TryUseFile(Settings.AssumedCmykProfile, out _) != CmykAssumptionFailure.None)
+        {
+            CmykAssumption.UseBuiltIn();
+        }
     }
 
     public void Dispose()

@@ -118,6 +118,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private int _viewportWidth = 1600;
     private int _viewportHeight = 1000;
     private string _appliedSort;
+    private CmykAssumption _appliedCmykAssumption = CmykAssumption.Current;
     private ImageLoadFailure? _lastFailure;
     private string? _lastFailureExtension;
     private bool _folderEmpty;
@@ -129,6 +130,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _loader = services.Images;
         _startupPreload = startupPreload;
         _appliedSort = services.Settings.Sort;
+        _appliedCmykAssumption = CmykAssumption.Current;
         CheckerboardEnabled = services.Settings.Checkerboard;
         SlideshowSeconds = services.Settings.SlideshowSeconds;
         Analysis = new AnalysisViewModel(services.Localization);
@@ -2456,6 +2458,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             _appliedSort = _services.Settings.Sort;
             _ = ApplySortAsync();
+        }
+
+        // Choosing another assumed CMYK space only matters for files without a profile, and
+        // those are already decoded and cached. Drop both caches and show the current image
+        // again so the change is visible at once instead of on the next folder visit.
+        if (!ReferenceEquals(_appliedCmykAssumption, CmykAssumption.Current))
+        {
+            _appliedCmykAssumption = CmykAssumption.Current;
+            _metadataCache.Clear();
+            _loader.Clear();
+            if (_currentPath is not null && HasImage)
+            {
+                _ = NavigateToIndexAsync(CurrentIndex, navigation: false, animate: false, forceReload: true);
+            }
         }
     }
 

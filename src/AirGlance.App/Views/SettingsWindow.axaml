@@ -42,7 +42,9 @@
       <Border Classes="divider" Margin="24,0" />
     </StackPanel>
 
-    <ScrollViewer Grid.Row="1" Padding="24,0,24,8" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Grid.Row="1"
+                  Padding="24,0,24,8"
+                  VerticalScrollBarVisibility="Auto">
       <StackPanel Spacing="22">
         <StackPanel Spacing="10">
           <TextBlock Classes="sectionLabel" Text="{DynamicResource L.SectionAppearance}" />
@@ -119,6 +121,45 @@
               <ComboBoxItem Content="{DynamicResource L.SortCaptureDescending}" />
             </ComboBox>
           </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <TextBlock Classes="sectionLabel" Text="{DynamicResource L.SectionColor}" />
+          <TextBlock Text="{DynamicResource L.AssumedCmykTitle}"
+                     FontSize="13"
+                     FontWeight="SemiBold"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{DynamicResource L.AssumedCmykHint}"
+                     FontSize="12.5"
+                     Foreground="{DynamicResource InkSecondary}"
+                     Margin="0,0,48,0"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding AssumedCmykStatus}"
+                     FontSize="13"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="{Binding AssumedCmykSource}"
+                     Classes="mono"
+                     FontSize="11.5"
+                     Foreground="{DynamicResource InkTertiary}"
+                     Margin="0,0,48,0"
+                     TextWrapping="Wrap"
+                     IsVisible="{Binding HasCustomCmykProfile}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="secondary"
+                    Height="34"
+                    Content="{DynamicResource L.AssumedCmykPick}"
+                    Click="OnPickCmykProfileClick" />
+            <Button Classes="secondary"
+                    Height="34"
+                    Content="{DynamicResource L.AssumedCmykReset}"
+                    Command="{Binding ResetAssumedCmykProfileCommand}"
+                    IsVisible="{Binding HasCustomCmykProfile}" />
+          </StackPanel>
+          <TextBlock Text="{Binding AssumedCmykMessage}"
+                     FontSize="12"
+                     Foreground="{DynamicResource Teal}"
+                     Margin="0,0,48,0"
+                     TextWrapping="Wrap" />
         </StackPanel>
 
         <StackPanel Spacing="8">

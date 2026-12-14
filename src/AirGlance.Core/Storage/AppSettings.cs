@@ -61,6 +61,14 @@ public sealed class AppSettings
 
     public bool Checkerboard { get; set; } = true;
 
+    /// <summary>
+    /// ICC profile file used as the assumed press space for a CMYK image that carries no
+    /// profile of its own. Empty — the default — means the built-in CGATS001 space. The
+    /// path is not validated here: a file that has gone missing falls back to the built-in
+    /// space at startup, and the settings window says so.
+    /// </summary>
+    public string AssumedCmykProfile { get; set; } = string.Empty;
+
     public double WindowWidth { get; set; } = 1240;
 
     public double WindowHeight { get; set; } = 860;
@@ -192,6 +200,7 @@ public sealed class AppSettings
         }
 
         RecentFolders = recent;
+        AssumedCmykProfile = (AssumedCmykProfile ?? string.Empty).Trim();
 
         if (SlideshowSeconds is not (3 or 5 or 10))
         {

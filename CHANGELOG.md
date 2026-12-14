@@ -34,6 +34,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   message says where the artwork is: spot inks, which Photoshop draws as additional inks.
   Spot channels are still not composited; this is only the explanation.
 
+### Added
+
+- Settings → Color → "Assumed CMYK space for files without a profile". A CMYK image that
+  carries no ICC profile is converted through an assumed press space; the built-in one is
+  CGATS001 (SWOP-like). Photoshop uses its working space instead — Japan Color 2001
+  Coated on many Chinese and Japanese installs — and against Photoshop's export of an
+  untagged press photograph CGATS001 is off by 6.2 ΔE00 on average and 10.7 at worst,
+  while the same file tagged with the user's space lands within 0.8. The setting points
+  at an ICC file (for example the Photoshop `JapanColor2001Coated.icc`); untagged PSDs
+  and JPEGs are converted through it and the open image is re-rendered at once. The
+  profile is read from the user's own file — nothing extra is bundled — and a file that
+  is not a lut16Type CMYK profile with a Lab PCS is refused with a message that leaves
+  the previous choice in place. Files that carry their own profile are unaffected.
+
 ## [0.8.4] - 2026-12-12
 
 ### Added

@@ -16,10 +16,11 @@ namespace AirGlance.Core.Imaging;
 /// </para>
 ///
 /// <para>
-/// The profile is <c>CGATS001Compat-v2-micro.icc</c> from the Compact ICC Profiles
-/// project, released under CC0 and modelled on Adobe's U.S. Web Coated (SWOP) v2 — the
-/// same default Photoshop starts with. It is 8 KB, it is embedded in the assembly, and it
-/// is only ever applied to a CMYK JPEG that carries no profile of its own.
+/// The built-in profile is <c>CGATS001Compat-v2-micro.icc</c> from the Compact ICC
+/// Profiles project, released under CC0 and modelled on Adobe's U.S. Web Coated (SWOP) v2.
+/// It is 8 KB and embedded in the assembly. <see cref="CmykAssumption"/> may replace it
+/// with a profile the user chose, e.g. the working space their Photoshop uses; this class
+/// only ever supplies a space to a CMYK JPEG that carries no profile of its own.
 /// </para>
 /// </summary>
 internal static class CmykDefaultProfile
@@ -60,7 +61,7 @@ internal static class CmykDefaultProfile
             return jpeg;
         }
 
-        var profile = Bytes;
+        var profile = CmykAssumption.Current.Bytes;
         var payload = SegmentPayloadOverhead + profile.Length;
 
         // The length field covers itself and the payload, but not the marker.

@@ -38,6 +38,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         _lockZoom = settings.LockZoom;
         _cacheSizeText = FormatCacheSize();
 
+        // AppServices already fell back to the built-in space when the remembered profile
+        // could not be loaded; say so instead of silently showing CGATS001.
+        if (!string.IsNullOrWhiteSpace(settings.AssumedCmykProfile) && CmykAssumption.Current.IsBuiltIn)
+        {
+            _assumedCmykMessage = _services.Localization.T("L.AssumedCmykMissing");
+        }
+
         _initializing = false;
     }
 
@@ -74,6 +81,65 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string? _cacheMessage;
 
+    /// <summary>Outcome of the last attempt to pick or reset the assumed CMYK profile.</summary>
+    [ObservableProperty]
+    private string? _assumedCmykMessage;
+
+    public string AssumedCmykStatus
+    {
+        get
+        {
+            var space = CmykAssumption.Current;
+            return _services.Localization.Format(
+                "L.AssumedCmykCurrentFormat",
+                space.IsBuiltIn
+                    ? _services.Localization.T("L.AssumedCmykBuiltIn")
+                    : space.Description);
+        }
+    }
+
+    public string AssumedCmykSource => CmykAssumption.Current.SourcePath ?? string.Empty;
+
+    public bool HasCustomCmykProfile => !CmykAssumption.Current.IsBuiltIn;
+
+    /// <summary>
+    /// Called by the window once the file picker returned a profile. A file that is not a
+    /// CMYK lut16Type profile leaves the current space and the saved setting untouched.
+    /// </summary>
+    public void SetAssumedCmykProfile(string path)
+    {
+        var failure = _services.SetAssumedCmykProfile(path);
+        AssumedCmykMessage = failure switch
+        {
+            CmykAssumptionFailure.None =>
+                _services.Localization.Format("L.AssumedCmykAppliedFormat", CmykAssumption.Current.Description),
+            CmykAssumptionFailure.NotAnIccProfile => _services.Localization.T("L.AssumedCmykNotIcc"),
+            CmykAssumptionFailure.NotCmyk => _services.Localization.T("L.AssumedCmykNotCmyk"),
+            CmykAssumptionFailure.UnsupportedProfileForm => _services.Localization.T("L.AssumedCmykUnsupported"),
+            _ => _services.Localization.T("L.AssumedCmykUnreadable")
+        };
+
+        if (failure == CmykAssumptionFailure.None)
+        {
+            RefreshAssumedCmykState();
+        }
+    }
+
+    [RelayCommand]
+    private void ResetAssumedCmykProfile()
+    {
+        _services.ResetAssumedCmykProfile();
+        AssumedCmykMessage = _services.Localization.T("L.AssumedCmykResetDone");
+        RefreshAssumedCmykState();
+    }
+
+    private void RefreshAssumedCmykState()
+    {
+        OnPropertyChanged(nameof(AssumedCmykStatus));
+        OnPropertyChanged(nameof(AssumedCmykSource));
+        OnPropertyChanged(nameof(HasCustomCmykProfile));
+    }
+
     partial void OnThemeIndexChanged(int value)
     {
         if (_initializing)
@@ -99,6 +165,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         _services.SetLanguage(value == 1 ? LocalizationService.ChineseSimplified : LocalizationService.English);
         OnPropertyChanged(nameof(VersionText));
         OnPropertyChanged(nameof(CacheDescription));
+        OnPropertyChanged(nameof(AssumedCmykStatus));
+        OnPropertyChanged(nameof(AssumedCmykMessage));
+        AssumedCmykMessage = string.Empty;
     }
 
     partial void OnSlideshowIndexChanged(int value)

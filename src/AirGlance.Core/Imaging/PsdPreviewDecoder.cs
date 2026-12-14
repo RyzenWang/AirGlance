@@ -91,7 +91,7 @@ internal static class PsdPreviewDecoder
             IccAppliedToPixels = layout.HasComposite &&
                                  (cmyk || CanApplyRgbIcc(header, layout.IccProfile)),
             IccAssumed = cmykAssumed,
-            ConvertedThroughIccName = cmykAssumed ? CmykDefaultProfile.Description : null
+            ConvertedThroughIccName = cmykAssumed ? CmykAssumption.Current.Description : null
         };
     }
 
@@ -1409,10 +1409,10 @@ internal static class PsdPreviewDecoder
                     var yellow = planes[2];
                     var black = planes[3];
 
-                    // The file's own profile wins when it is a form this build can evaluate;
-                    // otherwise the bundled press table stands in, which is the same fallback
-                    // an untagged file gets.
-                    var transform = IccCmykTransform.TryCreate(iccProfile);
+                    // The file's own profile wins when it is a form this build can evaluate.
+                    // An untagged file gets the assumed space: the user's chosen profile when
+                    // there is one, otherwise the bundled press table sampled from CGATS001.
+                    var transform = IccCmykTransform.TryCreate(iccProfile) ?? CmykAssumption.Current.Transform;
                     for (var index = 0; index < pixelCount; index++)
                     {
                         // The planes are stored inverted, so 255 is no ink. Converting through a
