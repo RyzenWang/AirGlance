@@ -63,6 +63,7 @@ internal static class PsdPreviewDecoder
         var cmyk = header.ColorMode == ColorModeCmyk;
         var cmykUsesOwnProfile = cmyk && IccCmykTransform.TryCreate(layout.IccProfile) is not null;
         var cmykAssumed = layout.HasComposite && cmyk && !cmykUsesOwnProfile;
+        var extraChannels = Math.Max(0, header.Channels - baseChannels - (hasAlpha ? 1 : 0));
 
         return new ImageMetadata
         {
@@ -83,6 +84,7 @@ internal static class PsdPreviewDecoder
             ColorModeName = ColorModeName(header.ColorMode),
             HasAlpha = hasAlpha,
             LayerCount = layout.LayerCount,
+            ExtraChannelCount = extraChannels,
             HorizontalResolution = layout.DpiX ?? 0,
             VerticalResolution = layout.DpiY ?? 0,
             IccDescription = IccProfile.ReadDescription(layout.IccProfile),

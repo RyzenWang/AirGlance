@@ -101,6 +101,11 @@ previews in about 70 ms (JIT) without touching its layer pixels.
 - Not supported yet: CMYK profiles that are not lut16Type A2B tables (those fall back to
   the bundled press table), 16-bit output precision and 100% tile streaming for images
   above the full-raster budget.
+- Spot channels are not composited. Channels past the colour plates and the merged
+  transparency are counted in the `Extra channels` row as "(not composited)", and when
+  the colour plates are blank — a document whose artwork lives only in spot inks, which
+  Photoshop draws as additional inks — the viewer says so instead of showing an
+  unexplained white page.
 - A truncated image data section is previewed best-effort: the rows that arrived are
   decoded and the missing tail is filled black. Header, resource or RLE row-table damage
   still reports `Corrupt`.

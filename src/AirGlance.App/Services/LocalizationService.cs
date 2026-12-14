@@ -101,6 +101,8 @@ public sealed class LocalizationService : IDisposable
             ["L.InfoBitDepth"] = ("Bit depth", "位深"),
             ["L.InfoColorMode"] = ("Color mode", "颜色模式"),
             ["L.InfoLayers"] = ("Layers", "图层数"),
+            ["L.InfoExtraChannels"] = ("Extra channels", "额外通道"),
+            ["L.ExtraChannelsNotCompositedFormat"] = ("{0} (not composited)", "{0}（未合成）"),
             ["L.InfoAlpha"] = ("Alpha", "透明通道"),
             ["L.InfoResolution"] = ("Resolution", "分辨率"),
             ["L.InfoYes"] = ("Yes", "是"),
@@ -124,6 +126,9 @@ public sealed class LocalizationService : IDisposable
             ["L.ZoomLevel"] = ("Zoom level", "缩放比例"),
             ["L.SlideshowRunning"] = ("Slideshow — any key to stop.", "幻灯片 · 按任意键停止。"),
             ["L.SlideShowStarted"] = ("Slideshow started.", "幻灯片已开始。"),
+            ["L.ExtraChannelsBlankHint"] = (
+                "The colour plates in this PSD are blank. Its artwork is in {0} extra channel(s) — spot inks that are not composited here. Photoshop draws them as additional inks.",
+                "这张 PSD 的彩色版是空的。画面在 {0} 个额外通道（专色）里，这里不会合成它们；Photoshop 会把专色当作额外油墨绘制。"),
 
             ["L.OpenFile"] = ("Open image…", "打开图片…"),
             ["L.OpenFolder"] = ("Open folder…", "打开文件夹…"),

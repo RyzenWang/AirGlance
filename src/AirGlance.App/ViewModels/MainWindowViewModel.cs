@@ -1049,11 +1049,48 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         TransientMessage = null;
     }
 
-    public void ShowMessage(string message)
+    public void ShowMessage(string message, TimeSpan? duration = null)
     {
         TransientMessage = message;
         _messageTimer.Stop();
+
+        // Most messages are acknowledgements of something the user just did. A hint that
+        // explains why the canvas is blank is not; it has to outlast a glance.
+        _messageTimer.Interval = duration ?? TimeSpan.FromSeconds(3);
         _messageTimer.Start();
+    }
+
+    /// <summary>
+    /// A PSD whose colour plates are blank but which carries extra channels — spot inks —
+    /// looks like a failed decode: the merged composite really is white, because
+    /// Photoshop keeps the artwork in the spot plates and draws them as additional inks.
+    /// Say what is going on instead of leaving an unexplained white page.
+    /// </summary>
+    private void HintAboutBlankExtraChannels(ImageMetadata metadata, DecodedBitmap display)
+    {
+        if (metadata.ExtraChannelCount <= 0 || !IsBlankWhite(display))
+        {
+            return;
+        }
+
+        ShowMessage(
+            _services.Localization.Format("L.ExtraChannelsBlankHint", metadata.ExtraChannelCount),
+            TimeSpan.FromSeconds(12));
+    }
+
+    private static bool IsBlankWhite(DecodedBitmap display)
+    {
+        var pixels = display.Pixels;
+        var length = Math.Min(pixels.Length, display.Width * display.Height * 4);
+        for (var index = 0; index + 3 < length; index += 4)
+        {
+            if (pixels[index] < 250 || pixels[index + 1] < 250 || pixels[index + 2] < 250)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public async Task ApplySortAsync()
@@ -1288,6 +1325,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Present(decoded, metadata, resetView: navigation, animate: navigation && animate, isNavigation: navigation);
             UpdateStatus(metadata);
             RebuildInfo();
+            HintAboutBlankExtraChannels(metadata, decoded);
 
             if (_thumbnailsPending)
             {
@@ -2152,6 +2190,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             imageRows.Add(new InfoRow(
                 localization.T("L.InfoLayers"),
                 metadata.LayerCount.ToString(CultureInfo.InvariantCulture),
+                isMono: true));
+        }
+        if (metadata.ExtraChannelCount > 0)
+        {
+            imageRows.Add(new InfoRow(
+                localization.T("L.InfoExtraChannels"),
+                localization.Format("L.ExtraChannelsNotCompositedFormat", metadata.ExtraChannelCount),
                 isMono: true));
         }
         if (metadata.HorizontalResolution > 0 || metadata.VerticalResolution > 0)

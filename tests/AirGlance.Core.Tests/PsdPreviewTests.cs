@@ -478,6 +478,51 @@ public sealed class PsdPreviewTests
     }
 
     /// <summary>
+    /// Channels past the colour plates are spot inks or extra alpha. They are not
+    /// composited, so the metadata has to say they are there: that drives the "extra
+    /// channels, not composited" row and the hint shown over a blank composite.
+    /// </summary>
+    [Fact]
+    public void Channels_beyond_the_colour_plates_are_reported_as_extra_channels()
+    {
+        using var folder = new TempFolder();
+        var planes = new byte[7 * 8 * 8];
+        Array.Fill(planes, (byte)255);
+        var path = PsdFixtures.Write(
+            folder.Path,
+            "cmyk-spots.psd",
+            PsdFixtures.CmykMode,
+            8,
+            7,
+            8,
+            8,
+            planes,
+            rle: false,
+            withIcc: false,
+            hasMerged: true,
+            withLayerSection: false);
+
+        var metadata = ImageDecoder.ReadMetadata(path);
+
+        Assert.Equal("CMYK", metadata.ColorModeName);
+        Assert.Equal(3, metadata.ExtraChannelCount);
+
+        // The extra channels must not disturb the colour plates that do get decoded.
+        var bitmap = ImageDecoder.DecodeFull(path);
+        Assert.Equal(8, bitmap.Width);
+        AssertPixelNear(bitmap, 2, 2, blue: 255, green: 255, red: 255);
+    }
+
+    [Fact]
+    public void A_plain_cmyk_document_reports_no_extra_channels()
+    {
+        using var folder = new TempFolder();
+        var path = PsdFixtures.WriteCmyk(folder.Path);
+
+        Assert.Equal(0, ImageDecoder.ReadMetadata(path).ExtraChannelCount);
+    }
+
+    /// <summary>
     /// A CMYK composite that names its own profile is converted through that profile's A2B
     /// table, not through the bundled assumption, and the panel says so.
     /// </summary>

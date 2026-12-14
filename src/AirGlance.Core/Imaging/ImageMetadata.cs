@@ -63,6 +63,14 @@ public sealed class ImageMetadata
     /// <summary>Number of layers when the container reports it; zero when unknown.</summary>
     public int LayerCount { get; init; }
 
+    /// <summary>
+    /// Channels beyond the colour plates and the merged transparency: spot inks or extra
+    /// alpha channels. Photoshop composites spot channels as additional inks; the viewer
+    /// shows only the merged colour plates, so a document whose artwork lives in these
+    /// channels looks blank here.
+    /// </summary>
+    public int ExtraChannelCount { get; init; }
+
     /// <summary>Horizontal resolution in dots per inch, or zero when the file does not state it.</summary>
     public double HorizontalResolution { get; init; }
 
@@ -138,6 +146,7 @@ public sealed class ImageMetadata
             ColorModeName = ColorModeName,
             HasAlpha = HasAlpha,
             LayerCount = LayerCount,
+            ExtraChannelCount = ExtraChannelCount,
             HorizontalResolution = HorizontalResolution,
             VerticalResolution = VerticalResolution,
             IccDescription = IccDescription,

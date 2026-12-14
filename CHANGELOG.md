@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   other ICC forms fall back to the bundled CC0 table, and the information panel says
   which of the two ran.
 
+- A PSD whose colour plates are blank because its artwork lives in spot channels now
+  explains itself. Channels past the colour plates are counted in the information panel
+  as "Extra channels — N (not composited)", and when the merged composite is blank a
+  message says where the artwork is: spot inks, which Photoshop draws as additional inks.
+  Spot channels are still not composited; this is only the explanation.
+
 ## [0.8.4] - 2026-12-12
 
 ### Added

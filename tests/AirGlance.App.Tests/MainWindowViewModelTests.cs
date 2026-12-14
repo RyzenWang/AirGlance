@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using AirGlance.App.Services;
 using AirGlance.App.ViewModels;
 using AirGlance.Core.Imaging;
@@ -280,5 +281,66 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.False(_viewModel.HasImage);
         Assert.True(_viewModel.OverlayVisible);
         Assert.Equal("No images in this folder.", _viewModel.OverlayTitle);
+    }
+
+    /// <summary>
+    /// A PSD whose colour plates are blank and whose artwork sits in spot channels shows
+    /// a white canvas — that is what the merged composite contains. The viewer has to say
+    /// why: the information panel lists the channels that were left uncomposited, and a
+    /// message explains the blank page.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_blank_cmyk_plate_with_spot_channels_explains_itself()
+    {
+        var path = Path.Combine(_images, "spot-only.psd");
+        File.WriteAllBytes(path, BuildBlankSpotCmykPsd());
+
+        await _viewModel.OpenPathAsync(path);
+
+        Assert.True(_viewModel.HasImage);
+        Assert.Equal(3, _viewModel.Metadata!.ExtraChannelCount);
+        var row = Assert.Single(
+            _viewModel.InfoSections.SelectMany(section => section.Rows),
+            candidate => candidate.Label == "Extra channels");
+        Assert.Equal("3 (not composited)", row.Value);
+        Assert.Contains("extra channel", _viewModel.TransientMessage);
+        Assert.Contains("spot inks", _viewModel.TransientMessage);
+    }
+
+    [AvaloniaFact]
+    public async Task A_cmyk_psd_without_extra_channels_shows_no_such_row()
+    {
+        await _viewModel.OpenPathAsync(Path.Combine(_images, "a.jpg"));
+
+        Assert.DoesNotContain(
+            _viewModel.InfoSections.SelectMany(section => section.Rows),
+            candidate => candidate.Label == "Extra channels");
+    }
+
+    /// <summary>An 8 x 8 CMYK document whose four colour plates are white and which has three spot channels.</summary>
+    private static byte[] BuildBlankSpotCmykPsd()
+    {
+        using var stream = new MemoryStream();
+        stream.Write("8BPS"u8);
+        WriteBigEndian(stream, 1, 2);
+        stream.Write(new byte[6]);
+        WriteBigEndian(stream, 7, 2);
+        WriteBigEndian(stream, 8, 4);
+        WriteBigEndian(stream, 8, 4);
+        WriteBigEndian(stream, 8, 2);
+        WriteBigEndian(stream, 4, 2);
+        WriteBigEndian(stream, 0, 4);
+        WriteBigEndian(stream, 0, 4);
+        WriteBigEndian(stream, 0, 4);
+        WriteBigEndian(stream, 0, 2);
+        stream.Write(Enumerable.Repeat((byte)255, 7 * 8 * 8).ToArray());
+        return stream.ToArray();
+
+        static void WriteBigEndian(Stream target, int value, int length)
+        {
+            Span<byte> buffer = stackalloc byte[4];
+            BinaryPrimitives.WriteUInt32BigEndian(buffer, (uint)value);
+            target.Write(buffer[(4 - length)..]);
+        }
     }
 }

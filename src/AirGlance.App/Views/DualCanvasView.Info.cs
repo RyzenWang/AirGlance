@@ -67,6 +67,12 @@ public sealed partial class DualCanvasView
         {
             imageRows.Add((_services.Localization.T("L.InfoColorMode"), metadata.ColorModeName!));
         }
+        if (metadata.ExtraChannelCount > 0)
+        {
+            imageRows.Add((
+                _services.Localization.T("L.InfoExtraChannels"),
+                _services.Localization.Format("L.ExtraChannelsNotCompositedFormat", metadata.ExtraChannelCount)));
+        }
 
         if (metadata.HasLargerRawFrame)
         {
