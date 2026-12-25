@@ -1386,7 +1386,9 @@ public sealed class MainWindowTests
                 .Single(text => text.Name == "PART_InputGestureText");
             Assert.Equal(Color.Parse(dangerInk),
                 Assert.IsAssignableFrom<ISolidColorBrush>(shortcut.Foreground).Color);
-            Assert.Equal(danger.InputGesture?.ToString(), shortcut.Text);
+            // The menu template formats Key.Back as "Backspace" on macOS, while
+            // KeyGesture.ToString() alone uses the shorter "Back".
+            Assert.Equal(OperatingSystem.IsMacOS() ? "Cmd+Backspace" : "Delete", shortcut.Text);
 
             window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
             window.Close();
