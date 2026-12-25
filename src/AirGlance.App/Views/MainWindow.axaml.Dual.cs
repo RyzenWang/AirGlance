@@ -42,6 +42,11 @@ public partial class MainWindow
             return;
         }
 
+        if (_minimalMode)
+        {
+            ExitMinimalMode();
+        }
+
         if (_viewModel.IsEditing)
         {
             await CloseEditAsync();

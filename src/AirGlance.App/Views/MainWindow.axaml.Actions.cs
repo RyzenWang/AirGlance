@@ -355,8 +355,18 @@ public partial class MainWindow
 
     private async void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(_services);
+        var wasMinimal = _minimalMode;
+        var dialog = new SettingsWindow(_services, CanEnterMinimalMode());
         await dialog.ShowDialog(this);
+        if (_minimalMode)
+        {
+            if (!wasMinimal)
+            {
+                ShowMinimalHint();
+            }
+
+            Viewer.Focus();
+        }
     }
 
     private async void OnShortcutsClick(object? sender, RoutedEventArgs e)
@@ -387,6 +397,11 @@ public partial class MainWindow
 
     private void OnInfoToggleClick(object? sender, RoutedEventArgs e)
     {
+        if (_minimalMode)
+        {
+            ExitMinimalMode();
+        }
+
         EnsurePanels();
         if (!_viewModel.InfoVisible && _viewModel.FilmstripVisible)
         {
@@ -400,6 +415,11 @@ public partial class MainWindow
 
     private void OnFilmstripToggleClick(object? sender, RoutedEventArgs e)
     {
+        if (_minimalMode)
+        {
+            ExitMinimalMode();
+        }
+
         EnsurePanels();
         if (!_viewModel.FilmstripVisible && _viewModel.InfoVisible)
         {
@@ -432,6 +452,7 @@ public partial class MainWindow
         _analysisMenu = null;
         _eyedropperMenuItem = null;
         _deleteMenuItem = null;
+        _minimalMenuItem = null;
         CanvasBorder.ContextMenu = null;
         ApplyLanguage();
     }

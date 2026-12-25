@@ -10,11 +10,11 @@ public partial class SettingsWindow : Window
 {
     private readonly AppServices _services;
 
-    public SettingsWindow(AppServices services)
+    public SettingsWindow(AppServices services, bool minimalModeAvailable = true)
     {
         _services = services;
         InitializeComponent();
-        DataContext = new SettingsViewModel(services);
+        DataContext = new SettingsViewModel(services, minimalModeAvailable);
         DialogChrome.Apply(this, HeaderGrid, HeaderCloseButton);
     }
 

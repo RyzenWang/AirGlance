@@ -56,6 +56,11 @@ public partial class MainWindow
 
             await _viewModel.InitializeAsync(startupTarget);
             StartupTrace.Mark("image-initialized");
+            if (_minimalMode)
+            {
+                ShowMinimalHint();
+            }
+
             Dispatcher.UIThread.Post(EnsurePanels, DispatcherPriority.Background);
 
             if (_benchmark?.Mode == BenchmarkMode.Startup)
@@ -274,6 +279,12 @@ public partial class MainWindow
                 deleteItem.Header = localization.Format("L.MoveToTrash", localization.TrashName);
                 deleteItem.IsEnabled = _viewModel.CanDeleteCurrent;
             }
+
+            if (_minimalMenuItem is { } minimalItem)
+            {
+                minimalItem.Header = localization.T(_minimalMode ? "L.MinimalModeExit" : "L.MinimalMode");
+                minimalItem.IsEnabled = _minimalMode || CanEnterMinimalMode();
+            }
         };
 
         menu.Items.Add(new Separator());
@@ -312,6 +323,14 @@ public partial class MainWindow
         _analysisMenu.Items.Add(_eyedropperMenuItem);
         menu.Items.Add(_analysisMenu);
         menu.Items.Add(new Separator());
+
+        _minimalMenuItem = new MenuItem
+        {
+            Header = localization.T("L.MinimalMode"),
+            InputGesture = new KeyGesture(Key.M)
+        };
+        _minimalMenuItem.Click += OnMinimalMenuClick;
+        menu.Items.Add(_minimalMenuItem);
 
         Add("L.Settings", OnSettingsClick);
         Add("L.Shortcuts", OnShortcutsClick);
@@ -434,6 +453,11 @@ public partial class MainWindow
         if (_dualMode || _viewModel.IsEditing || _isFullscreen || _viewModel.IsLoading || !_viewModel.HasImage)
         {
             return;
+        }
+
+        if (_minimalMode)
+        {
+            ExitMinimalMode();
         }
 
         EnsurePanels();

@@ -42,6 +42,12 @@ public sealed class AppSettings
     /// </summary>
     public bool LockZoom { get; set; }
 
+    /// <summary>
+    /// Keep the single-image window in its distraction-free presentation, hiding
+    /// the top info chips, window controls, dock, navigation arrows and frame.
+    /// </summary>
+    public bool MinimalMode { get; set; }
+
     /// <summary><c>fit</c>, <c>fit-width</c>, <c>fit-height</c>, <c>actual</c> or <c>manual</c>.</summary>
     public string ZoomMode { get; set; } = "fit";
 

@@ -35,6 +35,7 @@ public sealed class IconGeometryTests
         "IconRotate",
         "IconPlay",
         "IconFullscreen",
+        "IconMinimal",
         "IconTheme",
         "IconMoon",
         "IconWarm"

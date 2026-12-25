@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   details and pane, keeps the file unchanged on errors and offers retry. After success
   the next image takes its place, or the previous one when it was the last; dual view
   targets only the active pane. AirGlance never falls back to permanent deletion.
+- Minimal mode hides the native window frame, top info chips, window buttons, bottom
+  dock, navigation arrows and open side panels while keeping the window geometry and
+  image zoom unchanged. Enter it from the dock button, context menu, `M`, or Settings →
+  Viewing; `M` / `Esc` exits, the choice is remembered, and the first entry shows a
+  2.4-second exit hint. Fullscreen, slideshow, dual view, edit, crop and analysis exit
+  minimal mode first.
 
 ### Changed
 
@@ -23,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   light, warm and dark themes.
 
 ### Fixed
+
+- Minimal mode no longer shows a black focus rectangle around the image after
+  switching images with the keyboard. The full-canvas crop overlay could take
+  keyboard focus and draw Fluent's default focus adorner; it now opts out of that
+  adorner, and minimal mode also hides the subtle photo-frame stroke.
 
 - The Move to Trash dialog no longer shows Fluent's black focus rectangle around
   the focused destructive button. The button now uses the interaction draft's

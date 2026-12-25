@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="warm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirGlance — 极简模式交互稿</title>
+<style>
+  /*
+    Design prototype, not application code. Tokens mirror Styles/Colors.axaml:
+    Light (White) is the neutral theme, Warm is the paper theme with dark glass
+    chrome, and Dark is the dark theme. Screenshot mode:
+      ?capture=1&state=minimal&theme=warm&lang=zh
+    Allowed states: normal, entry, minimal, hint, menu, settings, settings-off.
+  */
+  :root {
+    color-scheme: light;
+    --page: #DDE0E5;
+    --paper: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-alt: #F6F7F9;
+    --surface-hover: #EFF1F4;
+    --surface-raised: #FFFFFF;
+    --surface-sunken: #EEF0F3;
+    --border: #E4E7EC;
+    --border-strong: #C9CED6;
+    --border-emphasis: #D6DAE1;
+    --control-border: #8B95A1;
+    --ink: #171B22;
+    --ink-secondary: #59616D;
+    --ink-tertiary: #687080;
+    --ink-muted: #6E7681;
+    --coral: #D1442C;
+    --on-coral: #FFFFFF;
+    --accent-soft: #FFF1ED;
+    --accent-soft-text: #B23A2B;
+    --danger: #B23A2B;
+    --teal: #2E6F63;
+    --teal-tint: #E6F0EE;
+    --focus: rgba(209, 68, 44, .60);
+    --canvas-0: #FAFBFC;
+    --canvas-1: #F1F3F6;
+    --canvas-2: #E6EAEF;
+    --photo-shadow: 0 10px 30px rgba(15, 23, 42, .10);
+    --photo-outline: rgba(15, 23, 42, .10);
+    --chrome-surface: rgba(255, 255, 255, .922);
+    --chrome-surface-strong: rgba(255, 255, 255, .961);
+    --chrome-border: rgba(15, 23, 42, .122);
+    --chrome-divider: rgba(15, 23, 42, .102);
+    --chrome-ink: #1A1F26;
+    --chrome-ink-secondary: #5F6874;
+    --chrome-ink-muted: #6E7681;
+    --chrome-hover: rgba(15, 23, 42, .059);
+    --chrome-active-bg: rgba(209, 68, 44, .122);
+    --chrome-active-ink: #B23A2B;
+    --chrome-close-hover: #C0392B;
+    --chrome-shadow: 0 12px 32px 0 rgba(15, 23, 42, .16);
+    --chrome-shadow-strong: 0 22px 52px 0 rgba(13, 17, 23, .22);
+    --scrim: rgba(13, 17, 23, .38);
+    --menu-bg: #FFFFFF;
+    --menu-border: #E4E7EC;
+    --menu-shadow: 0 24px 60px rgba(15, 23, 42, .22);
+    --menu-hover: #EFF1F4;
+    --menu-chevron: #687080;
+  }
+  [data-theme="warm"] {
+    --page: #D8D2C8;
+    --paper: #F1EEE7;
+    --surface: #FBFAF7;
+    --surface-alt: #F6F2EB;
+    --surface-hover: #F3EEE5;
+    --surface-raised: #FFFFFF;
+    --surface-sunken: #F3EEE5;
+    --border: #E0D9CD;
+    --border-strong: #C7BEB0;
+    --border-emphasis: #C7BEB0;
+    --control-border: #B8AD9D;
+    --ink: #1D232C;
+    --ink-secondary: #69645C;
+    --ink-tertiary: #9A9286;
+    --ink-muted: #9A9286;
+    --coral: #E3563B;
+    --on-coral: #FFFFFF;
+    --accent-soft: #FFF3EF;
+    --accent-soft-text: #B23A2B;
+    --danger: #B23A2B;
+    --teal: #2E6F63;
+    --teal-tint: #E6F0EE;
+    --focus: rgba(227, 86, 59, .60);
+    --canvas-0: #F8F5EE;
+    --canvas-1: #EDE7DC;
+    --canvas-2: #E2DACE;
+    --photo-shadow: 0 12px 32px rgba(53, 39, 21, .14);
+    --photo-outline: rgba(57, 42, 25, .10);
+    --chrome-surface: rgba(13, 18, 24, .659);
+    --chrome-surface-strong: rgba(10, 14, 19, .878);
+    --chrome-border: rgba(255, 255, 255, .141);
+    --chrome-divider: rgba(255, 255, 255, .141);
+    --chrome-ink: #F7F3EA;
+    --chrome-ink-secondary: #B9B1A5;
+    --chrome-ink-muted: #91897C;
+    --chrome-hover: rgba(255, 255, 255, .102);
+    --chrome-active-bg: rgba(227, 86, 59, .129);
+    --chrome-active-ink: #FF9A82;
+    --chrome-close-hover: #C94A38;
+    --chrome-shadow: 0 12px 34px 0 rgba(6, 9, 13, .251);
+    --chrome-shadow-strong: 0 18px 52px 0 rgba(4, 7, 10, .38);
+    --scrim: rgba(13, 17, 23, .40);
+    --menu-bg: #FBFAF7;
+    --menu-border: #E0D9CD;
+    --menu-shadow: 0 24px 60px rgba(15, 23, 42, .22);
+    --menu-hover: #F3EEE5;
+    --menu-chevron: #9A9286;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --page: #070A0D;
+    --paper: #13171C;
+    --surface: #1C222A;
+    --surface-alt: #202831;
+    --surface-hover: #26313C;
+    --surface-raised: #222A33;
+    --surface-sunken: #151B22;
+    --border: #2C343E;
+    --border-strong: #43505D;
+    --border-emphasis: #3A4552;
+    --control-border: #43505D;
+    --ink: #F3EFE6;
+    --ink-secondary: #ABA49A;
+    --ink-tertiary: #7B756D;
+    --ink-muted: #9A948B;
+    --coral: #FF6B4E;
+    --on-coral: #13171C;
+    --accent-soft: #3A2620;
+    --accent-soft-text: #FFB4A4;
+    --danger: #FF8E79;
+    --teal: #69B3A4;
+    --teal-tint: rgba(46, 111, 99, .20);
+    --focus: rgba(255, 107, 78, .70);
+    --canvas-0: #1B232C;
+    --canvas-1: #131A21;
+    --canvas-2: #0D1116;
+    --photo-shadow: none;
+    --photo-outline: transparent;
+    --chrome-surface: rgba(13, 18, 24, .659);
+    --chrome-surface-strong: rgba(10, 14, 19, .878);
+    --chrome-border: rgba(255, 255, 255, .141);
+    --chrome-divider: rgba(255, 255, 255, .141);
+    --chrome-ink: #F7F3EA;
+    --chrome-ink-secondary: #B9B1A5;
+    --chrome-ink-muted: #91897C;
+    --chrome-hover: rgba(255, 255, 255, .102);
+    --chrome-active-bg: rgba(227, 86, 59, .129);
+    --chrome-active-ink: #FF9A82;
+    --chrome-close-hover: #C94A38;
+    --chrome-shadow: 0 12px 34px 0 rgba(6, 9, 13, .251);
+    --chrome-shadow-strong: 0 18px 52px 0 rgba(4, 7, 10, .38);
+    --scrim: rgba(0, 0, 0, .60);
+    --menu-bg: #1B222B;
+    --menu-border: #2C343E;
+    --menu-shadow: 0 24px 60px rgba(0, 0, 0, .60);
+    --menu-hover: #26313C;
+    --menu-chevron: #7B756D;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; background: var(--page); color: var(--ink);
+    font: 14px/1.45 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* Prototype controls, outside the product window. */
+  .proto-bar {
+    width: min(1240px, calc(100vw - 32px)); margin: 20px auto 14px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    color: var(--ink-secondary); font-size: 12px;
+  }
+  .proto-brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+  .proto-brand strong { color: var(--ink); font-size: 14px; letter-spacing: -.1px; }
+  .proto-mark { width: 18px; height: 18px; border-radius: 6px; background: var(--coral); }
+  .proto-tag { border: 1px solid var(--border-strong); border-radius: 999px; padding: 2px 9px; color: var(--ink-tertiary); font-size: 11px; }
+  .proto-group { display: flex; align-items: center; gap: 4px; }
+  .proto-group > span { margin-right: 3px; color: var(--ink-tertiary); font-size: 11px; }
+  .proto-bar button {
+    border: 1px solid var(--border-strong); background: var(--surface-raised);
+    border-radius: 8px; padding: 5px 10px; font-size: 11.5px; cursor: pointer; color: var(--ink);
+  }
+  .proto-bar button:hover { background: var(--surface-hover); }
+  .proto-bar button[aria-pressed="true"] { border-color: var(--coral); background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 600; }
+  .proto-states { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-left: auto; }
+  .proto-states > span { margin-right: 3px; color: var(--ink-tertiary); font-size: 11px; }
+  .stage { display: flex; justify-content: center; padding: 0 16px; }
+  .proto-notes {
+    width: min(1240px, calc(100vw - 32px)); margin: 18px auto 36px;
+    border-top: 1px solid var(--border); padding-top: 14px;
+    color: var(--ink-secondary); font-size: 12px;
+  }
+  .proto-notes p { margin: 0 0 6px; }
+  .proto-notes strong { color: var(--ink); }
+  .proto-notes kbd, .minimal-hint kbd {
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 10.5px;
+    border: 1px solid var(--chrome-border); border-radius: 5px; padding: 1px 5px;
+    background: var(--chrome-hover); color: var(--chrome-ink);
+  }
+
+  /* The 1240 x 860 product window. */
+  .app {
+    position: relative; width: 1240px; height: 860px; flex: 0 0 1240px;
+    overflow: hidden; isolation: isolate; border-radius: 16px; background: var(--paper);
+    box-shadow: 0 30px 80px rgba(15, 23, 42, .24);
+  }
+  .base-view {
+    position: absolute; inset: 0; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 34%, var(--canvas-0) 0%, var(--canvas-1) 58%, var(--canvas-2) 100%);
+  }
+  .photo-area { position: absolute; inset: 42px 56px 58px; display: flex; align-items: center; justify-content: center; }
+  .photo {
+    display: block; max-width: 100%; max-height: 100%; width: auto; height: auto;
+    border-radius: 2px; outline: 1px solid var(--photo-outline); outline-offset: -1px;
+    box-shadow: var(--photo-shadow);
+  }
+
+  /* Top chips, caption buttons and side navigation. */
+  .topbar { position: absolute; top: 16px; left: 18px; right: 18px; height: 38px; z-index: 20; }
+  .chip {
+    position: absolute; top: 0; height: 38px; display: flex; align-items: center;
+    background: var(--chrome-surface); border: 1px solid var(--chrome-border);
+    border-radius: 12px; box-shadow: var(--chrome-shadow); color: var(--chrome-ink);
+    white-space: nowrap;
+  }
+  .folder-chip { left: 0; padding: 0 12px; gap: 9px; }
+  .folder-chip .icon { width: 15px; height: 15px; color: var(--chrome-ink); }
+  .chrome-name { font-size: 12px; font-weight: 600; letter-spacing: -.05px; }
+  .chrome-meta { font-family: "Cascadia Mono", Consolas, monospace; font-size: 10.5px; color: var(--chrome-ink-secondary); }
+  .folder-chip .chrome-meta { margin-left: 2px; }
+  .file-chip { left: 50%; transform: translateX(-50%); padding: 0 0 0 12px; gap: 0; }
+  .file-chip .file-name { font-size: 12.5px; font-weight: 600; letter-spacing: -.1px; }
+  .file-chip .file-sep { width: 1px; height: 16px; margin: 0 10px; background: var(--chrome-divider); }
+  .file-chip .file-meta { margin-right: 10px; font-size: 10.5px; }
+  .file-chip .file-pos { width: 54px; text-align: right; color: var(--chrome-active-ink); font-size: 10.5px; }
+  .window-chip { right: 0; padding: 4px; gap: 2px; }
+  .caption-button {
+    width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
+    background: transparent; color: var(--chrome-ink-secondary); display: grid; place-items: center;
+  }
+  .caption-button:hover { background: var(--chrome-hover); color: var(--chrome-ink); }
+  .caption-button.close:hover { background: var(--chrome-close-hover); color: #FFFFFF; }
+  .caption-button .icon { width: 14px; height: 14px; stroke-width: 1.7; }
+  .nav-button {
+    position: absolute; top: 50%; z-index: 20; width: 46px; height: 46px; padding: 0;
+    transform: translateY(-50%); display: grid; place-items: center; border-radius: 50%;
+    background: var(--chrome-surface); border: 1px solid var(--chrome-border);
+    box-shadow: var(--chrome-shadow); color: var(--chrome-ink); opacity: .72; cursor: pointer;
+  }
+  .nav-button:hover { opacity: 1; background: var(--chrome-surface-strong); color: var(--chrome-ink); }
+  .nav-button .icon { width: 18px; height: 18px; }
+  .nav-button.prev { left: 22px; }
+  .nav-button.next { right: 22px; }
+
+  /* Bottom dock. */
+  .dock {
+    position: absolute; left: 50%; bottom: 22px; z-index: 20; height: 52px;
+    transform: translateX(-50%); padding: 6px; display: flex; align-items: center; gap: 1px;
+    border-radius: 16px; border: 1px solid var(--chrome-border);
+    background: var(--chrome-surface-strong); box-shadow: var(--chrome-shadow-strong);
+    color: var(--chrome-ink-secondary);
+  }
+  .tool { width: 38px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; color: var(--chrome-ink-secondary); cursor: pointer; }
+  .tool:hover { background: var(--chrome-hover); color: var(--chrome-ink); }
+  .tool .icon { width: 18px; height: 18px; }
+  .tool.actual { width: 44px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; font-weight: 600; color: var(--chrome-ink); }
+  .dock-zoom { width: 48px; text-align: center; font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; font-weight: 600; color: var(--chrome-ink); }
+  .dock-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--chrome-divider); }
+  .tool-wrap { position: relative; display: grid; place-items: center; }
+  .dock-tip {
+    display: none; position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
+    background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 9px; box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+    white-space: nowrap; font-size: 11.5px; line-height: 1.3; pointer-events: none; z-index: 2;
+  }
+  .app[data-overlay="tooltip"] .dock-tip { display: block; }
+  .app[data-overlay="tooltip"] .minimal-tool {
+    background: var(--chrome-hover); color: var(--chrome-ink);
+    box-shadow: inset 0 0 0 1px var(--chrome-border);
+  }
+
+  /* Mode visibility: all persistent chrome disappears, leaving the canvas. */
+  .app[data-minimal="true"] .topbar,
+  .app[data-minimal="true"] .dock,
+  .app[data-minimal="true"] .nav-button { display: none !important; }
+
+  /* Entry-only exit hint: bottom centre, below the dock position's old line. */
+  .minimal-hint {
+    display: none; position: absolute; left: 50%; bottom: 22px; z-index: 25;
+    transform: translateX(-50%); height: 34px; padding: 0 12px;
+    align-items: center; gap: 7px; white-space: nowrap;
+    border-radius: 10px; border: 1px solid var(--chrome-border);
+    background: var(--chrome-surface-strong); box-shadow: var(--chrome-shadow);
+    color: var(--chrome-ink); font-size: 12px; pointer-events: none;
+  }
+  .app[data-overlay="hint"] .minimal-hint { display: flex; }
+  .minimal-hint .hint-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--chrome-active-ink); flex: none; }
+  .minimal-hint .hint-sep { opacity: .55; }
+
+  /* Context menu, matching the implemented rounded menu theme. */
+  .context-menu {
+    position: absolute; left: 738px; top: 224px; z-index: 41; width: 292px;
+    padding: 6px; border: 1px solid var(--menu-border); border-radius: 12px;
+    background: var(--menu-bg); box-shadow: var(--menu-shadow); color: var(--ink);
+  }
+  .menu-item {
+    width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--ink); display: flex; align-items: center;
+    justify-content: space-between; text-align: left; font-size: 12.5px; cursor: default;
+  }
+  .menu-item:hover { background: var(--menu-hover); }
+  .menu-item:disabled { opacity: .45; }
+  .menu-item .menu-shortcut { font-family: "Cascadia Mono", Consolas, monospace; font-size: 10.5px; color: var(--ink-tertiary); }
+  .menu-item .menu-chevron { margin-left: auto; color: var(--menu-chevron); width: 13px; height: 13px; stroke-width: 1.8; }
+  .menu-sep { height: 1px; margin: 6px 8px; background: var(--border); }
+  .menu-item.danger { color: var(--danger); font-weight: 600; }
+  .menu-item.danger .menu-shortcut { color: var(--danger); }
+  .menu-item.danger:hover { background: var(--accent-soft); }
+
+  /* Settings window mock: only Appearance and Viewing rows, plus the new switch. */
+  .settings-layer { position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: var(--scrim); }
+  .settings-window {
+    width: 580px; height: 680px; overflow: hidden; display: flex; flex-direction: column;
+    border-radius: 16px; border: 1px solid var(--border-emphasis);
+    background: var(--paper); color: var(--ink); box-shadow: 0 30px 90px rgba(0, 0, 0, .38);
+  }
+  .settings-head { display: grid; grid-template-columns: 1fr 30px; align-items: center; margin: 14px 16px 0 24px; }
+  .settings-head h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.4px; }
+  .settings-close { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+  .settings-close:hover { background: var(--surface-hover); }
+  .settings-close .icon { width: 14px; height: 14px; }
+  .settings-divider { height: 1px; margin: 10px 24px 0; background: var(--border); flex: none; }
+  .settings-body { padding: 14px 24px 8px; overflow: hidden; flex: 1; }
+  .settings-section { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+  .settings-section:last-child { margin-bottom: 0; }
+  .settings-label { color: var(--ink-tertiary); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 2px; }
+  .setting-row { display: grid; grid-template-columns: 200px 1fr; align-items: center; gap: 12px; min-height: 32px; font-size: 13px; }
+  .setting-row.right-only { grid-template-columns: 1fr; }
+  .setting-row.right-only .setting-label-inline { display: none; }
+  .setting-field { height: 30px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--control-border); border-radius: 5px; background: var(--surface); color: var(--ink); font-size: 13px; }
+  .setting-field .chevron { width: 13px; height: 13px; color: var(--ink-secondary); }
+  .setting-field .placeholder { color: var(--ink-secondary); }
+  .switch { width: 42px; height: 24px; padding: 2px; border: 1px solid var(--control-border); border-radius: 12px; background: var(--surface-sunken); display: inline-flex; align-items: center; cursor: pointer; flex: none; }
+  .switch::after { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--ink-secondary); transition: transform 120ms ease, background 120ms ease; }
+  .switch[aria-checked="true"] { background: var(--coral); border-color: var(--coral); }
+  .switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--on-coral); }
+  .switch-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+  .switch-state { font-size: 12px; color: var(--ink-secondary); }
+  .minimal-setting-help { margin: -2px 0 0; padding-left: 0; color: var(--ink-secondary); font-size: 12px; line-height: 1.5; }
+  .settings-foot { flex: none; border-top: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: flex-end; }
+  .done-button { height: 42px; min-width: 88px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--coral); color: var(--on-coral); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .done-button:hover { filter: brightness(.94); }
+
+  /* Screenshot mode: the viewport becomes exactly the product window. */
+  body.capture { background: #000; overflow: hidden; }
+  body.capture .proto-bar, body.capture .proto-notes { display: none; }
+  body.capture .stage { display: block; padding: 0; }
+  body.capture .app { width: 1240px; height: 860px; border-radius: 0; box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .switch::after { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 24 x 24 icon grid shared with src/AirGlance.App/Styles/Icons.axaml. -->
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.2A1.8 1.8 0 0 1 5.3 5.4H9.4L11.4 7.4H18.7A1.8 1.8 0 0 1 20.5 9.2V17.8A1.8 1.8 0 0 1 18.7 19.6H5.3A1.8 1.8 0 0 1 3.5 17.8Z"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12L14.5 18.5"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12L9.5 18.5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9L12 15L18 9"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 3.5V5.5M12 18.5V20.5M3.5 12H5.5M18.5 12H20.5M5.9 5.9L7.3 7.3M16.7 16.7L18.1 18.1M18.1 5.9L16.7 7.3M7.3 16.7L5.9 18.1M15.3 12A3.3 3.3 0 1 1 8.7 12A3.3 3.3 0 1 1 15.3 12Z"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A1 1 0 0 1 18.5 6.5V17.5A1 1 0 0 1 17.5 18.5H6.5A1 1 0 0 1 5.5 17.5V6.5A1 1 0 0 1 6.5 5.5Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M5 6H19A1 1 0 0 1 20 7V17A1 1 0 0 1 19 18H5A1 1 0 0 1 4 17V7A1 1 0 0 1 5 6ZM8 9H16V15H8Z"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12A8 8 0 1 1 17.7 6.4M20 4V9H15"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M20.3 12A8.3 8.3 0 1 1 3.7 12A8.3 8.3 0 1 1 20.3 12ZM12 11V16.2M12 7.8L12.01 7.8"/></symbol>
+    <symbol id="i-filmstrip" viewBox="0 0 24 24"><path d="M5 7H8A1 1 0 0 1 9 8V16A1 1 0 0 1 8 17H5A1 1 0 0 1 4 16V8A1 1 0 0 1 5 7ZM10.5 7H13.5A1 1 0 0 1 14.5 8V16A1 1 0 0 1 13.5 17H10.5A1 1 0 0 1 9.5 16V8A1 1 0 0 1 10.5 7ZM16 7H19A1 1 0 0 1 20 8V16A1 1 0 0 1 19 17H16A1 1 0 0 1 15 16V8A1 1 0 0 1 16 7Z"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="M5 5.5H10A1 1 0 0 1 11 6.5V17.5A1 1 0 0 1 10 18.5H5A1 1 0 0 1 4 17.5V6.5A1 1 0 0 1 5 5.5ZM14 5.5H19A1 1 0 0 1 20 6.5V17.5A1 1 0 0 1 19 18.5H14A1 1 0 0 1 13 17.5V6.5A1 1 0 0 1 14 5.5Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5L18 12L8 18.5Z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20H8L20 8L16 4L4 16ZM13.5 5.5L18.5 10.5"/></symbol>
+    <!-- New IconMinimal: four inward corners around a centre dot. -->
+    <symbol id="i-minimal" viewBox="0 0 24 24"><path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5V9M15 4.5H17.5A2 2 0 0 1 19.5 6.5V9M4.5 15V17.5A2 2 0 0 0 6.5 19.5H9M19.5 15V17.5A2 2 0 0 1 17.5 19.5H15M15.2 12A3.2 3.2 0 1 1 8.8 12A3.2 3.2 0 1 1 15.2 12Z"/></symbol>
+    <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4H9M20 9V4H15M4 15V20H9M20 15V20H15"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7H14M18 7H20M4 17H6M10 17H20M18.1 7A2.1 2.1 0 1 1 13.9 7A2.1 2.1 0 1 1 18.1 7ZM10.1 17A2.1 2.1 0 1 1 5.9 17A2.1 2.1 0 1 1 10.1 17Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7H20M9 7V4.8A.8.8 0 0 1 9.8 4H14.2A.8.8 0 0 1 15 4.8V7M6.5 7L7.4 19.1A1.5 1.5 0 0 0 8.9 20.5H15.1A1.5 1.5 0 0 0 16.6 19.1L17.5 7M10 11V16.5M14 11V16.5"/></symbol>
+  </defs>
+</svg>
+
+<header class="proto-bar">
+  <div class="proto-brand">
+    <span class="proto-mark"></span><strong>AirGlance · 极简模式交互稿</strong><span class="proto-tag">设计稿 · 非实现</span>
+  </div>
+  <div class="proto-group" role="group" aria-label="主题">
+    <span data-i18n="proto.theme">主题</span>
+    <button type="button" data-theme-btn="light" aria-pressed="false" data-i18n="theme.light">浅色</button>
+    <button type="button" data-theme-btn="warm" aria-pressed="true" data-i18n="theme.warm">暖色</button>
+    <button type="button" data-theme-btn="dark" aria-pressed="false" data-i18n="theme.dark">暗色</button>
+  </div>
+  <div class="proto-group" role="group" aria-label="语言">
+    <span data-i18n="proto.lang">语言</span>
+    <button type="button" data-lang-btn="zh" aria-pressed="true">中文</button>
+    <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+  </div>
+  <div class="proto-states" role="group" aria-label="状态">
+    <span data-i18n="proto.state">状态</span>
+    <button type="button" data-state-btn="normal" aria-pressed="true" data-i18n="state.normal">普通</button>
+    <button type="button" data-state-btn="entry" aria-pressed="false" data-i18n="state.entry">入口</button>
+    <button type="button" data-state-btn="minimal" aria-pressed="false" data-i18n="state.minimal">极简</button>
+    <button type="button" data-state-btn="hint" aria-pressed="false" data-i18n="state.hint">退出提示</button>
+    <button type="button" data-state-btn="menu" aria-pressed="false" data-i18n="state.menu">右键菜单</button>
+    <button type="button" data-state-btn="settings" aria-pressed="false" data-i18n="state.settings">设置</button>
+  </div>
+</header>
+
+<main>
+  <div class="stage">
+    <section class="app" id="app" data-minimal="false" data-overlay="none" aria-label="AirGlance 极简模式交互稿">
+      <div class="base-view">
+        <div class="photo-area">
+          <img class="photo" src="assets/sample-photo.jpg" alt="示例照片">
+        </div>
+
+        <div class="topbar" aria-label="顶部信息条">
+          <div class="chip folder-chip">
+            <svg class="icon"><use href="#i-folder"></use></svg>
+            <span class="chrome-name">images</span><span class="chrome-meta">3</span>
+          </div>
+          <div class="chip file-chip">
+            <span class="file-name">a.jpg</span>
+            <span class="file-sep"></span>
+            <span class="chrome-meta file-meta">1600 × 1067 · RGB · 71%</span>
+            <span class="chrome-meta file-pos">01 / 03</span>
+          </div>
+          <div class="chip window-chip" aria-label="窗口控制">
+            <button class="caption-button" id="themeButton" type="button" aria-label="切换主题"><svg class="icon"><use href="#i-sun"></use></svg></button>
+            <button class="caption-button" type="button" aria-label="最小化"><svg class="icon"><use href="#i-minimize"></use></svg></button>
+            <button class="caption-button" type="button" aria-label="最大化"><svg class="icon"><use href="#i-maximize"></use></svg></button>
+            <button class="caption-button close" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"></use></svg></button>
+          </div>
+        </div>
+
+        <button class="nav-button prev" type="button" aria-label="上一张"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+        <button class="nav-button next" type="button" aria-label="下一张"><svg class="icon"><use href="#i-chevron-right"></use></svg></button>
+
+        <div class="dock" aria-label="底部工具栏">
+          <button class="tool" type="button" aria-label="缩小"><svg class="icon"><use href="#i-minus"></use></svg></button>
+          <span class="dock-zoom">71%</span>
+          <button class="tool" type="button" aria-label="放大"><svg class="icon"><use href="#i-plus"></use></svg></button>
+          <span class="dock-sep"></span>
+          <button class="tool" type="button" aria-label="适应窗口"><svg class="icon"><use href="#i-fit"></use></svg></button>
+          <button class="tool actual" type="button" aria-label="实际大小">1:1</button>
+          <span class="dock-sep"></span>
+          <button class="tool" type="button" aria-label="顺时针旋转"><svg class="icon"><use href="#i-rotate"></use></svg></button>
+          <button class="tool" type="button" aria-label="信息面板"><svg class="icon"><use href="#i-info"></use></svg></button>
+          <button class="tool" type="button" aria-label="胶片条"><svg class="icon"><use href="#i-filmstrip"></use></svg></button>
+          <button class="tool" type="button" aria-label="双画布"><svg class="icon"><use href="#i-split"></use></svg></button>
+          <button class="tool" type="button" aria-label="幻灯片"><svg class="icon"><use href="#i-play"></use></svg></button>
+          <span class="dock-sep"></span>
+          <button class="tool" type="button" aria-label="编辑"><svg class="icon"><use href="#i-edit"></use></svg></button>
+          <div class="tool-wrap">
+            <button class="tool minimal-tool" id="minimalButton" type="button" aria-label="极简模式 (M)">
+              <svg class="icon"><use href="#i-minimal"></use></svg>
+            </button>
+            <div class="dock-tip" data-i18n="dock.minimalTip">极简模式 (M)</div>
+          </div>
+          <button class="tool" type="button" aria-label="全屏"><svg class="icon"><use href="#i-fullscreen"></use></svg></button>
+          <button class="tool" type="button" aria-label="设置"><svg class="icon"><use href="#i-settings"></use></svg></button>
+        </div>
+
+        <div class="minimal-hint" id="minimalHint" role="status">
+          <span class="hint-dot"></span>
+          <span data-i18n="hint.label">极简模式</span>
+          <span class="hint-sep">·</span>
+          <span data-i18n="hint.prefix">按</span>
+          <kbd>M</kbd>
+          <span data-i18n="hint.or">或</span>
+          <kbd>Esc</kbd>
+          <span data-i18n="hint.suffix">退出</span>
+        </div>
+      </div>
+
+      <div class="context-menu" id="contextMenu" role="menu" aria-label="图片菜单" hidden>
+        <button class="menu-item" type="button" data-i18n="menu.openImage">打开图片…</button>
+        <button class="menu-item" type="button" data-i18n="menu.openFolder">打开文件夹…</button>
+        <button class="menu-item" type="button"><span data-i18n="menu.sort">排序方式</span><svg class="icon menu-chevron"><use href="#i-chevron-right"></use></svg></button>
+        <button class="menu-item" type="button"><span data-i18n="menu.recent">最近的文件夹</span><svg class="icon menu-chevron"><use href="#i-chevron-right"></use></svg></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" type="button" data-i18n="menu.copyImage">复制图片</button>
+        <button class="menu-item" type="button" data-i18n="menu.copyPath">复制路径</button>
+        <button class="menu-item" type="button" data-i18n="menu.showInFolder">在文件夹中显示</button>
+        <button class="menu-item" type="button" data-i18n="menu.openWith">打开方式…</button>
+        <button class="menu-item" type="button" disabled data-i18n="menu.exportSelected">导出所选…（0）</button>
+        <div class="menu-sep"></div>
+        <button class="menu-item danger" type="button"><span data-i18n="menu.moveToTrash">移到回收站…</span><span class="menu-shortcut">Delete</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" type="button"><span data-i18n="menu.analyze">分析</span><svg class="icon menu-chevron"><use href="#i-chevron-right"></use></svg></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" id="menuMinimal" type="button">
+          <span id="menuMinimalLabel">极简模式</span><span class="menu-shortcut">M</span>
+        </button>
+        <button class="menu-item" id="menuSettings" type="button" data-i18n="menu.settings">设置</button>
+        <button class="menu-item" type="button" data-i18n="menu.shortcuts">快捷键</button>
+      </div>
+
+      <div class="settings-layer" id="settingsLayer" hidden>
+        <section class="settings-window" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+          <header class="settings-head">
+            <h2 id="settingsTitle" data-i18n="settings.title">设置</h2>
+            <button class="settings-close" id="settingsClose" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"></use></svg></button>
+          </header>
+          <div class="settings-divider"></div>
+          <div class="settings-body">
+            <div class="settings-section">
+              <div class="settings-label" data-i18n="settings.appearance">外观</div>
+              <div class="setting-row">
+                <span data-i18n="settings.language">语言</span>
+                <div class="setting-field"><span id="languageValue">简体中文</span><svg class="icon chevron"><use href="#i-chevron-down"></use></svg></div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="settings.theme">主题</span>
+                <div class="setting-field"><span id="themeValue">暖色</span><svg class="icon chevron"><use href="#i-chevron-down"></use></svg></div>
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <div class="settings-label" data-i18n="settings.viewing">查看</div>
+              <div class="setting-row">
+                <span data-i18n="settings.checkerboard">棋盘格</span>
+                <div class="switch-row"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="棋盘格"></button><span class="switch-state" data-i18n="settings.on">开</span></div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="settings.rememberZoom">记住缩放</span>
+                <div class="switch-row"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="记住缩放"></button><span class="switch-state" data-i18n="settings.on">开</span></div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="settings.slideshowInterval">幻灯片间隔</span>
+                <div class="setting-field"><span>5 s</span><svg class="icon chevron"><use href="#i-chevron-down"></use></svg></div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="settings.lockZoom">锁定缩放</span>
+                <div class="switch-row"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="锁定缩放"></button><span class="switch-state" data-i18n="settings.off">关</span></div>
+              </div>
+              <div class="setting-row">
+                <span data-i18n="settings.minimal">极简模式</span>
+                <div class="switch-row">
+                  <button class="switch" id="minimalSwitch" type="button" role="switch" aria-checked="false" aria-label="极简模式"></button>
+                  <span class="switch-state" id="minimalSwitchState">关</span>
+                </div>
+              </div>
+              <p class="minimal-setting-help" data-i18n="settings.minimalHelp">隐藏窗口边框、顶部信息条、窗口按钮和底部工具栏。按 M 或 Esc 退出。</p>
+              <div class="setting-row">
+                <span data-i18n="settings.sortOrder">排序方式</span>
+                <div class="setting-field"><span data-i18n="settings.sortName">名称 A → Z</span><svg class="icon chevron"><use href="#i-chevron-down"></use></svg></div>
+              </div>
+            </div>
+          </div>
+          <footer class="settings-foot">
+            <button class="done-button" id="settingsDone" type="button" data-i18n="settings.done">完成</button>
+          </footer>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <aside class="proto-notes">
+    <p><strong>怎么交互：</strong>点击底部 dock 新增的 <strong>极简模式</strong> 按钮，或按 <kbd>M</kbd> 开启；开启后顶部信息条、窗口按钮、底部 dock、左右翻页箭头和外框都隐藏。按 <kbd>M</kbd> 或 <kbd>Esc</kbd> 退出；也可在空白处右键，在菜单中选择“退出极简模式”。</p>
+    <p><strong>开关：</strong>设置 → 查看 → 极简模式开关；本稿默认记住到下次启动。进入提示显示 2.4 秒后消失，鼠标移动不会重新唤出任何 chrome。也可以点击右上角主题按钮切换主题。</p>
+    <p><strong>注意：</strong>这是交互视觉稿，不是实现。图像尺寸与缩放不因开关而改变；窗口拖动/调整大小、桌面原生边框和平台差异见 <strong>minimal-mode-v1.md</strong> 的实现评估。</p>
+  </aside>
+</main>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const allowedStates = ["normal", "entry", "minimal", "hint", "menu", "settings", "settings-off"];
+  const allowedThemes = ["light", "warm", "dark"];
+  const state = {
+    minimal: false,
+    overlay: "none",
+    theme: allowedThemes.includes(params.get("theme")) ? params.get("theme") : "warm",
+    lang: params.get("lang") === "en" ? "en" : "zh",
+    menuX: null,
+    menuY: null,
+    pendingHint: false
+  };
+  let hintTimer = null;
+
+  const presets = {
+    normal: { minimal: false, overlay: "none" },
+    entry: { minimal: false, overlay: "tooltip" },
+    minimal: { minimal: true, overlay: "none" },
+    hint: { minimal: true, overlay: "hint" },
+    menu: { minimal: true, overlay: "menu" },
+    settings: { minimal: true, overlay: "settings" },
+    "settings-off": { minimal: false, overlay: "settings" }
+  };
+
+  const strings = {
+    zh: {
+      "proto.theme": "主题", "proto.lang": "语言", "proto.state": "状态",
+      "theme.light": "浅色", "theme.warm": "暖色", "theme.dark": "暗色",
+      "state.normal": "普通", "state.entry": "入口", "state.minimal": "极简", "state.hint": "退出提示", "state.menu": "右键菜单", "state.settings": "设置",
+      "dock.minimalTip": "极简模式 (M)",
+      "hint.label": "极简模式", "hint.prefix": "按", "hint.or": "或", "hint.suffix": "退出",
+      "menu.openImage": "打开图片…", "menu.openFolder": "打开文件夹…", "menu.sort": "排序方式", "menu.recent": "最近的文件夹",
+      "menu.copyImage": "复制图片", "menu.copyPath": "复制路径", "menu.showInFolder": "在文件夹中显示", "menu.openWith": "打开方式…",
+      "menu.exportSelected": "导出所选…（0）", "menu.moveToTrash": "移到回收站…", "menu.analyze": "分析", "menu.enterMinimal": "极简模式", "menu.exitMinimal": "退出极简模式", "menu.settings": "设置", "menu.shortcuts": "快捷键",
+      "settings.title": "设置", "settings.appearance": "外观", "settings.viewing": "查看", "settings.language": "语言", "settings.theme": "主题",
+      "settings.checkerboard": "棋盘格", "settings.rememberZoom": "记住缩放", "settings.slideshowInterval": "幻灯片间隔", "settings.lockZoom": "锁定缩放",
+      "settings.minimal": "极简模式", "settings.minimalHelp": "隐藏窗口边框、顶部信息条、窗口按钮和底部工具栏。按 M 或 Esc 退出。",
+      "settings.sortOrder": "排序方式", "settings.sortName": "名称 A → Z", "settings.on": "开", "settings.off": "关", "settings.done": "完成",
+      "settings.languageValue": "简体中文", "themeValue.light": "浅色", "themeValue.warm": "暖色", "themeValue.dark": "暗色"
+    },
+    en: {
+      "proto.theme": "Theme", "proto.lang": "Language", "proto.state": "State",
+      "theme.light": "Light", "theme.warm": "Warm", "theme.dark": "Dark",
+      "state.normal": "Normal", "state.entry": "Entry", "state.minimal": "Minimal", "state.hint": "Exit hint", "state.menu": "Context menu", "state.settings": "Settings",
+      "dock.minimalTip": "Minimal mode (M)",
+      "hint.label": "Minimal mode", "hint.prefix": "Press", "hint.or": "or", "hint.suffix": "to exit",
+      "menu.openImage": "Open image…", "menu.openFolder": "Open folder…", "menu.sort": "Sort by", "menu.recent": "Recent folders",
+      "menu.copyImage": "Copy image", "menu.copyPath": "Copy path", "menu.showInFolder": "Show in folder", "menu.openWith": "Open with…",
+      "menu.exportSelected": "Export selected… (0)", "menu.moveToTrash": "Move to Trash…", "menu.analyze": "Analyze", "menu.enterMinimal": "Minimal mode", "menu.exitMinimal": "Exit minimal mode", "menu.settings": "Settings", "menu.shortcuts": "Keyboard shortcuts",
+      "settings.title": "Settings", "settings.appearance": "Appearance", "settings.viewing": "Viewing", "settings.language": "Language", "settings.theme": "Theme",
+      "settings.checkerboard": "Checkerboard", "settings.rememberZoom": "Remember zoom", "settings.slideshowInterval": "Slideshow interval", "settings.lockZoom": "Lock zoom",
+      "settings.minimal": "Minimal mode", "settings.minimalHelp": "Hide the window frame, top info chips, window buttons and bottom dock. Press M or Esc to exit.",
+      "settings.sortOrder": "Sort order", "settings.sortName": "Name, A to Z", "settings.on": "On", "settings.off": "Off", "settings.done": "Done",
+      "settings.languageValue": "English", "themeValue.light": "Light", "themeValue.warm": "Warm", "themeValue.dark": "Dark"
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const t = (key) => strings[state.lang][key] || key;
+  const clearHintTimer = () => { if (hintTimer !== null) { clearTimeout(hintTimer); hintTimer = null; } };
+  const startHintTimer = () => {
+    clearHintTimer();
+    hintTimer = setTimeout(() => {
+      hintTimer = null;
+      if (state.overlay === "hint" && state.minimal) {
+        state.overlay = "none";
+        render();
+      }
+    }, 2400);
+  };
+
+  function applyPreset(name) {
+    const preset = presets[name] || presets.normal;
+    clearHintTimer();
+    state.minimal = preset.minimal;
+    state.overlay = preset.overlay;
+    state.menuX = null;
+    state.menuY = null;
+    state.pendingHint = false;
+    render();
+  }
+
+  function enterMinimal(showHint) {
+    clearHintTimer();
+    state.minimal = true;
+    state.overlay = showHint ? "hint" : "none";
+    render();
+    if (showHint) startHintTimer();
+  }
+
+  function exitMinimal() {
+    clearHintTimer();
+    state.minimal = false;
+    if (state.overlay === "hint" || state.overlay === "menu") state.overlay = "none";
+    state.pendingHint = false;
+    render();
+  }
+
+  function toggleMinimalFromUi() {
+    if (state.minimal) exitMinimal();
+    else enterMinimal(true);
+  }
+
+  function openSettings() {
+    clearHintTimer();
+    state.overlay = "settings";
+    state.pendingHint = false;
+    render();
+  }
+
+  function closeSettings() {
+    const showHint = state.pendingHint && state.minimal;
+    state.overlay = "none";
+    state.pendingHint = false;
+    render();
+    if (showHint) {
+      state.overlay = "hint";
+      render();
+      startHintTimer();
+    }
+  }
+
+  function render() {
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+
+    for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+    for (const el of document.querySelectorAll("[data-theme-btn]")) el.setAttribute("aria-pressed", String(el.dataset.themeBtn === state.theme));
+    for (const el of document.querySelectorAll("[data-lang-btn]")) el.setAttribute("aria-pressed", String(el.dataset.langBtn === state.lang));
+
+    const activePreset = Object.keys(presets).find(name =>
+      presets[name].minimal === state.minimal && presets[name].overlay === state.overlay);
+    for (const el of document.querySelectorAll("[data-state-btn]")) el.setAttribute("aria-pressed", String(el.dataset.stateBtn === activePreset));
+
+    const app = $("app");
+    app.dataset.minimal = String(state.minimal);
+    app.dataset.overlay = state.overlay;
+    $("contextMenu").hidden = state.overlay !== "menu";
+    $("settingsLayer").hidden = state.overlay !== "settings";
+    $("menuMinimalLabel").textContent = t(state.minimal ? "menu.exitMinimal" : "menu.enterMinimal");
+    $("minimalButton").setAttribute("aria-label", t("dock.minimalTip"));
+
+    const menu = $("contextMenu");
+    menu.style.left = state.menuX === null ? "" : `${state.menuX}px`;
+    menu.style.top = state.menuY === null ? "" : `${state.menuY}px`;
+
+    $("minimalSwitch").setAttribute("aria-checked", String(state.minimal));
+    $("minimalSwitchState").textContent = t(state.minimal ? "settings.on" : "settings.off");
+    $("languageValue").textContent = t("settings.languageValue");
+    $("themeValue").textContent = t("themeValue." + state.theme);
+
+    for (const el of document.querySelectorAll(".settings-layer .switch:not(#minimalSwitch)")) {
+      const on = el.getAttribute("aria-checked") === "true";
+      el.nextElementSibling.textContent = t(on ? "settings.on" : "settings.off");
+    }
+  }
+
+  $("minimalButton").addEventListener("click", () => enterMinimal(true));
+  $("minimalSwitch").addEventListener("click", () => {
+    state.minimal = !state.minimal;
+    state.pendingHint = state.minimal;
+    render();
+  });
+  $("settingsDone").addEventListener("click", closeSettings);
+  $("settingsClose").addEventListener("click", closeSettings);
+  $("menuMinimal").addEventListener("click", () => {
+    if (state.minimal) exitMinimal();
+    else enterMinimal(true);
+  });
+  $("menuSettings").addEventListener("click", openSettings);
+  for (const el of $("contextMenu").querySelectorAll(".menu-item:not(#menuMinimal):not(#menuSettings)")) {
+    el.addEventListener("click", () => { if (!el.disabled) { state.overlay = "none"; render(); } });
+  }
+
+  $("app").addEventListener("contextmenu", (event) => {
+    if (event.target.closest("#settingsLayer")) return;
+    event.preventDefault();
+    clearHintTimer();
+    const rect = $("app").getBoundingClientRect();
+    const menuWidth = 292, menuHeight = 500;
+    state.menuX = Math.round(Math.min(Math.max(event.clientX - rect.left, 10), rect.width - menuWidth - 10));
+    state.menuY = Math.round(Math.min(Math.max(event.clientY - rect.top, 10), rect.height - menuHeight - 10));
+    state.overlay = "menu";
+    render();
+  });
+  $("app").addEventListener("pointerdown", (event) => {
+    if (state.overlay === "menu" && !event.target.closest("#contextMenu")) {
+      state.overlay = "none";
+      render();
+    }
+  });
+  $("themeButton").addEventListener("click", () => {
+    const next = { light: "warm", warm: "dark", dark: "light" };
+    state.theme = next[state.theme];
+    render();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "Escape") {
+      if (state.overlay === "settings") { event.preventDefault(); closeSettings(); return; }
+      if (state.overlay === "menu") { event.preventDefault(); state.overlay = "none"; render(); return; }
+      if (state.minimal) { event.preventDefault(); exitMinimal(); }
+      return;
+    }
+    if (event.key.toLowerCase() === "m" && state.overlay !== "settings") {
+      event.preventDefault();
+      toggleMinimalFromUi();
+    }
+  });
+
+  for (const el of document.querySelectorAll("[data-theme-btn]")) {
+    el.addEventListener("click", () => { state.theme = el.dataset.themeBtn; render(); });
+  }
+  for (const el of document.querySelectorAll("[data-lang-btn]")) {
+    el.addEventListener("click", () => { state.lang = el.dataset.langBtn; render(); });
+  }
+  for (const el of document.querySelectorAll("[data-state-btn]")) {
+    el.addEventListener("click", () => applyPreset(el.dataset.stateBtn));
+  }
+
+  if (params.get("capture") === "1") document.body.classList.add("capture");
+  const initialPreset = allowedStates.includes(params.get("state")) ? params.get("state") : "normal";
+  applyPreset(initialPreset);
+</script>
+</body>
+</html>

@@ -104,7 +104,22 @@
                           OnContent="{DynamicResource L.On}"
                           OffContent="{DynamicResource L.Off}"
                           HorizontalAlignment="Right" />
-          </Grid>          <Grid ColumnDefinitions="160,*">
+          </Grid>
+          <Grid ColumnDefinitions="220,*">
+            <TextBlock Text="{DynamicResource L.MinimalMode}" VerticalAlignment="Center" />
+            <ToggleSwitch Grid.Column="1"
+                          IsChecked="{Binding MinimalMode, Mode=TwoWay}"
+                          IsEnabled="{Binding IsMinimalModeAvailable}"
+                          OnContent="{DynamicResource L.On}"
+                          OffContent="{DynamicResource L.Off}"
+                          HorizontalAlignment="Right" />
+          </Grid>
+          <TextBlock Text="{DynamicResource L.MinimalModeHelp}"
+                     FontSize="12"
+                     Foreground="{DynamicResource InkSecondary}"
+                     TextWrapping="Wrap"
+                     Margin="0,-4,0,2" />
+          <Grid ColumnDefinitions="160,*">
             <TextBlock Text="{DynamicResource L.SortOrder}" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1"
                       Classes="settings"

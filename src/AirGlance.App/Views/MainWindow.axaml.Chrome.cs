@@ -422,6 +422,8 @@ public partial class MainWindow
         dockRow.Children.Add(CreateDockDivider());
         EditButton = CreateToolButton("IconEdit", "L.EditHint", OnEditClick);
         dockRow.Children.Add(EditButton);
+        MinimalButton = CreateToolButton("IconMinimal", "L.MinimalModeTooltip", OnMinimalClick);
+        dockRow.Children.Add(MinimalButton);
         FullscreenButton = CreateToolButton("IconFullscreen", "L.Fullscreen", OnFullscreenClick);
         dockRow.Children.Add(FullscreenButton);
 
@@ -624,10 +626,19 @@ public partial class MainWindow
         FullscreenHint.Child = FullscreenText;
         root.Children.Add(FullscreenHint);
 
+        MinimalHint = BuildMinimalHint();
+        root.Children.Add(MinimalHint);
+
         TrashScrim = new Border { IsVisible = false };
         ThemeResources.SetDynamic(TrashScrim, Border.BackgroundProperty, "Scrim");
         TrashScrim.SetValue(Panel.ZIndexProperty, 70);
         root.Children.Add(TrashScrim);
+
+        _minimalResizeHandles.AddRange(BuildMinimalResizeLayer());
+        foreach (var handle in _minimalResizeHandles)
+        {
+            root.Children.Add(handle);
+        }
 
         Content = root;
     }
@@ -752,6 +763,7 @@ public partial class MainWindow
         ApplyTool(FilmstripToggle, "L.Filmstrip");
         ApplyTool(DualViewButton, "L.DualView");
         ApplyTool(SlideshowButton, "L.Slideshow");
+        ApplyTool(MinimalButton, "L.MinimalModeTooltip");
         ApplyTool(FullscreenButton, "L.Fullscreen");
         ApplyTool(SettingsButton, "L.Settings");
         ApplyTool(PrevButton, "L.PreviousImage");
@@ -760,6 +772,7 @@ public partial class MainWindow
 
         InfoTitleText.Text = _services.Localization.T("L.InfoPanelShort");
         FullscreenText.Text = _services.Localization.T("L.FullscreenHint");
+        ApplyMinimalHintLanguage();
         EmptyOpenFolderText.Text = _services.Localization.T("L.OpenFolder").TrimEnd('…');
         EmptyOpenImageText.Text = _services.Localization.T("L.OpenFile").TrimEnd('…');
     }
@@ -861,7 +874,7 @@ public partial class MainWindow
             EnsureAnalysisPanel();
         }
         Viewer.CheckerboardEnabled = _viewModel.CheckerboardEnabled && _viewModel.Metadata?.HasAlpha == true;
-        Viewer.ShowPhotoFrame = !_viewModel.IsFullscreen;
+        Viewer.ShowPhotoFrame = !_viewModel.IsFullscreen && !_minimalMode;
         _dualView?.SetCheckerboardEnabled(_viewModel.CheckerboardEnabled);
         Viewer.IsPicking = _viewModel.Analysis.IsEyedropperActive &&
                            _viewModel.AnalysisShown &&
@@ -890,7 +903,7 @@ public partial class MainWindow
                     : _services.Localization.T("L.EditHint");
         ToolTip.SetTip(EditButton, editTip);
         FilmstripHost.IsVisible = _viewModel.FilmstripShown && !_cropMode;
-        Dock.IsVisible = !_viewModel.OverlayVisible && !_cropMode && !_viewModel.IsEditing;
+        Dock.IsVisible = !_viewModel.OverlayVisible && !_cropMode && !_viewModel.IsEditing && !_minimalMode;
         Dock.Margin = _viewModel.FilmstripShown
             ? new Thickness(0, 0, 0, 150)
             : new Thickness(0, 0, 0, 22);
@@ -910,15 +923,19 @@ public partial class MainWindow
         InfoToggle.Classes.Set("active", _viewModel.InfoShown);
         FilmstripToggle.Classes.Set("active", _viewModel.FilmstripShown);
         FullscreenButton.Classes.Set("active", _viewModel.IsFullscreen);
-        TopBar.IsVisible = !_viewModel.IsFullscreen && !_cropMode;
-        TitleDragRegion.IsVisible = OperatingSystem.IsWindows() &&
+        TopBar.IsVisible = !_viewModel.IsFullscreen && !_cropMode && !_minimalMode;
+        TitleDragRegion.IsVisible = (OperatingSystem.IsWindows() || _minimalMode) &&
                                     !_viewModel.IsFullscreen &&
                                     !_cropMode &&
                                     !_dualMode;
+        TitleDragRegion.Height = _minimalMode ? 42 : TitleBarDragHeight;
 
         TransientMessageText.Text = _viewModel.TransientMessage ?? string.Empty;
         var hasToast = !string.IsNullOrWhiteSpace(_viewModel.TransientMessage);
         ToastBorder.IsVisible = hasToast;
+        ToastBorder.Margin = _minimalMode
+            ? new Thickness(22, 0, 0, 22)
+            : new Thickness(22, 0, 0, 88);
         ToastCheck.IsVisible = hasToast && _viewModel.TransientMessageSuccess;
         TransientMessageText.FontSize = _viewModel.TransientMessageSuccess ? 12 : 11;
         DragOverlay.IsVisible = _viewModel.IsDragOver;
@@ -941,6 +958,7 @@ public partial class MainWindow
         }
 
         RefreshChromeVisibility();
+        UpdateMinimalResizeLayer();
 
         if (_dualMode)
         {
@@ -970,7 +988,7 @@ public partial class MainWindow
         }
 
         CanvasBorder.IsVisible = true;
-        WindowChip.IsVisible = OperatingSystem.IsWindows() && !_viewModel.IsFullscreen && !_cropMode;
+        WindowChip.IsVisible = OperatingSystem.IsWindows() && !_viewModel.IsFullscreen && !_cropMode && !_minimalMode;
     }
 
     private void UpdateTopBarLayout()
@@ -984,6 +1002,11 @@ public partial class MainWindow
 
     private void ShowChrome()
     {
+        if (_minimalMode)
+        {
+            return;
+        }
+
         _chromeVisible = true;
         RefreshChromeVisibility();
         _chromeTimer.Stop();
@@ -1000,6 +1023,23 @@ public partial class MainWindow
     {
         if (_viewModel is null)
         {
+            return;
+        }
+
+        if (_minimalMode)
+        {
+            TopBar.IsVisible = false;
+            TopBar.Opacity = 0;
+            TopBar.IsHitTestVisible = false;
+            Dock.IsVisible = false;
+            Dock.Opacity = 0;
+            Dock.IsHitTestVisible = false;
+            PrevHost.Opacity = 0;
+            NextHost.Opacity = 0;
+            PrevHost.IsHitTestVisible = false;
+            NextHost.IsHitTestVisible = false;
+            FullscreenHint.IsVisible = false;
+            WindowChip.IsVisible = false;
             return;
         }
 
@@ -1032,6 +1072,11 @@ public partial class MainWindow
     private void OnChromeTimerTick(object? sender, EventArgs e)
     {
         _chromeTimer.Stop();
+        if (_minimalMode)
+        {
+            return;
+        }
+
         if (_viewModel.OverlayVisible)
         {
             return;
@@ -1052,17 +1097,26 @@ public partial class MainWindow
     {
         if (OperatingSystem.IsWindows())
         {
-            // BorderOnly keeps the native resize border while the caption row is ours.
-            SystemDecorations = SystemDecorations.BorderOnly;
-            ExtendClientAreaToDecorationsHint = true;
-            ExtendClientAreaChromeHints = Avalonia.Platform.ExtendClientAreaChromeHints.NoChrome;
-            ExtendClientAreaTitleBarHeightHint = 44;
-            CaptionButtons.IsVisible = true;
+            if (_minimalMode)
+            {
+                SystemDecorations = SystemDecorations.None;
+                ExtendClientAreaToDecorationsHint = false;
+                CaptionButtons.IsVisible = false;
+            }
+            else
+            {
+                // BorderOnly keeps the native resize border while the caption row is ours.
+                SystemDecorations = SystemDecorations.BorderOnly;
+                ExtendClientAreaToDecorationsHint = true;
+                ExtendClientAreaChromeHints = Avalonia.Platform.ExtendClientAreaChromeHints.NoChrome;
+                ExtendClientAreaTitleBarHeightHint = 44;
+                CaptionButtons.IsVisible = true;
+            }
         }
         else
         {
             ExtendClientAreaToDecorationsHint = false;
-            SystemDecorations = SystemDecorations.Full;
+            SystemDecorations = _minimalMode ? SystemDecorations.None : SystemDecorations.Full;
         }
     }
 

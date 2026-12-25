@@ -1498,6 +1498,276 @@ public sealed class MainWindowTests
         Assert.True(viewModel.TransientMessageSuccess);
     }
 
+    [AvaloniaFact]
+    public async Task Minimal_mode_hides_chrome_and_M_or_Escape_restores_it()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        Dispatcher.UIThread.RunJobs();
+
+        var normalDecorations = OperatingSystem.IsWindows()
+            ? SystemDecorations.BorderOnly
+            : SystemDecorations.Full;
+        Assert.Equal(normalDecorations, window.SystemDecorations);
+        var minimalButton = FindMinimalButton(window);
+        var dock = FindDock(window);
+        var hint = FindMinimalHint(window);
+        var canvas = window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Classes.Contains("canvas"));
+        var paddingBefore = canvas.Padding;
+        Assert.True(minimalButton.IsEffectivelyVisible);
+        Assert.True(dock.IsEffectivelyVisible);
+        Assert.False(hint.IsEffectivelyVisible);
+
+        minimalButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        await WaitUntilAsync(() => window.IsMinimalMode);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(fixture.Services.Settings.MinimalMode);
+        Assert.Equal(SystemDecorations.None, window.SystemDecorations);
+        Assert.False(dock.IsEffectivelyVisible);
+        Assert.DoesNotContain(
+            window.GetVisualDescendants().OfType<Border>()
+                .Where(border => border.Classes.Contains("overlay-chip")),
+            border => border.IsEffectivelyVisible);
+        Assert.DoesNotContain(
+            window.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("window-tool")),
+            button => button.IsEffectivelyVisible);
+        var navHost = Assert.IsType<Grid>(window.GetVisualDescendants().OfType<Button>()
+            .Single(button => ToolTip.GetTip(button) as string == "Previous image").Parent);
+        Assert.Equal(0, navHost.Opacity);
+        Assert.False(navHost.IsHitTestVisible);
+        Assert.Equal(paddingBefore, canvas.Padding);
+        Assert.True(hint.IsEffectivelyVisible);
+        var dragRegion = window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Name == "TitleDragRegion");
+        Assert.True(dragRegion.IsVisible);
+        var resizeHandles = window.GetVisualDescendants().OfType<Border>()
+            .Where(border => border.Tag is WindowEdge)
+            .ToList();
+        Assert.Equal(8, resizeHandles.Count);
+        await WaitUntilAsync(() =>
+            resizeHandles.All(handle =>
+                handle.IsVisible && handle.Bounds.Width > 0 && handle.Bounds.Height > 0));
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        var width = window.Bounds.Width;
+        var height = window.Bounds.Height;
+        await WaitUntilAsync(() =>
+            window.InputHitTest(new Point(3, height / 2)) is Border { Tag: WindowEdge.West });
+        Assert.Equal(WindowEdge.West,
+            Assert.IsType<Border>(window.InputHitTest(new Point(3, height / 2))).Tag);
+        Assert.Equal(WindowEdge.East,
+            Assert.IsType<Border>(window.InputHitTest(new Point(width - 3, height / 2))).Tag);
+        Assert.Equal(WindowEdge.North,
+            Assert.IsType<Border>(window.InputHitTest(new Point(width / 2, 3))).Tag);
+        Assert.Equal(WindowEdge.South,
+            Assert.IsType<Border>(window.InputHitTest(new Point(width / 2, height - 3))).Tag);
+        Assert.Equal(WindowEdge.NorthWest,
+            Assert.IsType<Border>(window.InputHitTest(new Point(3, 3))).Tag);
+        Assert.Equal(WindowEdge.NorthEast,
+            Assert.IsType<Border>(window.InputHitTest(new Point(width - 3, 3))).Tag);
+        Assert.Equal(WindowEdge.SouthWest,
+            Assert.IsType<Border>(window.InputHitTest(new Point(3, height - 3))).Tag);
+        Assert.Equal(WindowEdge.SouthEast,
+            Assert.IsType<Border>(window.InputHitTest(new Point(width - 3, height - 3))).Tag);
+        Assert.NotSame(
+            window.InputHitTest(new Point(width - 3, height / 2)),
+            window.InputHitTest(new Point(width / 2, height / 2)));
+        Assert.Same(dragRegion,
+            window.InputHitTest(new Point(width / 2, 24)));
+        window.MouseMove(new Point(width / 2, height / 2));
+        await Task.Delay(60);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(dock.IsEffectivelyVisible);
+        Assert.DoesNotContain(
+            window.GetVisualDescendants().OfType<Border>()
+                .Where(border => border.Classes.Contains("overlay-chip")),
+            border => border.IsEffectivelyVisible);
+        Assert.True(viewModel.HasImage);
+        Assert.Equal(0, viewModel.CurrentIndex);
+
+        window.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.None);
+
+        await WaitUntilAsync(() => !window.IsMinimalMode);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(fixture.Services.Settings.MinimalMode);
+        Assert.Equal(normalDecorations, window.SystemDecorations);
+        Assert.Equal(paddingBefore, canvas.Padding);
+        Assert.True(FindDock(window).IsEffectivelyVisible);
+        Assert.True(FindMinimalButton(window).IsEffectivelyVisible);
+        Assert.Contains(
+            window.GetVisualDescendants().OfType<Border>()
+                .Where(border => border.Classes.Contains("overlay-chip")),
+            border => border.IsEffectivelyVisible);
+        Assert.Contains(
+            window.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("window-tool")),
+            button => button.IsEffectivelyVisible);
+        Assert.False(hint.IsEffectivelyVisible);
+
+        window.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.None);
+        await WaitUntilAsync(() => window.IsMinimalMode);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        await WaitUntilAsync(() => !window.IsMinimalMode);
+        Assert.False(fixture.Services.Settings.MinimalMode);
+    }
+
+    [AvaloniaFact]
+    public async Task Minimal_mode_starts_persisted_shows_the_exit_hint_and_then_fades_it()
+    {
+        using var fixture = new WindowFixture(minimalMode: true);
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+
+        await WaitUntilAsync(() => window.IsVisible && window.IsMinimalMode && viewModel.HasImage);
+        Dispatcher.UIThread.RunJobs();
+        var hint = FindMinimalHint(window);
+        await WaitUntilAsync(() => hint.IsEffectivelyVisible);
+        Assert.False(FindDock(window).IsEffectivelyVisible);
+        Assert.Equal(SystemDecorations.None, window.SystemDecorations);
+        Assert.True(fixture.Services.Settings.MinimalMode);
+
+        await WaitUntilAsync(() => !hint.IsEffectivelyVisible, 5_000);
+        Assert.True(window.IsMinimalMode);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        await WaitUntilAsync(() => !window.IsMinimalMode);
+        Assert.False(fixture.Services.Settings.MinimalMode);
+    }
+
+    [AvaloniaFact]
+    public async Task Minimal_mode_switch_in_settings_is_live_and_persisted()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        Dispatcher.UIThread.RunJobs();
+
+        var settingsWindow = new SettingsWindow(fixture.Services, minimalModeAvailable: true);
+        settingsWindow.Show();
+        Dispatcher.UIThread.RunJobs();
+        var settings = Assert.IsType<SettingsViewModel>(settingsWindow.DataContext);
+        try
+        {
+            Assert.True(settings.IsMinimalModeAvailable);
+            Assert.False(settings.MinimalMode);
+
+            settings.MinimalMode = true;
+            Dispatcher.UIThread.RunJobs();
+            await WaitUntilAsync(() => window.IsMinimalMode);
+            Assert.True(fixture.Services.Settings.MinimalMode);
+            Assert.False(FindDock(window).IsEffectivelyVisible);
+            Assert.False(FindMinimalHint(window).IsEffectivelyVisible);
+
+            settings.MinimalMode = false;
+            Dispatcher.UIThread.RunJobs();
+            await WaitUntilAsync(() => !window.IsMinimalMode);
+            Assert.False(fixture.Services.Settings.MinimalMode);
+            Assert.True(FindDock(window).IsEffectivelyVisible);
+        }
+        finally
+        {
+            settingsWindow.Close();
+        }
+
+        var unavailable = new SettingsWindow(fixture.Services, minimalModeAvailable: false);
+        var unavailableViewModel = Assert.IsType<SettingsViewModel>(unavailable.DataContext);
+        Assert.False(unavailableViewModel.IsMinimalModeAvailable);
+    }
+
+    [AvaloniaFact]
+    public async Task Minimal_mode_context_menu_switches_the_mode_and_info_panel_exits_it()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        Dispatcher.UIThread.RunJobs();
+        var canvas = window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Classes.Contains("canvas"));
+
+        window.MouseDown(new Point(300, 260), MouseButton.Right);
+        window.MouseUp(new Point(300, 260), MouseButton.Right);
+        Dispatcher.UIThread.RunJobs();
+        var menu = Assert.IsType<ContextMenu>(canvas.ContextMenu);
+        var minimalItem = menu.Items.OfType<MenuItem>()
+            .Single(item => item.InputGesture is KeyGesture gesture && gesture.Key == Key.M);
+        Assert.Equal("Minimal mode", minimalItem.Header);
+        Assert.True(minimalItem.IsEnabled);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        minimalItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await WaitUntilAsync(() => window.IsMinimalMode);
+
+        window.MouseDown(new Point(300, 260), MouseButton.Right);
+        window.MouseUp(new Point(300, 260), MouseButton.Right);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Exit minimal mode", minimalItem.Header);
+        Assert.True(minimalItem.IsEnabled);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        minimalItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await WaitUntilAsync(() => !window.IsMinimalMode);
+        Assert.False(fixture.Services.Settings.MinimalMode);
+
+        window.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.None);
+        await WaitUntilAsync(() => window.IsMinimalMode);
+        window.KeyPressQwerty(PhysicalKey.I, RawInputModifiers.None);
+        await WaitUntilAsync(() => !window.IsMinimalMode && viewModel.InfoShown);
+        Assert.True(FindDock(window).IsEffectivelyVisible);
+    }
+
+    private static Button FindMinimalButton(MainWindow window) =>
+        window.GetVisualDescendants().OfType<Button>()
+            .Single(button => ToolTip.GetTip(button) as string == "Minimal mode (M)");
+
+    [AvaloniaFact]
+    public async Task Minimal_mode_next_image_has_no_focus_frame_or_photo_frame()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        Dispatcher.UIThread.RunJobs();
+        var viewer = window.GetVisualDescendants().OfType<ImageViewer>().Single();
+        var crop = window.GetVisualDescendants().OfType<CropOverlay>().Single();
+        Assert.Null(crop.FocusAdorner);
+        Assert.True(viewer.ShowPhotoFrame);
+
+        FindMinimalButton(window).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitUntilAsync(() => window.IsMinimalMode);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(viewer.ShowPhotoFrame);
+        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+        await WaitUntilAsync(() => viewModel.CurrentIndex == 1);
+        await Task.Delay(100);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(window.IsMinimalMode);
+        Assert.Equal(1, viewModel.CurrentIndex);
+        Assert.Null(crop.FocusAdorner);
+        Assert.False(viewer.ShowPhotoFrame);
+        Assert.False(FindDock(window).IsEffectivelyVisible);
+
+        window.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.None);
+        await WaitUntilAsync(() => !window.IsMinimalMode);
+        Assert.True(viewer.ShowPhotoFrame);
+    }
+
+    private static Border FindDock(MainWindow window) =>
+        window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Classes.Contains("dock"));
+
+    private static Border FindMinimalHint(MainWindow window) =>
+        window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Classes.Contains("minimal-hint"));
+
     private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMilliseconds = 10_000)
     {
         var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMilliseconds);
@@ -1516,7 +1786,7 @@ public sealed class MainWindowTests
 
         public WindowFixture(string? initialAsset = null, bool includeSecondImage = true,
             bool openInitialImage = true, bool includeBrokenImage = false,
-            bool includeGoodImages = true)
+            bool includeGoodImages = true, bool minimalMode = false)
         {
             _root = Path.Combine(Path.GetTempPath(), "airglance-window-" + Guid.NewGuid().ToString("N"));
             var images = Path.Combine(_root, "images");
@@ -1551,6 +1821,7 @@ public sealed class MainWindowTests
 
             Services = new AppServices(Path.Combine(_root, "settings"), Path.Combine(_root, "cache"));
             Services.SetLanguage(LocalizationService.English);
+            Services.Settings.MinimalMode = minimalMode;
             var target = includeBrokenImage
                 ? Path.Combine(images, "broken.jpg")
                 : Path.Combine(images, initialAsset ?? "a.jpg");

@@ -39,6 +39,10 @@ internal sealed class CropOverlay : UserControl
         _viewer = viewer;
         IsHitTestVisible = false;
         Focusable = true;
+        // Crop mode draws its own overlay; the stock Fluent focus adorner would
+        // otherwise appear as a black rectangle around the whole image after
+        // keyboard navigation focuses this full-canvas layer.
+        FocusAdorner = null;
 
         _drawLayer = new DrawLayer(this) { IsHitTestVisible = false };
         _surface = new Border { Background = Brushes.Transparent };

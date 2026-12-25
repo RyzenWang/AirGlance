@@ -17,9 +17,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly AppServices _services;
     private bool _initializing = true;
 
-    public SettingsViewModel(AppServices services)
+    public SettingsViewModel(AppServices services, bool minimalModeAvailable = true)
     {
         _services = services;
+        IsMinimalModeAvailable = minimalModeAvailable;
         var settings = services.Settings;
 
         _themeIndex = settings.Theme switch
@@ -36,6 +37,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _checkerboard = settings.Checkerboard;
         _rememberZoom = settings.RememberZoom;
         _lockZoom = settings.LockZoom;
+        _minimalMode = settings.MinimalMode;
         _cacheSizeText = FormatCacheSize();
 
         // AppServices already fell back to the built-in space when the remembered profile
@@ -49,6 +51,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public string VersionText => _services.Localization.Format("L.AboutVersion", AppServices.Version);
+
+    public bool IsMinimalModeAvailable { get; }
 
     public string GitHubUrl => "https://github.com/RyzenWang/AirGlance";
 
@@ -74,6 +78,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _lockZoom;
+
+    [ObservableProperty]
+    private bool _minimalMode;
 
     [ObservableProperty]
     private string _cacheSizeText = string.Empty;
@@ -214,6 +221,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         _services.Settings.LockZoom = value;
+        _services.SaveSettings();
+    }
+
+    partial void OnMinimalModeChanged(bool value)
+    {
+        if (_initializing)
+        {
+            return;
+        }
+
+        _services.Settings.MinimalMode = value;
         _services.SaveSettings();
     }
 

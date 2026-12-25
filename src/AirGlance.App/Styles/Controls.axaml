@@ -1224,6 +1224,17 @@
     <Setter Property="VerticalAlignment" Value="Bottom" />
     <Setter Property="Margin" Value="22,0,0,88" />
   </Style>
+  <Style Selector="Border.minimal-hint">
+    <Setter Property="Background" Value="{DynamicResource ChromeSurfaceStrong}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChromeBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="0,0,0,22" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ChromeShadow}" />
+  </Style>
   <Style Selector="Border.edit-panel">
     <Setter Property="Width" Value="350" />
     <Setter Property="Background" Value="{DynamicResource Surface}" />

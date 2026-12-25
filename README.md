@@ -43,6 +43,7 @@ AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a fol
 - Rotates, flips and crops non-destructively in the Edit drawer (`Ctrl+E`); Cancel restores the previous view and the original file is never written. Export a copy as JPEG, PNG or WebP with quality and resize options, or copy the image to the clipboard. The dialog remembers the last format, quality, resize and metadata choice, and "Save a copy" uses the same dialog and save-to row.
 - Select several filmstrip images with Ctrl-click or Shift-click and export them together from the context menu; each copy is written as `<name>-edited.<ext>` and never overwrites a file. The batch uses the same export dialog and remembered options as a single save.
 - Right-click the current image or press `Delete` (`⌘⌫` on macOS) to move it to the system recycle bin / Trash. The confirmation shows its thumbnail and details; after success the next image takes its place (or the previous one at the end), and dual view targets only the active pane. A failure leaves the file unchanged and never falls back to permanent deletion.
+- Minimal mode hides the window frame, top info chips, window buttons, bottom dock, navigation arrows and open side panels, leaving only the image on its canvas. Toggle it from the new dock button, the context menu or `M`, or from Settings → Viewing; `M` / `Esc` exits. It is remembered across launches, keeps the window geometry and image zoom unchanged, and leaves fullscreen, slideshow, dual view, edit, crop and analysis by exiting minimal first.
 - Fullscreen, a 3 / 5 / 10 second slideshow, and an information panel with file, image, ICC and EXIF fields.
 - Right-click → Analyze opens a read-only drawer with luminance/RGB/hue/saturation histograms, clipping and tone zones, a palette and eyedropper samples, sharpness/noise/JPEG estimates and image data. Single images only; nothing is exported.
 - Jump to a file by typing its name (`Ctrl+F`) instead of scrolling a long filmstrip, and reopen one of the last ten folders from the context menu. Launching with no path reopens the most recent folder that still exists. The recent list is a short path list in the settings file, not a library.
@@ -176,9 +177,10 @@ Mouse and trackpad:
 | `0` `1` `2` `3` | Fit window / 100% / fit width / fit height |
 | `R` / `Shift+R` | Rotate clockwise / counter-clockwise (single view; deferred in dual view) |
 | `H` / `V` | Flip horizontally / vertically (single view; deferred in dual view) |
-| `F` / `F11` / `Esc` | Fullscreen; exit fullscreen or close overlays |
+| `F` / `F11` / `Esc` | Fullscreen; exit fullscreen, minimal mode or close overlays |
 | `S` | Start or stop the slideshow; any key stops it (disabled in dual view) |
 | `I` / `C` | Information panel / split filmstrip |
+| `M` | Toggle minimal mode (single-image window; `Esc` also exits) |
 | `D` | Enter or leave dual view |
 | `Tab` / `Shift+Tab` | Switch the active A/B canvas |
 | `X` | Swap the two dual-view canvases |

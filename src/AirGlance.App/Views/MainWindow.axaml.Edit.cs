@@ -49,6 +49,11 @@ public partial class MainWindow
             return;
         }
 
+        if (_minimalMode)
+        {
+            ExitMinimalMode();
+        }
+
 
         EnsurePanels();
         if (_viewModel.InfoVisible)

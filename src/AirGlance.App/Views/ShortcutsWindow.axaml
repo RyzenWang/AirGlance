@@ -110,6 +110,10 @@
             <TextBlock Grid.Column="1" Text="{DynamicResource L.ShortcutPanels}" VerticalAlignment="Center" />
           </Grid>
           <Grid ColumnDefinitions="190,*">
+            <Border Classes="chip"><TextBlock Classes="mono" FontSize="12" Text="M" /></Border>
+            <TextBlock Grid.Column="1" Text="{DynamicResource L.ShortcutMinimal}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </Grid>
+          <Grid ColumnDefinitions="190,*">
             <Border Classes="chip"><TextBlock Classes="mono" FontSize="12" Text="F / F11" /></Border>
             <TextBlock Grid.Column="1" Text="{DynamicResource L.ShortcutFullscreen}" VerticalAlignment="Center" />
           </Grid>

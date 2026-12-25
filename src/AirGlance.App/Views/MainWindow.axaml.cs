@@ -229,6 +229,7 @@ public partial class MainWindow : Window
         _services = services;
         _options = options;
         _benchmark = benchmark;
+        _minimalMode = benchmark is null && services.Settings.MinimalMode;
 
         StartupTrace.Mark("window-ctor-enter");
         BuildUi();
@@ -263,6 +264,8 @@ public partial class MainWindow : Window
         _cursorTimer.Tick += OnCursorTimerTick;
         _chromeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
         _chromeTimer.Tick += OnChromeTimerTick;
+        _minimalHintTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.4) };
+        _minimalHintTimer.Tick += (_, _) => HideMinimalHint();
 
         if (benchmark?.Mode == BenchmarkMode.Startup)
         {
@@ -286,6 +289,7 @@ public partial class MainWindow : Window
         CanvasBorder.PointerPressed += OnCanvasPointerPressed;
         _services.Localization.LanguageChanged += OnLocalizationChanged;
         _services.Theme.Changed += OnThemeChanged;
+        _services.SettingsChanged += OnWindowSettingsChanged;
 
         PointerMoved += OnWindowPointerMoved;
         PropertyChanged += (_, args) =>
@@ -293,6 +297,7 @@ public partial class MainWindow : Window
             if (args.Property == WindowStateProperty)
             {
                 UpdateMaximizeIcon();
+                UpdateMinimalResizeLayer();
                 if (WindowState == WindowState.Minimized)
                 {
                     _cursorTimer.Stop();
@@ -404,8 +409,10 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _services.Localization.LanguageChanged -= OnLocalizationChanged;
         _services.Theme.Changed -= OnThemeChanged;
+        _services.SettingsChanged -= OnWindowSettingsChanged;
         _cursorTimer.Stop();
         _chromeTimer.Stop();
+        _minimalHintTimer.Stop();
         _benchmarkTimeout?.Stop();
         Viewer.ClearImage();
         _dualView?.Dispose();

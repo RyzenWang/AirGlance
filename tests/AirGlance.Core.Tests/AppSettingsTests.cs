@@ -42,6 +42,18 @@ public sealed class AppSettingsTests
         Assert.Equal(1, settings.ExportResizeValue);
     }
 
+    [Fact]
+    public void Minimal_mode_is_off_by_default_and_survives_normalization()
+    {
+        var settings = new AppSettings();
+        Assert.False(settings.MinimalMode);
+
+        settings.MinimalMode = true;
+        settings.Normalize();
+
+        Assert.True(settings.MinimalMode);
+    }
+
     [Theory]
     [InlineData("capture", FolderSortField.CaptureDate)]
     [InlineData("capture-date-descending", FolderSortField.CaptureDate)]

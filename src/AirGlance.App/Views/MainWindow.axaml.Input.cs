@@ -258,6 +258,17 @@ public partial class MainWindow
                 return;
             }
 
+            if (e.Key == Key.M &&
+                !e.KeyModifiers.HasFlag(KeyModifiers.Alt) &&
+                !e.KeyModifiers.HasFlag(KeyModifiers.Meta))
+            {
+                if (ToggleMinimalModeFromKeyboard())
+                {
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             switch (e.Key)
             {
                 case Key.Left:
@@ -344,6 +355,10 @@ public partial class MainWindow
                     {
                         ExitFullscreen();
                     }
+                    else if (_minimalMode)
+                    {
+                        ExitMinimalMode();
+                    }
                     else if (_viewModel.AnalysisVisible)
                     {
                         _viewModel.CloseAnalysis();
@@ -368,9 +383,19 @@ public partial class MainWindow
 
                     break;
                 case Key.S:
+                    if (_minimalMode)
+                    {
+                        ExitMinimalMode();
+                    }
+
                     _viewModel.ToggleSlideshow();
                     break;
                 case Key.I:
+                    if (_minimalMode)
+                    {
+                        ExitMinimalMode();
+                    }
+
                     EnsurePanels();
                     if (!_viewModel.InfoVisible && _viewModel.FilmstripVisible)
                     {
@@ -382,6 +407,11 @@ public partial class MainWindow
                     ShowChrome();
                     break;
                 case Key.C:
+                    if (_minimalMode)
+                    {
+                        ExitMinimalMode();
+                    }
+
                     EnsurePanels();
                     if (!_viewModel.FilmstripVisible && _viewModel.InfoVisible)
                     {
@@ -442,6 +472,11 @@ public partial class MainWindow
 
     private void EnterFullscreen()
     {
+        if (_minimalMode)
+        {
+            ExitMinimalMode();
+        }
+
         _stateBeforeFullscreen = WindowState == WindowState.FullScreen
             ? WindowState.Normal
             : WindowState;
