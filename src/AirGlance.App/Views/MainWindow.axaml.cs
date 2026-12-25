@@ -81,6 +81,11 @@ public partial class MainWindow : Window
 
     private Grid _root = null!;
 
+    // The Windows title bar is ours, so its drag target spans the full window width.
+    private const double TitleBarDragHeight = 58;
+
+    private Border TitleDragRegion = null!;
+
     private Border TopBar = null!;
 
     private Border FolderChip = null!;
@@ -405,4 +410,3 @@ public partial class MainWindow : Window
     }
 
 }
-

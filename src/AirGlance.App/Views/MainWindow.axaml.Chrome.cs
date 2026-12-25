@@ -166,6 +166,21 @@ public partial class MainWindow
         EmptyCard.Child = emptyStack;
         root.Children.Add(EmptyCard);
 
+        // Windows has no native caption row here. This transparent region catches the blank
+        // strip above and beside the chips, so the whole top edge moves the window. Keep it
+        // below TopBar and WindowChip so their own pointer handling wins where they overlap.
+        TitleDragRegion = new Border
+        {
+            Name = "TitleDragRegion",
+            Height = TitleBarDragHeight,
+            VerticalAlignment = VerticalAlignment.Top,
+            Background = Brushes.Transparent,
+            IsVisible = OperatingSystem.IsWindows()
+        };
+        TitleDragRegion.PointerPressed += OnTitleBarPointerPressed;
+        TitleDragRegion.SetValue(Panel.ZIndexProperty, 39);
+        root.Children.Add(TitleDragRegion);
+
         // Top chrome: folder chip, file chip, window controls.
         TopBar = new Border
         {
@@ -860,6 +875,10 @@ public partial class MainWindow
         FilmstripToggle.Classes.Set("active", _viewModel.FilmstripShown);
         FullscreenButton.Classes.Set("active", _viewModel.IsFullscreen);
         TopBar.IsVisible = !_viewModel.IsFullscreen && !_cropMode;
+        TitleDragRegion.IsVisible = OperatingSystem.IsWindows() &&
+                                    !_viewModel.IsFullscreen &&
+                                    !_cropMode &&
+                                    !_dualMode;
 
         TransientMessageText.Text = _viewModel.TransientMessage ?? string.Empty;
         ToastBorder.IsVisible = !string.IsNullOrWhiteSpace(_viewModel.TransientMessage);

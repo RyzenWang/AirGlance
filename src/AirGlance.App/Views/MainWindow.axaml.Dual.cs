@@ -178,7 +178,7 @@ public partial class MainWindow
     private void OnDualPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed &&
-            e.GetPosition(this).Y < 58)
+            e.GetPosition(this).Y < TitleBarDragHeight)
         {
             BeginMoveDrag(e);
         }

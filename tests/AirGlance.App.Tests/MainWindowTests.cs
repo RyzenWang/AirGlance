@@ -254,6 +254,137 @@ public sealed class MainWindowTests
     }
 
     [AvaloniaFact]
+    public async Task Top_title_strip_is_a_window_drag_surface_below_the_chips()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        window.Width = 1240;
+        window.Height = 860;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage &&
+                                  window.Bounds.Width == 1240);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        var dragRegion = window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Name == "TitleDragRegion");
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.False(dragRegion.IsVisible);
+            return;
+        }
+
+        Assert.True(dragRegion.IsVisible);
+        var origin = dragRegion.TranslatePoint(new Point(0, 0), window);
+        Assert.NotNull(origin);
+        Assert.Equal(0, origin.Value.X, 3);
+        Assert.Equal(0, origin.Value.Y, 3);
+        Assert.Equal(window.Bounds.Width, dragRegion.Bounds.Width, 3);
+        Assert.Equal(58, dragRegion.Bounds.Height, 3);
+
+        // Both the topmost strip and the left inset used to fall outside TopBar's drag
+        // handler. The transparent region must receive those presses instead.
+        var topPoint = new Point(window.Bounds.Width / 2, 4);
+        Assert.Same(dragRegion, window.InputHitTest(topPoint));
+        var leftPoint = new Point(4, 30);
+        Assert.Same(dragRegion, window.InputHitTest(leftPoint));
+
+        // Existing chrome stays above the drag surface. Hovering a caption button or the
+        // file chip must still hit that control rather than the new region.
+        var themeButton = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => Equals(button.Tag, "L.ToggleTheme"));
+        var themeCenter = themeButton.TranslatePoint(
+            new Point(themeButton.Bounds.Width / 2, themeButton.Bounds.Height / 2), window);
+        Assert.NotNull(themeCenter);
+        var themeHit = window.InputHitTest(themeCenter.Value);
+        Assert.NotSame(dragRegion, themeHit);
+        Assert.True(
+            ReferenceEquals(themeHit, themeButton) ||
+            themeHit is Visual visual && visual.GetVisualAncestors().Contains(themeButton));
+
+        var fileLabel = window.GetVisualDescendants().OfType<TextBlock>()
+            .Single(text => text.Text == "a.jpg" && text.IsEffectivelyVisible);
+        var fileChip = fileLabel.GetVisualAncestors().OfType<Border>()
+            .First(border => border.Classes.Contains("overlay-chip"));
+        var chipCenter = fileChip.TranslatePoint(
+            new Point(fileChip.Bounds.Width / 2, fileChip.Bounds.Height / 2), window);
+        Assert.NotNull(chipCenter);
+        Assert.NotSame(dragRegion, window.InputHitTest(chipCenter.Value));
+    }
+
+    [AvaloniaFact]
+    public async Task Double_clicking_the_top_strip_toggles_maximize()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage && window.Bounds.Width > 0);
+        Dispatcher.UIThread.RunJobs();
+
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Assert.Equal(WindowState.Normal, window.WindowState);
+        var point = new Point(window.Bounds.Width / 2, 4);
+        var dragRegion = window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Name == "TitleDragRegion");
+        PointerPressedEventArgs DoubleClick() => new(
+            dragRegion,
+            new Pointer(1, PointerType.Mouse, true),
+            window,
+            point,
+            0,
+            new PointerPointProperties(
+                RawInputModifiers.LeftMouseButton,
+                PointerUpdateKind.LeftButtonPressed),
+            KeyModifiers.None,
+            clickCount: 2);
+
+        dragRegion.RaiseEvent(DoubleClick());
+        await WaitUntilAsync(() => window.WindowState == WindowState.Maximized);
+
+        dragRegion.RaiseEvent(DoubleClick());
+        await WaitUntilAsync(() => window.WindowState == WindowState.Normal);
+    }
+
+    [AvaloniaFact]
+    public async Task Top_drag_surface_yields_to_fullscreen_and_dual_view()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        Dispatcher.UIThread.RunJobs();
+
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var dragRegion = window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Name == "TitleDragRegion");
+        Assert.True(dragRegion.IsVisible);
+
+        window.KeyPressQwerty(PhysicalKey.F11, RawInputModifiers.None);
+        await WaitUntilAsync(() => viewModel.IsFullscreen);
+        Assert.False(dragRegion.IsVisible);
+
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        await WaitUntilAsync(() => !viewModel.IsFullscreen);
+        Assert.True(dragRegion.IsVisible);
+
+        window.KeyPressQwerty(PhysicalKey.D, RawInputModifiers.None);
+        await WaitUntilAsync(() =>
+            window.GetVisualDescendants().OfType<DualCanvasView>().Any(view => view.IsVisible));
+        Assert.False(dragRegion.IsVisible);
+    }
+
+    [AvaloniaFact]
     public async Task Language_shortcut_switches_without_reopening()
     {
         using var fixture = new WindowFixture();

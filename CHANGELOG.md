@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The blank strip above the folder and file chips, and the margins beside them, now
+  drag the Windows window too. Double-clicking that area still maximizes or restores it.
+
 ## [0.8.5] - 2026-12-14
 
 ### Fixed
