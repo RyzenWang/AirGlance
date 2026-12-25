@@ -25,8 +25,9 @@ public sealed class ThumbnailService : IDisposable
     /// at the same time.
     /// </summary>
     public static int MaxParallelDecodes => Math.Clamp(Environment.ProcessorCount / 2, 2, 4);
+    private readonly object _gate = new();
     private readonly ThumbnailCache _cache;
-    private CancellationTokenSource? _cancellation;
+    private RunState? _run;
     private bool _disposed;
 
     public ThumbnailService(ThumbnailCache cache)
@@ -36,18 +37,47 @@ public sealed class ThumbnailService : IDisposable
 
     public void Start(IEnumerable<ImageItemViewModel> items, CancellationToken cancellationToken)
     {
-        _cancellation?.Cancel();
-        _cancellation?.Dispose();
-        _cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        RunState? previous;
+        RunState? run = null;
+        CancellationToken token = default;
+        lock (_gate)
+        {
+            previous = _run;
+            if (_disposed)
+            {
+                _run = null;
+            }
+            else
+            {
+                run = new RunState(cancellationToken);
+                token = run.Token;
+                _run = run;
+            }
+        }
+
+        previous?.Cancel();
+        if (run is null)
+        {
+            return;
+        }
+
         var list = items.ToList();
-        _ = Task.Run(() => RunAsync(list, _cancellation.Token), CancellationToken.None);
+        // Capture the dispatcher on the caller thread so background workers never
+        // lazily touch Dispatcher.UIThread during teardown or between headless tests.
+        var dispatcher = Dispatcher.UIThread;
+        _ = Task.Run(() => RunAsync(list, run, token, dispatcher), CancellationToken.None);
     }
 
     public void Stop()
     {
-        _cancellation?.Cancel();
-        _cancellation?.Dispose();
-        _cancellation = null;
+        RunState? previous;
+        lock (_gate)
+        {
+            previous = _run;
+            _run = null;
+        }
+
+        previous?.Cancel();
     }
 
     /// <summary>
@@ -58,7 +88,11 @@ public sealed class ThumbnailService : IDisposable
     public Task<Bitmap?> LoadThumbnailAsync(string path, CancellationToken cancellationToken) =>
         Task.Run(() => LoadThumbnail(path, cancellationToken), cancellationToken);
 
-    private async Task RunAsync(List<ImageItemViewModel> items, CancellationToken cancellationToken)
+    private async Task RunAsync(
+        List<ImageItemViewModel> items,
+        RunState run,
+        CancellationToken cancellationToken,
+        Dispatcher dispatcher)
     {
         try
         {
@@ -71,6 +105,11 @@ public sealed class ThumbnailService : IDisposable
                 },
                 async (item, token) =>
                 {
+                    if (token.IsCancellationRequested || item.IsDisposed)
+                    {
+                        return;
+                    }
+
                     try
                     {
                         // Avalonia's bitmap is an immutable decoded image with no dispatcher
@@ -82,22 +121,41 @@ public sealed class ThumbnailService : IDisposable
                             return;
                         }
 
-                        if (token.IsCancellationRequested)
+                        if (token.IsCancellationRequested || item.IsDisposed)
                         {
                             bitmap.Dispose();
                             return;
                         }
 
-                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        var handedOff = false;
+                        try
                         {
-                            if (token.IsCancellationRequested || item.IsDisposed)
+                            await dispatcher.InvokeAsync(() =>
+                            {
+                                if (token.IsCancellationRequested || item.IsDisposed)
+                                {
+                                    bitmap.Dispose();
+                                    return;
+                                }
+
+                                handedOff = true;
+                                item.Thumbnail = bitmap;
+                            });
+                        }
+                        catch
+                        {
+                            if (!handedOff)
                             {
                                 bitmap.Dispose();
+                            }
+
+                            if (token.IsCancellationRequested || item.IsDisposed)
+                            {
                                 return;
                             }
 
-                            item.Thumbnail = bitmap;
-                        });
+                            throw;
+                        }
                     }
                     catch (OperationCanceledException)
                     {
@@ -105,19 +163,39 @@ public sealed class ThumbnailService : IDisposable
                     }
                     catch
                     {
-                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        if (token.IsCancellationRequested || item.IsDisposed)
                         {
-                            if (!item.IsDisposed)
+                            return;
+                        }
+
+                        try
+                        {
+                            await dispatcher.InvokeAsync(() =>
                             {
-                                item.ThumbnailFailed = true;
-                            }
-                        });
+                                if (!token.IsCancellationRequested && !item.IsDisposed)
+                                {
+                                    item.ThumbnailFailed = true;
+                                }
+                            });
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            // The dispatcher shut down before the failure flag could be posted.
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            // The dispatcher shut down before the failure flag could be posted.
+                        }
                     }
                 });
         }
         catch (OperationCanceledException)
         {
             // A new folder replaced this one.
+        }
+        finally
+        {
+            run.Complete();
         }
     }
 
@@ -157,12 +235,56 @@ public sealed class ThumbnailService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
+        RunState? previous;
+        lock (_gate)
         {
-            return;
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            previous = _run;
+            _run = null;
         }
 
-        _disposed = true;
-        Stop();
+        previous?.Cancel();
+    }
+
+    private sealed class RunState
+    {
+        private readonly object _gate = new();
+        private readonly CancellationTokenSource _cts;
+        private bool _completed;
+
+        public RunState(CancellationToken parent)
+        {
+            _cts = CancellationTokenSource.CreateLinkedTokenSource(parent);
+        }
+
+        public CancellationToken Token => _cts.Token;
+
+        public void Cancel()
+        {
+            lock (_gate)
+            {
+                if (!_completed)
+                {
+                    _cts.Cancel();
+                }
+            }
+        }
+
+        public void Complete()
+        {
+            lock (_gate)
+            {
+                if (!_completed)
+                {
+                    _completed = true;
+                    _cts.Dispose();
+                }
+            }
+        }
     }
 }
