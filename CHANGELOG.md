@@ -7,7 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Move the current image to the system recycle bin / Trash from the context menu or
+  with `Delete` (`⌘⌫` on macOS). The confirmation dialog shows the thumbnail, file
+  details and pane, keeps the file unchanged on errors and offers retry. After success
+  the next image takes its place, or the previous one when it was the last; dual view
+  targets only the active pane. AirGlance never falls back to permanent deletion.
+
+### Changed
+
+- Style the image context menu like the interaction draft: rounded floating surface
+  with soft rounded hover pills, an `AccentSoft` / `Danger` hover for Move to Trash,
+  and the same treatment for submenus, shortcuts, toggles and disabled rows across
+  light, warm and dark themes.
+
 ### Fixed
+
+- The Move to Trash dialog no longer shows Fluent's black focus rectangle around
+  the focused destructive button. The button now uses the interaction draft's
+  translucent `FocusRing` with the same offset, and the ring hides while the move
+  is in progress.
 
 - The blank strip above the folder and file chips, and the margins beside them, now
   drag the Windows window too. Double-clicking that area still maximizes or restores it.

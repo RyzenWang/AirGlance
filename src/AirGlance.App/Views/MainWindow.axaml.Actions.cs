@@ -139,6 +139,59 @@ public partial class MainWindow
         }
     }
 
+    private KeyGesture TrashKeyGesture() => OperatingSystem.IsMacOS()
+        ? new KeyGesture(Key.Back, KeyModifiers.Meta)
+        : new KeyGesture(Key.Delete);
+
+    /// <summary>Test seam for the confirmation step; production leaves this null.</summary>
+    internal Func<string, ImageMetadata?, IImageBrushSource?, string?, Task<bool>>? TrashConfirmationOverride { get; set; }
+
+    private async void OnMoveToTrashClick(object? sender, RoutedEventArgs e) =>
+        await DeleteCurrentImageAsync();
+
+    private async Task DeleteCurrentImageAsync()
+    {
+        if (_dualMode || !_viewModel.CanDeleteCurrent || _viewModel.CurrentFilePath is not { } path)
+        {
+            return;
+        }
+
+        _viewModel.StopSlideshow();
+        var confirmed = await ShowTrashConfirmAsync(path, _viewModel.Metadata, _viewModel.CurrentBitmap);
+        if (!confirmed)
+        {
+            Viewer.Focus();
+            return;
+        }
+
+        await _viewModel.RemoveCurrentAfterTrashAsync(path);
+        Viewer.Focus();
+        ShowChrome();
+    }
+
+    private async Task<bool> ShowTrashConfirmAsync(
+        string path,
+        ImageMetadata? metadata,
+        IImageBrushSource? preview,
+        string? paneLabel = null)
+    {
+        if (TrashConfirmationOverride is { } confirm)
+        {
+            return await confirm(path, metadata, preview, paneLabel);
+        }
+
+        var dialog = new TrashConfirmDialog(_services, path, metadata, preview, paneLabel);
+        TrashScrim.IsVisible = true;
+        try
+        {
+            return await dialog.ShowDialog<bool>(this);
+        }
+        finally
+        {
+            TrashScrim.IsVisible = false;
+        }
+    }
+
     private async Task CopyPathAsync()
     {
         if (_viewModel.CurrentFilePath is not { } path)
@@ -378,6 +431,7 @@ public partial class MainWindow
         _contextMenu = null;
         _analysisMenu = null;
         _eyedropperMenuItem = null;
+        _deleteMenuItem = null;
         CanvasBorder.ContextMenu = null;
         ApplyLanguage();
     }

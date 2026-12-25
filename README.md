@@ -42,6 +42,7 @@ AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a fol
 - Applies the EXIF orientation before the first pixel is shown, and converts embedded ICC profiles (Display P3, Adobe RGB, CMYK) to sRGB for display. A CMYK JPEG that states no profile is converted through a bundled press profile, so it no longer looks far more saturated than it does in Photoshop.
 - Rotates, flips and crops non-destructively in the Edit drawer (`Ctrl+E`); Cancel restores the previous view and the original file is never written. Export a copy as JPEG, PNG or WebP with quality and resize options, or copy the image to the clipboard. The dialog remembers the last format, quality, resize and metadata choice, and "Save a copy" uses the same dialog and save-to row.
 - Select several filmstrip images with Ctrl-click or Shift-click and export them together from the context menu; each copy is written as `<name>-edited.<ext>` and never overwrites a file. The batch uses the same export dialog and remembered options as a single save.
+- Right-click the current image or press `Delete` (`⌘⌫` on macOS) to move it to the system recycle bin / Trash. The confirmation shows its thumbnail and details; after success the next image takes its place (or the previous one at the end), and dual view targets only the active pane. A failure leaves the file unchanged and never falls back to permanent deletion.
 - Fullscreen, a 3 / 5 / 10 second slideshow, and an information panel with file, image, ICC and EXIF fields.
 - Right-click → Analyze opens a read-only drawer with luminance/RGB/hue/saturation histograms, clipping and tone zones, a palette and eyedropper samples, sharpness/noise/JPEG estimates and image data. Single images only; nothing is exported.
 - Jump to a file by typing its name (`Ctrl+F`) instead of scrolling a long filmstrip, and reopen one of the last ten folders from the context menu. Launching with no path reopens the most recent folder that still exists. The recent list is a short path list in the settings file, not a library.
@@ -170,6 +171,7 @@ Mouse and trackpad:
 | `←` `→` | Previous / next image |
 | `PgUp` `PgDn` | Previous / next image, always |
 | `Space` / `Backspace` | Next / previous image |
+| `Delete` / `⌘⌫` | Move the current image to the system Trash after confirmation (active pane in dual view) |
 | `+` `-` | Zoom in / out around the pointer |
 | `0` `1` `2` `3` | Fit window / 100% / fit width / fit height |
 | `R` / `Shift+R` | Rotate clockwise / counter-clockwise (single view; deferred in dual view) |
@@ -189,7 +191,7 @@ Mouse and trackpad:
 | `Ctrl+Shift+L` | Switch English / Chinese |
 | `F1` | The full shortcut list |
 
-Right-click the image for open, sort by, recent folders, copy, show-in-folder, open-with and settings. In dual view, right-clicking a canvas opens that pane’s menu first and targets only that pane.
+Right-click the image for open, sort by, recent folders, copy, show-in-folder, open-with, move-to-trash and settings. In dual view, right-clicking a canvas opens that pane’s menu first and targets only that pane.
 
 ## Performance
 

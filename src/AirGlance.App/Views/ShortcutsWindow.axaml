@@ -49,6 +49,10 @@
             <Border Classes="chip"><TextBlock Classes="mono" FontSize="12" Text="Ctrl+Shift+O" /></Border>
             <TextBlock Grid.Column="1" Text="{DynamicResource L.OpenFolder}" VerticalAlignment="Center" />
           </Grid>
+          <Grid ColumnDefinitions="190,*">
+            <Border Classes="chip"><TextBlock x:Name="DeleteShortcutChip" Classes="mono" FontSize="12" Text="Delete" /></Border>
+            <TextBlock Grid.Column="1" Text="{DynamicResource L.ShortcutDelete}" VerticalAlignment="Center" />
+          </Grid>
         </StackPanel>
 
         <StackPanel Spacing="8">

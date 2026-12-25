@@ -1,0 +1,235 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:AirGlance.App.Controls"
+                    xmlns:conv="using:Avalonia.Controls.Converters">
+  <!--
+    The main canvas menu follows the delete-to-trash interaction draft: a compact
+    floating card with a soft rounded pill for the hovered row. Stock Fluent draws
+    a square, full-width grey highlight instead, so both the menu surface and the
+    menu item are themed here. Submenus reuse the same MenuItem template.
+  -->
+  <conv:PlatformKeyGestureConverter x:Key="AirGlanceMenuKeyGestureConverter" />
+  <StreamGeometry x:Key="AirGlanceMenuChevronPath">M 9.5 5.5 L 16 12 L 9.5 18.5</StreamGeometry>
+  <StreamGeometry x:Key="AirGlanceMenuCheckMarkPath">M 5 12 L 10 17 L 19 7</StreamGeometry>
+
+  <ControlTheme x:Key="{x:Type ContextMenu}" TargetType="ContextMenu">
+    <Setter Property="Background" Value="{DynamicResource SurfaceOverlay}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="MinWidth" Value="292" />
+    <Setter Property="MaxWidth" Value="380" />
+    <Setter Property="MaxHeight" Value="480" />
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                Padding="{TemplateBinding Padding}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                BoxShadow="{DynamicResource MenuShadow}">
+          <ScrollViewer Focusable="False"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <ItemsPresenter Name="PART_ItemsPresenter"
+                            ItemsPanel="{TemplateBinding ItemsPanel}"
+                            KeyboardNavigation.TabNavigation="Continue"
+                            Grid.IsSharedSizeScope="True" />
+          </ScrollViewer>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type MenuItem}" TargetType="MenuItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_LayoutRoot"
+                  MinHeight="30"
+                  Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="ToggleIcon" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIcon" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIGT" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemChevron" />
+              </Grid.ColumnDefinitions>
+
+              <ContentControl x:Name="PART_ToggleIconPresenter"
+                              Grid.Column="0"
+                              Width="16"
+                              Height="16"
+                              Margin="0,0,8,0"
+                              IsVisible="False" />
+              <ContentControl x:Name="PART_IconPresenter"
+                              Grid.Column="1"
+                              Width="16"
+                              Height="16"
+                              Margin="0,0,8,0"
+                              IsVisible="False"
+                              Content="{TemplateBinding Icon}" />
+              <ContentPresenter x:Name="PART_HeaderPresenter"
+                                Grid.Column="2"
+                                Content="{TemplateBinding Header}"
+                                ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                Foreground="{TemplateBinding Foreground}"
+                                FontFamily="{TemplateBinding FontFamily}"
+                                FontSize="{TemplateBinding FontSize}"
+                                FontWeight="{TemplateBinding FontWeight}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center" />
+              <TextBlock x:Name="PART_InputGestureText"
+                         Grid.Column="3"
+                         Margin="24,0,0,0"
+                         FontFamily="{DynamicResource MonoFont}"
+                         FontSize="11"
+                         Foreground="{DynamicResource InkTertiary}"
+                         Text="{TemplateBinding InputGesture, Converter={StaticResource AirGlanceMenuKeyGestureConverter}}"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Center" />
+              <controls:IconPath x:Name="PART_ChevronPath"
+                                 Grid.Column="4"
+                                 Width="13"
+                                 Height="13"
+                                 Margin="12,0,0,0"
+                                 Data="{StaticResource AirGlanceMenuChevronPath}"
+                                 Stroke="{DynamicResource InkTertiary}"
+                                 StrokeThickness="1.8"
+                                 VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          <Popup Name="PART_Popup"
+                 Placement="RightEdgeAlignedTop"
+                 HorizontalOffset="-4"
+                 IsLightDismissEnabled="False"
+                 WindowManagerAddShadowHint="False"
+                 IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
+            <Border Background="{DynamicResource SurfaceOverlay}"
+                    BorderBrush="{DynamicResource Border}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="6"
+                    MinWidth="220"
+                    MaxWidth="380"
+                    MaxHeight="480"
+                    BoxShadow="{DynamicResource MenuShadow}">
+              <ScrollViewer Focusable="False"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto">
+                <ItemsPresenter Name="PART_ItemsPresenter"
+                                ItemsPanel="{TemplateBinding ItemsPanel}"
+                                KeyboardNavigation.TabNavigation="Continue"
+                                Grid.IsSharedSizeScope="True" />
+              </ScrollViewer>
+            </Border>
+          </Popup>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^ /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="RecognizesAccessKey" Value="True" />
+    </Style>
+
+    <Style Selector="^:icon /template/ ContentControl#PART_IconPresenter">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+
+    <Style Selector="^:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+    </Style>
+    <Style Selector="^:selected /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="^:selected /template/ TextBlock#PART_InputGestureText">
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondary}" />
+    </Style>
+    <Style Selector="^:selected /template/ controls|IconPath#PART_ChevronPath">
+      <Setter Property="Stroke" Value="{DynamicResource InkSecondary}" />
+    </Style>
+
+    <Style Selector="^:pressed /template/ Border#PART_LayoutRoot:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SurfacePressed}" />
+    </Style>
+
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <Style Selector="^.danger /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="^.danger /template/ TextBlock#PART_InputGestureText">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="^.danger:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="^.danger:selected /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="^.danger:selected /template/ TextBlock#PART_InputGestureText">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+    <Style Selector="^.danger:pressed /template/ Border#PART_LayoutRoot:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftPressed}" />
+    </Style>
+
+    <Style Selector="^:open /template/ controls|IconPath#PART_ChevronPath">
+      <Setter Property="Stroke" Value="{DynamicResource Ink}" />
+    </Style>
+
+    <Style Selector="^:empty /template/ controls|IconPath#PART_ChevronPath">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <Style Selector="^:checked:toggle /template/ ContentControl#PART_ToggleIconPresenter">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="Content">
+        <Template>
+          <controls:IconPath Width="14"
+                             Height="14"
+                             Data="{StaticResource AirGlanceMenuCheckMarkPath}"
+                             Stroke="{Binding $parent[MenuItem].Foreground}"
+                             StrokeThickness="2" />
+        </Template>
+      </Setter>
+    </Style>
+    <Style Selector="^:checked:radio /template/ ContentControl#PART_ToggleIconPresenter">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="Content">
+        <Template>
+          <Ellipse Width="8"
+                   Height="8"
+                   Fill="{Binding $parent[MenuItem].Foreground}" />
+        </Template>
+      </Setter>
+    </Style>
+
+    <Style Selector="^:separator">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Height="1"
+                  Margin="6,5"
+                  Background="{DynamicResource Border}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

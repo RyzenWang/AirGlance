@@ -81,6 +81,27 @@ public sealed class ImageLoadService
         }
     }
 
+    /// <summary>Drops every cached size of one file after it leaves the folder.</summary>
+    public void Remove(string path)
+    {
+        var prefix = path + "|";
+        lock (_gate)
+        {
+            var node = _order.First;
+            while (node is not null)
+            {
+                var next = node.Next;
+                if (node.Value.Key.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    _order.Remove(node);
+                    _entries.Remove(node.Value.Key);
+                }
+
+                node = next;
+            }
+        }
+    }
+
     private static string Key(string path, int maxWidth, int maxHeight) =>
         string.Concat(path, "|", maxWidth.ToString(System.Globalization.CultureInfo.InvariantCulture), "x", maxHeight.ToString(System.Globalization.CultureInfo.InvariantCulture));
 

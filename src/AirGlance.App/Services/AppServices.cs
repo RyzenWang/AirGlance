@@ -12,11 +12,15 @@ public sealed class AppServices : IDisposable
 {
     private bool _disposed;
 
-    public AppServices(string? settingsDirectory = null, string? cacheDirectory = null)
+    public AppServices(
+        string? settingsDirectory = null,
+        string? cacheDirectory = null,
+        ITrashService? trash = null)
     {
         SettingsStore = new SettingsService(settingsDirectory);
         Settings = SettingsStore.Load();
         Thumbnails = new ThumbnailCache(cacheDirectory);
+        Trash = trash ?? new SystemTrashService();
 
         Localization = new LocalizationService();
         Localization.Apply(Settings.Language);
@@ -37,6 +41,8 @@ public sealed class AppServices : IDisposable
     public ThemeService Theme { get; }
 
     public ThumbnailCache Thumbnails { get; }
+
+    public ITrashService Trash { get; }
 
     /// <summary>
     /// Process-wide preview cache. The main window and the dual canvas share it, so

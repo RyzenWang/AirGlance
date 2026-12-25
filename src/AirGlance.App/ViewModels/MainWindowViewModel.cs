@@ -140,6 +140,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             _messageTimer.Stop();
             TransientMessage = null;
+            TransientMessageSuccess = false;
         };
 
         _slideshowTimer = new DispatcherTimer();
@@ -229,6 +230,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _rawDecoded is { IsProxy: false } &&
         _tiledSource is null &&
         _currentAnimation is null;
+
+    /// <summary>
+    /// Deletion acts on the current image only. While an edit is open or a load is
+    /// still resolving, that path is not a safe target.
+    /// </summary>
+    public bool CanDeleteCurrent =>
+        _currentPath is not null &&
+        !IsLoading &&
+        !IsEditing;
 
     public bool IsProxyOnly => _rawDecoded?.IsProxy == true;
 
@@ -335,6 +345,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string? _transientMessage;
+
+    [ObservableProperty]
+    private bool _transientMessageSuccess;
 
     [ObservableProperty]
     private bool _overlayVisible;
@@ -1049,17 +1062,91 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _slideshowTimer.Stop();
         IsSlideshowRunning = false;
         TransientMessage = null;
+        TransientMessageSuccess = false;
     }
 
-    public void ShowMessage(string message, TimeSpan? duration = null)
+    public void ShowMessage(string message, TimeSpan? duration = null, bool success = false)
     {
         TransientMessage = message;
+        TransientMessageSuccess = success;
         _messageTimer.Stop();
 
         // Most messages are acknowledgements of something the user just did. A hint that
         // explains why the canvas is blank is not; it has to outlast a glance.
         _messageTimer.Interval = duration ?? TimeSpan.FromSeconds(3);
         _messageTimer.Start();
+    }
+
+    /// <summary>
+    /// Updates the single-image state after the dialog has already moved the file to
+    /// the operating system Trash. The next entry takes the old index, or the previous
+    /// entry is chosen when the last file was removed; an empty folder uses its normal
+    /// empty state. Nothing here touches the file on disk.
+    /// </summary>
+    public async Task RemoveCurrentAfterTrashAsync(string trashedPath)
+    {
+        var index = _navigator.CurrentIndex;
+        if (index < 0 || index >= _navigator.Count ||
+            !string.Equals(_navigator.CurrentPath, trashedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        StopSlideshow();
+        CancelLoadTokens();
+        _loadVersion++;
+        _isRegionOpening = false;
+        _regionActive = false;
+        _regionCacheProgress = 0;
+        ShowRegionLoading = false;
+        ForgetFile(trashedPath);
+
+        _navigator.RemoveAt(index);
+        var removed = Images[index];
+        Images.RemoveAt(index);
+        removed.Dispose();
+        _currentPath = _navigator.CurrentPath;
+        OnPropertyChanged(nameof(CurrentFilePath));
+
+        // The generated index setter stays silent when the replacement has the same
+        // index, so step through -1 to reset current-item state in both cases.
+        CurrentIndex = -1;
+        CurrentItem = null;
+        NotifySelectionChanged();
+        OnPropertyChanged(nameof(FilmstripSummary));
+        OnPropertyChanged(nameof(CanDeleteCurrent));
+
+        if (_navigator.Count == 0)
+        {
+            ShowFolderEmpty();
+            ShowTrashSuccess(trashedPath);
+            return;
+        }
+
+        var nextIndex = Math.Min(index, _navigator.Count - 1);
+        CurrentIndex = nextIndex;
+        await NavigateToIndexAsync(nextIndex, navigation: true, animate: false, forceReload: true);
+        // A prefetch that passed its last version check just before cancellation could
+        // have stored an entry for the removed path; drop it once more after the new
+        // current image has settled.
+        ForgetFile(trashedPath);
+        ShowTrashSuccess(trashedPath);
+    }
+
+    private void ShowTrashSuccess(string trashedPath)
+    {
+        var localization = _services.Localization;
+        ShowMessage(
+            localization.Format("L.TrashMoved", localization.TrashName, Path.GetFileName(trashedPath)),
+            TimeSpan.FromSeconds(4),
+            success: true);
+    }
+
+    /// <summary>Drops preview and metadata entries for a path that left its folder.</summary>
+    public void ForgetFile(string path)
+    {
+        _metadataCache.Remove(path);
+        _loader.Remove(path);
     }
 
     /// <summary>
@@ -2544,14 +2631,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Images[index].IsCurrent = index == value;
         }
 
-        if (value >= 0 && value < Images.Count)
-        {
-            CurrentItem = Images[value];
-        }
-
-        if (!string.IsNullOrEmpty(StatusDimensions))
-        {
-            StatusPosition = Images.Count == 0 ? string.Empty : $"{value + 1}/{Images.Count}";
-        }
+        CurrentItem = value >= 0 && value < Images.Count ? Images[value] : null;
+        StatusPosition = value >= 0 && value < Images.Count
+            ? $"{value + 1}/{Images.Count}"
+            : string.Empty;
     }
 }

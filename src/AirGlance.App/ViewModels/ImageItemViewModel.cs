@@ -16,6 +16,8 @@ public partial class ImageItemViewModel : ObservableObject, IDisposable
 
     public string FileName { get; }
 
+    public bool IsDisposed { get; private set; }
+
     [ObservableProperty]
     private Bitmap? _thumbnail;
 
@@ -35,6 +37,12 @@ public partial class ImageItemViewModel : ObservableObject, IDisposable
     /// </summary>
     public void Dispose()
     {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        IsDisposed = true;
         var thumbnail = Thumbnail;
         Thumbnail = null;
         thumbnail?.Dispose();

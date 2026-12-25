@@ -568,6 +568,7 @@ public sealed partial class DualCanvasView
         out Button reveal,
         out Button copyImage,
         out Button copyPath,
+        out Button delete,
         out Button swap,
         out Button exit)
     {
@@ -601,6 +602,9 @@ public sealed partial class DualCanvasView
             () => _ = CopyMenuImageAsync());
         copyPath = BuildMenuItem("IconLink", _services.Localization.T("L.CopyPath"), null,
             () => _ = CopyMenuPathAsync());
+        delete = BuildMenuItem("IconTrash",
+            _services.Localization.Format("L.MoveToTrash", _services.Localization.TrashName),
+            DeleteShortcutLabel(), () => RequestDelete(_menuPane), danger: true);
         swap = BuildMenuItem("IconSwap", _services.Localization.T("L.SwapPanes"), "X",
             () => { ClosePaneMenu(); SwapPanes(); });
         exit = BuildMenuItem("IconClose", _services.Localization.T("L.CloseCompare"), "D",
@@ -612,6 +616,7 @@ public sealed partial class DualCanvasView
         stack.Children.Add(reveal);
         stack.Children.Add(copyImage);
         stack.Children.Add(copyPath);
+        stack.Children.Add(delete);
         stack.Children.Add(new Border { Classes = { "dual-menu-sep" } });
         stack.Children.Add(swap);
         stack.Children.Add(exit);
@@ -624,9 +629,20 @@ public sealed partial class DualCanvasView
         return menu;
     }
 
-    private Button BuildMenuItem(string iconKey, string label, string? shortcut, Action action, bool primary = false)
+    private Button BuildMenuItem(
+        string iconKey,
+        string label,
+        string? shortcut,
+        Action action,
+        bool primary = false,
+        bool danger = false)
     {
         var button = new Button { Classes = { "dual-menu-item" } };
+        if (danger)
+        {
+            button.Classes.Add("danger");
+        }
+
         _menuItems.Add(button);
         button.PointerEntered += (_, _) => button.Classes.Set("hover", true);
         button.PointerMoved += (_, _) => button.Classes.Set("hover", true);
@@ -652,7 +668,7 @@ public sealed partial class DualCanvasView
             VerticalAlignment = VerticalAlignment.Center
         };
         ThemeResources.SetDynamic(icon, IconPath.StrokeProperty,
-            primary ? "ChromeInk" : "ChromeInkSecondary");
+            danger ? "ChromeActiveInk" : primary ? "ChromeInk" : "ChromeInkSecondary");
         grid.Children.Add(icon);
         var text = new TextBlock
         {
@@ -664,7 +680,7 @@ public sealed partial class DualCanvasView
             HorizontalAlignment = HorizontalAlignment.Left
         };
         ThemeResources.SetDynamic(text, TextBlock.ForegroundProperty,
-            primary ? "ChromeInk" : "ChromeInkSecondary");
+            danger ? "ChromeActiveInk" : primary ? "ChromeInk" : "ChromeInkSecondary");
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
         if (shortcut is not null)
@@ -676,7 +692,7 @@ public sealed partial class DualCanvasView
                 Margin = new Thickness(8, 0, 0, 0)
             };
             ThemeResources.SetDynamic(hint, TextBlock.ForegroundProperty,
-                primary ? "TealInk" : "ChromeInkSecondary");
+                danger ? "ChromeActiveInk" : primary ? "TealInk" : "ChromeInkSecondary");
             Grid.SetColumn(hint, 2);
             grid.Children.Add(hint);
         }

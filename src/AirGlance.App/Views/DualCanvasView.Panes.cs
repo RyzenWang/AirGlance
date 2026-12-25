@@ -154,6 +154,88 @@ public sealed partial class DualCanvasView
         await NavigatePaneAsync(Active, direction);
     }
 
+    private bool CanDeletePane(int paneIndex)
+    {
+        if (paneIndex is < 0 or > 1)
+        {
+            return false;
+        }
+
+        var pane = Pane(paneIndex);
+        return pane.CurrentPath is not null && !pane.Loading.IsVisible;
+    }
+
+    /// <summary>
+    /// Removes the already-trashed path from the pane that asked for it and from the
+    /// other pane when both panes are looking at the same folder. The other pane is
+    /// otherwise left alone.
+    /// </summary>
+    public async Task RemoveAfterTrashAsync(int paneIndex, string path)
+    {
+        if (paneIndex is < 0 or > 1 || string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        _services.Images.Remove(path);
+        foreach (var pane in new[] { _a, _b })
+        {
+            var removedIndex = -1;
+            for (var index = 0; index < pane.Files.Count; index++)
+            {
+                if (string.Equals(pane.Files[index], path, StringComparison.OrdinalIgnoreCase))
+                {
+                    removedIndex = index;
+                    break;
+                }
+            }
+
+            if (removedIndex < 0)
+            {
+                continue;
+            }
+
+            var wasCurrent = string.Equals(pane.CurrentPath, path, StringComparison.OrdinalIgnoreCase);
+            pane.Files.RemoveAt(removedIndex);
+            if (pane.Files.Count == 0)
+            {
+                pane.LoadCts?.Cancel();
+                pane.LoadCts?.Dispose();
+                pane.LoadCts = null;
+                pane.LoadVersion++;
+                pane.FileIndex = 0;
+                ShowEmpty(pane);
+                continue;
+            }
+
+            if (!wasCurrent)
+            {
+                if (pane.FileIndex > removedIndex)
+                {
+                    pane.FileIndex--;
+                }
+
+                pane.CurrentPath = pane.Files[pane.FileIndex];
+                UpdatePaneLabels(pane);
+                continue;
+            }
+
+            var nextIndex = Math.Min(removedIndex, pane.Files.Count - 1);
+            pane.FileIndex = nextIndex;
+            pane.CurrentPath = pane.Files[nextIndex];
+            await ApplySourceAsync(
+                pane,
+                new ImageSource(pane.Folder ?? string.Empty, pane.Files, nextIndex),
+                nextIndex);
+        }
+
+        SetActive(_activeIndex);
+        if (_filmstripVisible)
+        {
+            _ = RebuildFilmstripAsync();
+        }
+    }
+
     private void SetActive(int index)
     {
         if (index is < 0 or > 1)

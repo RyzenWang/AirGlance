@@ -90,7 +90,7 @@ public sealed class ThumbnailService : IDisposable
 
                         await Dispatcher.UIThread.InvokeAsync(() =>
                         {
-                            if (token.IsCancellationRequested)
+                            if (token.IsCancellationRequested || item.IsDisposed)
                             {
                                 bitmap.Dispose();
                                 return;
@@ -105,7 +105,13 @@ public sealed class ThumbnailService : IDisposable
                     }
                     catch
                     {
-                        await Dispatcher.UIThread.InvokeAsync(() => item.ThumbnailFailed = true);
+                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        {
+                            if (!item.IsDisposed)
+                            {
+                                item.ThumbnailFailed = true;
+                            }
+                        });
                     }
                 });
         }

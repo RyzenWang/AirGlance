@@ -134,6 +134,10 @@ public partial class MainWindow : Window
 
     private Border ToastBorder = null!;
 
+    private Border ToastCheck = null!;
+
+    private Border TrashScrim = null!;
+
     private Border FullscreenHint = null!;
 
     private StackPanel CaptionButtons = null!;

@@ -68,6 +68,33 @@ public sealed class ImageNavigator
         return new NavigationStep(_files[_index], _index, false);
     }
 
+    /// <summary>
+    /// Removes an entry after the caller has already moved it out of the folder.
+    /// If it was current, the next entry takes its place; at the end the previous
+    /// entry becomes current. Removing the last file leaves the navigator empty.
+    /// </summary>
+    public void RemoveAt(int index)
+    {
+        if ((uint)index >= (uint)_files.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        _files.RemoveAt(index);
+        if (_files.Count == 0)
+        {
+            _index = -1;
+        }
+        else if (_index > index)
+        {
+            _index--;
+        }
+        else if (_index >= _files.Count)
+        {
+            _index = _files.Count - 1;
+        }
+    }
+
     public void Reset(IEnumerable<string> files, int index = 0)
     {
         _files.Clear();

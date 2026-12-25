@@ -6,6 +6,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://AirGlance/Styles/Colors.axaml" />
         <ResourceInclude Source="avares://AirGlance/Styles/Icons.axaml" />
+        <ResourceInclude Source="avares://AirGlance/Styles/Menus.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

@@ -36,6 +36,7 @@ public sealed partial class DualCanvasView
         _menuReveal.IsEnabled = hasImage;
         _menuCopyImage.IsEnabled = hasImage;
         _menuCopyPath.IsEnabled = hasImage;
+        _menuDelete.IsEnabled = CanDeletePane(paneIndex);
         _menuScrim.IsVisible = true;
         _paneMenu.IsVisible = true;
         _menuVisible = true;
@@ -47,7 +48,7 @@ public sealed partial class DualCanvasView
         var width = Bounds.Width;
         var height = Bounds.Height;
         var x = Math.Clamp(point.X + 8, 8, Math.Max(8, width - 286));
-        var y = Math.Clamp(point.Y + 8, 8, Math.Max(8, height - 360));
+        var y = Math.Clamp(point.Y + 8, 8, Math.Max(8, height - 405));
         _paneMenu.Margin = new Thickness(x, y, 0, 0);
     }
 
@@ -62,6 +63,25 @@ public sealed partial class DualCanvasView
         _menuScrim.IsVisible = false;
         _paneMenu.IsVisible = false;
     }
+
+    private void RequestDelete(int paneIndex)
+    {
+        if (paneIndex is < 0 or > 1)
+        {
+            return;
+        }
+
+        var pane = Pane(paneIndex);
+        if (!CanDeletePane(paneIndex) || pane.CurrentPath is not { } path)
+        {
+            return;
+        }
+
+        ClosePaneMenu();
+        DeleteRequested?.Invoke(this, new DualDeleteRequest(paneIndex, path));
+    }
+
+    private static string DeleteShortcutLabel() => OperatingSystem.IsMacOS() ? "⌘⌫" : "Delete";
 
     private void ActivateMenuFolder()
     {

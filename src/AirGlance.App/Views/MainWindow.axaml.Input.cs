@@ -208,6 +208,13 @@ public partial class MainWindow
                 return;
             }
 
+            if (OperatingSystem.IsMacOS() && e.Key == Key.Back && e.KeyModifiers.HasFlag(KeyModifiers.Meta))
+            {
+                await DeleteCurrentImageAsync();
+                e.Handled = true;
+                return;
+            }
+
             if (control)
             {
                 switch (e.Key)
@@ -268,6 +275,9 @@ public partial class MainWindow
                     break;
                 case Key.Back:
                     await _viewModel.PreviousAsync();
+                    break;
+                case Key.Delete:
+                    await DeleteCurrentImageAsync();
                     break;
                 case Key.OemPlus:
                 case Key.Add:

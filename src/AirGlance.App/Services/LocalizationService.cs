@@ -219,6 +219,34 @@ public sealed class LocalizationService : IDisposable
             ["L.CopyPath"] = ("Copy path", "复制路径"),
             ["L.ShowInFolder"] = ("Show in folder", "在文件夹中显示"),
             ["L.OpenWith"] = ("Open with…", "打开方式…"),
+            ["L.MoveToTrash"] = ("Move to {0}…", "移到{0}…"),
+            ["L.TrashEyebrow"] = ("MOVE TO TRASH", "MOVE TO TRASH"),
+            ["L.TrashConfirmTitle"] = ("Move to {0}?", "移到{0}？"),
+            ["L.TrashConfirmBody"] = (
+                "The file will be moved to the {0}. You can restore it from there.",
+                "文件会被移到{0}，之后可以还原。"),
+            ["L.TrashConfirmBodyPane"] = (
+                "{1} in pane {0} will be moved to the {2}. You can restore it from there.",
+                "{0} 画布中的 {1} 会移到{2}，之后可以还原。"),
+            ["L.TrashConfirm"] = ("Move to {0}", "移到{0}"),
+            ["L.TrashMoving"] = ("Moving to {0}…", "正在移到{0}…"),
+            ["L.TrashMoved"] = ("Moved to {0} · {1}", "已移到{0} · {1}"),
+            ["L.TrashFailed"] = ("Couldn't Move to {0}", "无法移到{0}"),
+            ["L.TrashFailedInUse"] = (
+                "The file is in use by another program. Close that program and try again.",
+                "文件正在被其他程序使用。关闭占用它的程序后重试。"),
+            ["L.TrashFailedAccess"] = (
+                "You don't have permission to move this file. Check the folder permissions and try again.",
+                "没有权限移动这个文件。请检查文件夹权限后重试。"),
+            ["L.TrashFailedNotFound"] = (
+                "The file no longer exists. It may have already been moved.",
+                "文件已经不存在，可能已被移走。"),
+            ["L.TrashFailedUnsupported"] = (
+                "This folder doesn't support the {0}. The file was not deleted.",
+                "当前文件夹不支持{0}，文件没有被删除。"),
+            ["L.TrashFailedUnknown"] = ("The file was not changed. Try again.", "文件没有变化。请稍后重试。"),
+            ["L.TrashRetry"] = ("Try Again", "重试"),
+            ["L.ShortcutDelete"] = ("Move to Trash", "移到回收站"),
             ["L.DropOpen"] = ("Open image", "打开图片"),
 
             ["L.SettingsTitle"] = ("Settings", "设置"),
@@ -477,6 +505,14 @@ public sealed class LocalizationService : IDisposable
     public string Language { get; private set; } = English;
 
     public bool IsChinese => string.Equals(Language, ChineseSimplified, StringComparison.Ordinal);
+
+    /// <summary>The operating system's own name for the recycle bin / Trash.</summary>
+    public string TrashName =>
+        OperatingSystem.IsMacOS()
+            ? (IsChinese ? "废纸篓" : "Trash")
+            : IsChinese
+                ? "回收站"
+                : OperatingSystem.IsWindows() ? "Recycle Bin" : "Trash";
 
     public string LanguageShortLabel => IsChinese ? "中" : "EN";
 

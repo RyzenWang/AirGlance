@@ -234,6 +234,8 @@ public partial class MainWindow
 
     private MenuItem? _exportSelectionMenuItem;
 
+    private MenuItem? _deleteMenuItem;
+
     private ContextMenu BuildContextMenu()
     {
         var localization = _services.Localization;
@@ -266,6 +268,12 @@ public partial class MainWindow
                 exportItem.Header = localization.Format("L.ExportSelected", selection);
                 exportItem.IsEnabled = selection >= 2;
             }
+
+            if (_deleteMenuItem is { } deleteItem)
+            {
+                deleteItem.Header = localization.Format("L.MoveToTrash", localization.TrashName);
+                deleteItem.IsEnabled = _viewModel.CanDeleteCurrent;
+            }
         };
 
         menu.Items.Add(new Separator());
@@ -277,6 +285,16 @@ public partial class MainWindow
         _exportSelectionMenuItem = new MenuItem { Header = localization.Format("L.ExportSelected", 0) };
         _exportSelectionMenuItem.Click += OnExportSelectionClick;
         menu.Items.Add(_exportSelectionMenuItem);
+        menu.Items.Add(new Separator());
+
+        _deleteMenuItem = new MenuItem
+        {
+            Header = localization.Format("L.MoveToTrash", localization.TrashName),
+            InputGesture = TrashKeyGesture()
+        };
+        _deleteMenuItem.Classes.Add("danger");
+        _deleteMenuItem.Click += OnMoveToTrashClick;
+        menu.Items.Add(_deleteMenuItem);
         menu.Items.Add(new Separator());
 
         _analysisMenu = new MenuItem { Header = localization.T("L.Analyze") };

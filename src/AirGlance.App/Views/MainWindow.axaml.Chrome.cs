@@ -565,7 +565,35 @@ public partial class MainWindow
             FontSize = 11
         };
         ThemeResources.SetDynamic(TransientMessageText, TextBlock.ForegroundProperty, "ChromeInk");
-        ToastBorder.Child = TransientMessageText;
+        ToastCheck = new Border
+        {
+            Width = 19,
+            Height = 19,
+            CornerRadius = new CornerRadius(10),
+            IsVisible = false,
+            Margin = new Thickness(0, 0, 9, 0)
+        };
+        ThemeResources.SetDynamic(ToastCheck, Border.BackgroundProperty, "TealTint");
+        var toastCheckIcon = new IconPath
+        {
+            Data = FindGeometry("IconCheck"),
+            Width = 12,
+            Height = 12,
+            StrokeThickness = 2.2,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        ThemeResources.SetDynamic(toastCheckIcon, IconPath.StrokeProperty, "Teal");
+        ToastCheck.Child = toastCheckIcon;
+        var toastRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        toastRow.Children.Add(ToastCheck);
+        toastRow.Children.Add(TransientMessageText);
+        ToastBorder.Child = toastRow;
+        ToastBorder.MaxWidth = 520;
         ToastBorder.SetValue(Panel.ZIndexProperty, 55);
         root.Children.Add(ToastBorder);
 
@@ -595,6 +623,11 @@ public partial class MainWindow
         FullscreenText.Classes.Add("fullscreen-hint-text");
         FullscreenHint.Child = FullscreenText;
         root.Children.Add(FullscreenHint);
+
+        TrashScrim = new Border { IsVisible = false };
+        ThemeResources.SetDynamic(TrashScrim, Border.BackgroundProperty, "Scrim");
+        TrashScrim.SetValue(Panel.ZIndexProperty, 70);
+        root.Children.Add(TrashScrim);
 
         Content = root;
     }
@@ -768,7 +801,10 @@ public partial class MainWindow
 
     private void ApplyViewModelState()
     {
-        Title = _viewModel.WindowTitle;
+        if (!_dualMode)
+        {
+            Title = _viewModel.WindowTitle;
+        }
         FolderNameText.Text = _viewModel.FolderName;
         UpdateTopBarLayout();
         FolderCountText.Text = _viewModel.Images.Count > 0
@@ -881,7 +917,10 @@ public partial class MainWindow
                                     !_dualMode;
 
         TransientMessageText.Text = _viewModel.TransientMessage ?? string.Empty;
-        ToastBorder.IsVisible = !string.IsNullOrWhiteSpace(_viewModel.TransientMessage);
+        var hasToast = !string.IsNullOrWhiteSpace(_viewModel.TransientMessage);
+        ToastBorder.IsVisible = hasToast;
+        ToastCheck.IsVisible = hasToast && _viewModel.TransientMessageSuccess;
+        TransientMessageText.FontSize = _viewModel.TransientMessageSuccess ? 12 : 11;
         DragOverlay.IsVisible = _viewModel.IsDragOver;
 
         CanvasBorder.Padding = _cropMode

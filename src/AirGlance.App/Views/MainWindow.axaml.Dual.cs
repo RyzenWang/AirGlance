@@ -56,6 +56,7 @@ public partial class MainWindow
             _dualView.OpenRequested += OnDualOpenRequested;
             _dualView.ExitRequested += OnDualExitRequested;
             _dualView.RevealRequested += OnDualRevealRequested;
+            _dualView.DeleteRequested += OnDualDeleteRequested;
             _dualView.PointerPressed += OnDualPointerPressed;
             _dualView.SetValue(Panel.ZIndexProperty, 45);
             _root.Children.Add(_dualView);
@@ -128,6 +129,36 @@ public partial class MainWindow
         {
             // File managers differ; nothing useful to say beyond the failure.
         }
+    }
+
+    private async void OnDualDeleteRequested(object? sender, DualDeleteRequest e)
+    {
+        if (!_dualMode || _dualView is not { } dualView ||
+            e.PaneIndex != dualView.ActiveIndex || string.IsNullOrWhiteSpace(e.Path))
+        {
+            return;
+        }
+
+        var paneLabel = e.PaneIndex == 0 ? "A" : "B";
+        var confirmed = await ShowTrashConfirmAsync(
+            e.Path,
+            dualView.ActiveMetadata,
+            dualView.ActiveBitmap,
+            paneLabel);
+        if (!confirmed)
+        {
+            dualView.Focus();
+            return;
+        }
+
+        await dualView.RemoveAfterTrashAsync(e.PaneIndex, e.Path);
+        _viewModel.ForgetFile(e.Path);
+        var localization = _services.Localization;
+        _viewModel.ShowMessage(
+            localization.Format("L.TrashMoved", localization.TrashName, Path.GetFileName(e.Path)),
+            TimeSpan.FromSeconds(4),
+            success: true);
+        dualView.Focus();
     }
 
     private async Task OpenDualAsync(bool folder) =>

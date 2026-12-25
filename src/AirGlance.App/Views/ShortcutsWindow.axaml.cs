@@ -10,6 +10,7 @@ public partial class ShortcutsWindow : Window
     public ShortcutsWindow(LocalizationService localization)
     {
         InitializeComponent();
+        DeleteShortcutChip.Text = OperatingSystem.IsMacOS() ? "⌘⌫" : "Delete";
         DialogChrome.Apply(this, HeaderGrid, HeaderCloseButton);
     }
 

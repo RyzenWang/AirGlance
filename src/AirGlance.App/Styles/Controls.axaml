@@ -103,6 +103,35 @@
     <Setter Property="Opacity" Value="0.9" />
   </Style>
 
+  <Style Selector="Button.destructive">
+    <Setter Property="Height" Value="42" />
+    <Setter Property="Padding" Value="18,0" />
+    <Setter Property="Background" Value="{DynamicResource Danger}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnCoral}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ButtonCornerRadius}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="Button.destructive:focus-visible /template/ ContentPresenter">
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+
+  <Style Selector="Button.destructive:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Danger}" />
+    <Setter Property="Opacity" Value="0.9" />
+  </Style>
+
+  <Style Selector="Button.destructive:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Danger}" />
+    <Setter Property="Opacity" Value="0.82" />
+  </Style>
+
   <Style Selector="Button.secondary">
     <Setter Property="Height" Value="42" />
     <Setter Property="Padding" Value="16,0" />
@@ -613,6 +642,14 @@
   <Style Selector="Button.dual-menu-item.hover">
     <Setter Property="Background" Value="{DynamicResource ChromeHover}" />
     <Setter Property="Foreground" Value="{DynamicResource ChromeInk}" />
+  </Style>
+
+  <Style Selector="Button.dual-menu-item.danger.hover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ChromeActiveBg}" />
+  </Style>
+
+  <Style Selector="Button.dual-menu-item.danger:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ChromeActiveBg}" />
   </Style>
 
   <Style Selector="Button.dual-menu-item.hover /template/ ContentPresenter">

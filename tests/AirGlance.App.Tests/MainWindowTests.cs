@@ -5,6 +5,7 @@ using AirGlance.App.Views;
 using AirGlance.Core.Imaging;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -1247,6 +1248,254 @@ public sealed class MainWindowTests
 
         window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         await WaitUntilAsync(() => !dualView.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task Delete_key_confirms_then_advances_to_the_next_image()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        string? promptedPath = null;
+        string? promptedPane = null;
+        window.TrashConfirmationOverride = (path, _, _, paneLabel) =>
+        {
+            promptedPath = path;
+            promptedPane = paneLabel;
+            File.Delete(path);
+            return Task.FromResult(true);
+        };
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        var first = viewModel.CurrentFilePath;
+        Assert.NotNull(first);
+
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+
+        await WaitUntilAsync(() =>
+            viewModel.Images.Count == 1 &&
+            viewModel.TitleFileName == "b.jpg" &&
+            viewModel.TransientMessageSuccess);
+        Assert.Equal(first, promptedPath);
+        Assert.Null(promptedPane);
+        Assert.False(File.Exists(first));
+        Assert.EndsWith("b.jpg", viewModel.CurrentFilePath, StringComparison.Ordinal);
+        Assert.True(viewModel.TransientMessageSuccess);
+    }
+
+    [AvaloniaFact]
+    public async Task The_context_menu_offers_move_to_trash_with_the_delete_key()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.TrashConfirmationOverride = (path, _, _, _) =>
+        {
+            File.Delete(path);
+            return Task.FromResult(true);
+        };
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        Dispatcher.UIThread.RunJobs();
+
+        var canvas = window.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Classes.Contains("canvas"));
+        window.MouseDown(new Point(300, 260), MouseButton.Right);
+        window.MouseUp(new Point(300, 260), MouseButton.Right);
+        Dispatcher.UIThread.RunJobs();
+
+        var menu = Assert.IsType<ContextMenu>(canvas.ContextMenu);
+        var localization = fixture.Services.Localization;
+        var item = menu.Items.OfType<MenuItem>()
+            .Single(candidate =>
+                candidate.Header as string ==
+                localization.Format("L.MoveToTrash", localization.TrashName));
+        Assert.True(item.IsEnabled);
+        var gesture = Assert.IsType<KeyGesture>(item.InputGesture);
+        Assert.Equal(OperatingSystem.IsMacOS() ? Key.Back : Key.Delete, gesture.Key);
+
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        await WaitUntilAsync(() =>
+            viewModel.Images.Count == 1 &&
+            viewModel.TitleFileName == "b.jpg" &&
+            viewModel.TransientMessageSuccess);
+        Assert.True(viewModel.TransientMessageSuccess);
+    }
+
+    [AvaloniaFact]
+    public async Task The_context_menu_uses_the_rounded_surface_and_colored_hover_states()
+    {
+        foreach (var (mode, menuSurface, hover, dangerSoft, dangerInk) in new[]
+                 {
+                     (ThemeService.LightMode, "#FFFFFF", "#EFF1F4", "#FFF1ED", "#B23A2B"),
+                     (ThemeService.PaperMode, "#FBFAF7", "#F3EEE5", "#FFF3EF", "#B23A2B"),
+                     (ThemeService.DarkMode, "#1B222B", "#26313C", "#3A2620", "#FF8E79")
+                 })
+        {
+            using var fixture = new WindowFixture();
+            var window = fixture.Window;
+            var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+            fixture.Services.SetTheme(mode);
+            window.Show();
+            await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+            Dispatcher.UIThread.RunJobs();
+
+            var canvas = window.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Classes.Contains("canvas"));
+            window.MouseDown(new Point(300, 260), MouseButton.Right);
+            window.MouseUp(new Point(300, 260), MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+
+            var menu = Assert.IsType<ContextMenu>(canvas.ContextMenu);
+            Assert.Equal(new CornerRadius(12), menu.CornerRadius);
+            Assert.Equal(new Thickness(6), menu.Padding);
+            Assert.Equal(292, menu.MinWidth);
+            Assert.Equal(Color.Parse(menuSurface),
+                Assert.IsAssignableFrom<ISolidColorBrush>(menu.Background).Color);
+
+            var normal = menu.Items.OfType<MenuItem>()
+                .Single(item => item.Header as string == "Show in folder");
+            var danger = menu.Items.OfType<MenuItem>()
+                .Single(item => item.Classes.Contains("danger"));
+            Assert.Equal(new CornerRadius(6), normal.CornerRadius);
+            Assert.Equal(
+                fixture.Services.Localization.Format("L.MoveToTrash", fixture.Services.Localization.TrashName),
+                danger.Header);
+
+            normal.IsSelected = true;
+            Dispatcher.UIThread.RunJobs();
+            var normalRoot = normal.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Name == "PART_LayoutRoot");
+            Assert.Equal(Color.Parse(hover),
+                Assert.IsAssignableFrom<ISolidColorBrush>(normalRoot.Background).Color);
+
+            normal.IsSelected = false;
+            danger.IsSelected = true;
+            Dispatcher.UIThread.RunJobs();
+            var dangerRoot = danger.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Name == "PART_LayoutRoot");
+            Assert.Equal(Color.Parse(dangerSoft),
+                Assert.IsAssignableFrom<ISolidColorBrush>(dangerRoot.Background).Color);
+            var dangerHeader = danger.GetVisualDescendants().OfType<ContentPresenter>()
+                .Single(presenter => presenter.Name == "PART_HeaderPresenter");
+            Assert.Equal(Color.Parse(dangerInk),
+                Assert.IsAssignableFrom<ISolidColorBrush>(dangerHeader.Foreground).Color);
+            var shortcut = danger.GetVisualDescendants().OfType<TextBlock>()
+                .Single(text => text.Name == "PART_InputGestureText");
+            Assert.Equal(Color.Parse(dangerInk),
+                Assert.IsAssignableFrom<ISolidColorBrush>(shortcut.Foreground).Color);
+            Assert.Equal(OperatingSystem.IsMacOS() ? "⌘⌫" : "Delete", shortcut.Text);
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Cancelling_the_delete_prompt_keeps_the_current_image()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        var calls = 0;
+        string? first = null;
+        window.TrashConfirmationOverride = (path, _, _, _) =>
+        {
+            calls++;
+            return Task.FromResult(false);
+        };
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        first = viewModel.CurrentFilePath;
+
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+
+        await WaitUntilAsync(() => calls == 1);
+        Assert.Equal(2, viewModel.Images.Count);
+        Assert.Equal(first, viewModel.CurrentFilePath);
+        Assert.True(File.Exists(first));
+        Assert.False(viewModel.TransientMessageSuccess);
+    }
+
+    [AvaloniaFact]
+    public async Task Delete_key_in_dual_view_targets_the_active_pane_and_syncs_a_shared_folder()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        window.KeyPressQwerty(PhysicalKey.D, RawInputModifiers.None);
+        await WaitUntilAsync(() =>
+            window.GetVisualDescendants().OfType<DualCanvasView>().Any(view => view.IsVisible));
+        var dualView = window.GetVisualDescendants().OfType<DualCanvasView>()
+            .Single(view => view.IsVisible);
+        await WaitUntilAsync(() =>
+            dualView.PanePath(0)?.EndsWith("a.jpg", StringComparison.Ordinal) == true &&
+            dualView.PanePath(1)?.EndsWith("b.jpg", StringComparison.Ordinal) == true);
+
+        string? promptedPane = null;
+        window.TrashConfirmationOverride = (path, _, _, paneLabel) =>
+        {
+            promptedPane = paneLabel;
+            File.Delete(path);
+            return Task.FromResult(true);
+        };
+
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+
+        await WaitUntilAsync(() =>
+            dualView.PanePath(0)?.EndsWith("b.jpg", StringComparison.Ordinal) == true &&
+            viewModel.TransientMessageSuccess);
+        Assert.Equal("A", promptedPane);
+        Assert.EndsWith("b.jpg", dualView.PanePath(1), StringComparison.Ordinal);
+        Assert.True(viewModel.TransientMessageSuccess);
+    }
+
+    [AvaloniaFact]
+    public async Task Dual_pane_menu_offers_move_to_trash_and_runs_the_same_flow()
+    {
+        using var fixture = new WindowFixture();
+        var window = fixture.Window;
+        var viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.TrashConfirmationOverride = (path, _, _, _) =>
+        {
+            File.Delete(path);
+            return Task.FromResult(true);
+        };
+        window.Show();
+        await WaitUntilAsync(() => window.IsVisible && viewModel.HasImage);
+        window.KeyPressQwerty(PhysicalKey.D, RawInputModifiers.None);
+        await WaitUntilAsync(() =>
+            window.GetVisualDescendants().OfType<DualCanvasView>().Any(view => view.IsVisible));
+        var dualView = window.GetVisualDescendants().OfType<DualCanvasView>()
+            .Single(view => view.IsVisible);
+        await WaitUntilAsync(() =>
+            dualView.PanePath(0)?.EndsWith("a.jpg", StringComparison.Ordinal) == true);
+
+        window.KeyPressQwerty(PhysicalKey.F10, RawInputModifiers.Shift);
+        await WaitUntilAsync(() => dualView.GetVisualDescendants().OfType<Border>()
+            .Any(border => border.Classes.Contains("dual-menu") && border.IsVisible));
+        var menu = dualView.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Classes.Contains("dual-menu") && border.IsVisible);
+        var localization = fixture.Services.Localization;
+        var label = localization.Format("L.MoveToTrash", localization.TrashName);
+        var moveButton = menu.GetVisualDescendants().OfType<Button>()
+            .FirstOrDefault(button => button.GetVisualDescendants().OfType<TextBlock>()
+                .Any(text => text.Text == label));
+
+        Assert.NotNull(moveButton);
+        Assert.True(moveButton!.IsEnabled);
+        Assert.Contains("danger", moveButton.Classes);
+        moveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        await WaitUntilAsync(() =>
+            dualView.PanePath(0)?.EndsWith("b.jpg", StringComparison.Ordinal) == true &&
+            viewModel.TransientMessageSuccess);
+        Assert.Equal("b.jpg", Path.GetFileName(dualView.PanePath(1)));
+        Assert.True(viewModel.TransientMessageSuccess);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMilliseconds = 10_000)

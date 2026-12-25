@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirGlance — 删除图片交互稿</title>
+<style>
+  /*
+    A design prototype, not application code. The palette, geometry and icons
+    follow the current AirGlance tokens and the sample photos used by the
+    other screens in docs/design. Screenshot mode: ?capture=1&state=...&theme=...
+  */
+  :root {
+    color-scheme: light;
+    --page: #DDE0E5;
+    --paper: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-alt: #F6F7F9;
+    --surface-hover: #EFF1F4;
+    --surface-raised: #FFFFFF;
+    --surface-sunken: #EEF0F3;
+    --border: #E4E7EC;
+    --border-strong: #C9CED6;
+    --border-emphasis: #D6DAE1;
+    --ink: #171B22;
+    --ink-secondary: #59616D;
+    --ink-tertiary: #687080;
+    --ink-muted: #6E7681;
+    --coral: #D1442C;
+    --on-coral: #FFFFFF;
+    --accent-hover: #BC3A24;
+    --accent-pressed: #A8331F;
+    --accent-soft: #FFF1ED;
+    --accent-soft-text: #B23A2B;
+    --danger: #B23A2B;
+    --danger-on: #FFFFFF;
+    --danger-hover: #9D3124;
+    --danger-soft: #FFF1ED;
+    --danger-border: #F1CAC1;
+    --teal: #2E6F63;
+    --teal-tint: #E6F0EE;
+    --teal-ink: #2E6F63;
+    --focus: rgba(209, 68, 44, .60);
+    --canvas-0: #FAFBFC;
+    --canvas-1: #F1F3F6;
+    --canvas-2: #E6EAEF;
+    --chrome-surface: rgba(255, 255, 255, .922);
+    --chrome-surface-strong: rgba(255, 255, 255, .961);
+    --chrome-border: rgba(15, 23, 42, .122);
+    --chrome-divider: rgba(15, 23, 42, .102);
+    --chrome-ink: #1A1F26;
+    --chrome-ink-secondary: #5F6874;
+    --chrome-hover: rgba(15, 23, 42, .059);
+    --chrome-active-bg: rgba(209, 68, 44, .122);
+    --chrome-active-ink: #B23A2B;
+    --chrome-shadow: 0 12px 32px 0 rgba(15, 23, 42, .16);
+    --chrome-shadow-strong: 0 22px 52px 0 rgba(13, 17, 23, .22);
+    --scrim: rgba(13, 17, 23, .38);
+    --dialog-shadow: 0 24px 70px rgba(0, 0, 0, .50);
+    --menu-bg: #FFFFFF;
+    --menu-border: #E4E7EC;
+    --menu-shadow: 0 24px 60px rgba(15, 23, 42, .22);
+    --menu-hover: #EFF1F4;
+    --photo-outline: rgba(15, 23, 42, .10);
+    --photo-shadow: 0 10px 30px rgba(15, 23, 42, .10);
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --page: #070A0D;
+    --paper: #13171C;
+    --surface: #1C222A;
+    --surface-alt: #202831;
+    --surface-hover: #26313C;
+    --surface-raised: #222A33;
+    --surface-sunken: #151B22;
+    --border: #2C343E;
+    --border-strong: #43505D;
+    --border-emphasis: #3A4552;
+    --ink: #F3EFE6;
+    --ink-secondary: #ABA49A;
+    --ink-tertiary: #7B756D;
+    --ink-muted: #9A948B;
+    --coral: #FF6B4E;
+    --on-coral: #13171C;
+    --accent-hover: #FF8168;
+    --accent-pressed: #E85A40;
+    --accent-soft: #3A2620;
+    --accent-soft-text: #FFB4A4;
+    --danger: #FF8E79;
+    --danger-on: #13171C;
+    --danger-hover: #FFA694;
+    --danger-soft: #3A2620;
+    --danger-border: #6B3B33;
+    --teal: #69B3A4;
+    --teal-tint: rgba(46, 111, 99, .20);
+    --teal-ink: #8BC8BB;
+    --focus: rgba(255, 107, 78, .70);
+    --canvas-0: #1B232C;
+    --canvas-1: #131A21;
+    --canvas-2: #0D1116;
+    --chrome-surface: rgba(13, 18, 24, .659);
+    --chrome-surface-strong: rgba(10, 14, 19, .878);
+    --chrome-border: rgba(255, 255, 255, .141);
+    --chrome-divider: rgba(255, 255, 255, .141);
+    --chrome-ink: #F7F3EA;
+    --chrome-ink-secondary: #B9B1A5;
+    --chrome-hover: rgba(255, 255, 255, .102);
+    --chrome-active-bg: rgba(227, 86, 59, .129);
+    --chrome-active-ink: #FF9A82;
+    --chrome-shadow: 0 12px 34px 0 rgba(6, 9, 13, .251);
+    --chrome-shadow-strong: 0 18px 52px 0 rgba(4, 7, 10, .38);
+    --scrim: rgba(0, 0, 0, .60);
+    --dialog-shadow: 0 24px 70px rgba(0, 0, 0, .70);
+    --menu-bg: #1B222B;
+    --menu-border: #2C343E;
+    --menu-shadow: 0 24px 60px rgba(0, 0, 0, .60);
+    --menu-hover: #26313C;
+    --photo-outline: transparent;
+    --photo-shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; background: var(--page); color: var(--ink);
+    font: 14px/1.45 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* Prototype chrome, outside the product window. */
+  .proto-bar {
+    width: min(1240px, calc(100vw - 32px)); margin: 20px auto 14px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    color: var(--ink-secondary); font-size: 12px;
+  }
+  .proto-brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+  .proto-brand strong { color: var(--ink); font-size: 14px; letter-spacing: -.1px; }
+  .proto-mark { width: 18px; height: 18px; border-radius: 6px; background: var(--coral); }
+  .proto-tag { border: 1px solid var(--border-strong); border-radius: 999px; padding: 2px 9px; color: var(--ink-tertiary); font-size: 11px; }
+  .proto-group { display: flex; align-items: center; gap: 4px; }
+  .proto-group > span { margin-right: 3px; color: var(--ink-tertiary); font-size: 11px; }
+  .proto-bar button {
+    border: 1px solid var(--border-strong); background: var(--surface-raised);
+    border-radius: 8px; padding: 5px 10px; font-size: 11.5px; cursor: pointer; color: var(--ink);
+  }
+  .proto-bar button:hover { background: var(--surface-hover); }
+  .proto-bar button[aria-pressed="true"] { border-color: var(--coral); background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 600; }
+  .proto-states { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-left: auto; }
+  .proto-states > span { margin-right: 3px; color: var(--ink-tertiary); font-size: 11px; }
+  .stage { display: flex; justify-content: center; padding: 0 16px; }
+  .proto-notes {
+    width: min(1240px, calc(100vw - 32px)); margin: 18px auto 36px;
+    border-top: 1px solid var(--border); padding-top: 14px;
+    color: var(--ink-secondary); font-size: 12px;
+  }
+  .proto-notes p { margin: 0 0 6px; }
+  .proto-notes strong { color: var(--ink); }
+  .proto-notes kbd { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; border: 1px solid var(--border-strong); border-radius: 5px; padding: 1px 6px; background: var(--surface-alt); }
+
+  /* The 1240 x 860 product window. */
+  .app {
+    position: relative; width: 1240px; height: 860px; flex: 0 0 1240px;
+    overflow: hidden; isolation: isolate; border-radius: 16px; background: var(--paper);
+    box-shadow: 0 30px 80px rgba(15, 23, 42, .24);
+  }
+  .base-view {
+    position: absolute; inset: 0; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 34%, var(--canvas-0) 0%, var(--canvas-1) 58%, var(--canvas-2) 100%);
+  }
+  .photo-area { position: absolute; inset: 42px 56px 58px; display: flex; align-items: center; justify-content: center; }
+  .photo {
+    display: block; max-width: 100%; max-height: 100%; width: auto; height: auto;
+    border-radius: 2px; outline: 1px solid var(--photo-outline); outline-offset: -1px;
+    box-shadow: var(--photo-shadow);
+  }
+
+  /* Top chips, caption buttons and side navigation. */
+  .topbar { position: absolute; top: 16px; left: 18px; right: 18px; height: 38px; z-index: 20; }
+  .chip {
+    position: absolute; top: 0; height: 38px; display: flex; align-items: center;
+    background: var(--chrome-surface); border: 1px solid var(--chrome-border);
+    border-radius: 12px; box-shadow: var(--chrome-shadow); color: var(--chrome-ink);
+    white-space: nowrap;
+  }
+  .folder-chip { left: 0; padding: 0 12px; gap: 9px; }
+  .folder-chip .icon { width: 15px; height: 15px; color: var(--chrome-ink); }
+  .chrome-name { font-size: 12px; font-weight: 600; letter-spacing: -.05px; }
+  .chrome-meta { font-family: "Cascadia Mono", Consolas, monospace; font-size: 10.5px; color: var(--chrome-ink-secondary); }
+  .folder-chip .chrome-meta { margin-left: 2px; }
+  .file-chip { left: 50%; transform: translateX(-50%); padding: 0 0 0 12px; gap: 0; }
+  .file-chip .file-name { font-size: 12.5px; font-weight: 600; letter-spacing: -.1px; }
+  .file-chip .file-sep { width: 1px; height: 16px; margin: 0 10px; background: var(--chrome-divider); }
+  .file-chip .file-meta { margin-right: 10px; font-size: 10.5px; }
+  .file-chip .file-pos { width: 54px; text-align: right; color: var(--chrome-active-ink); font-size: 10.5px; }
+  .window-chip { right: 0; padding: 4px; gap: 2px; }
+  .caption-button {
+    width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
+    background: transparent; color: var(--chrome-ink-secondary); display: grid; place-items: center;
+  }
+  .caption-button .icon { width: 14px; height: 14px; stroke-width: 1.7; }
+  .caption-button:last-child:hover { background: #C0392B; color: #FFFFFF; }
+  .nav-button {
+    position: absolute; top: 50%; z-index: 20; width: 46px; height: 46px; padding: 0;
+    transform: translateY(-50%); display: grid; place-items: center; border-radius: 50%;
+    background: var(--chrome-surface); border: 1px solid var(--chrome-border);
+    box-shadow: var(--chrome-shadow); color: var(--chrome-ink); opacity: .72;
+  }
+  .nav-button .icon { width: 18px; height: 18px; }
+  .nav-button.prev { left: 22px; }
+  .nav-button.next { right: 22px; }
+
+  /* Bottom dock. */
+  .dock {
+    position: absolute; left: 50%; bottom: 22px; z-index: 20; height: 52px;
+    transform: translateX(-50%); padding: 6px; display: flex; align-items: center; gap: 1px;
+    border-radius: 16px; border: 1px solid var(--chrome-border);
+    background: var(--chrome-surface-strong); box-shadow: var(--chrome-shadow-strong);
+    color: var(--chrome-ink-secondary);
+  }
+  .tool { width: 38px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; color: var(--chrome-ink-secondary); }
+  .tool .icon { width: 18px; height: 18px; }
+  .tool.actual { width: 44px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; font-weight: 600; color: var(--chrome-ink); }
+  .dock-zoom { width: 48px; text-align: center; font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; font-weight: 600; color: var(--chrome-ink); }
+  .dock-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--chrome-divider); }
+
+  /* Context menu: existing main-window shape, one new destructive row. */
+  .context-menu {
+    position: absolute; left: 738px; top: 224px; z-index: 41; width: 292px;
+    padding: 6px; border: 1px solid var(--menu-border); border-radius: 12px;
+    background: var(--menu-bg); box-shadow: var(--menu-shadow); color: var(--ink);
+  }
+  .menu-item {
+    width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--ink); display: flex; align-items: center;
+    justify-content: space-between; text-align: left; font-size: 12.5px; cursor: default;
+  }
+  .menu-item:disabled { opacity: .45; }
+  .menu-item .menu-shortcut { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; color: var(--ink-tertiary); }
+  .menu-item .menu-chevron { margin-left: auto; color: var(--ink-tertiary); font-size: 16px; line-height: 1; }
+  .menu-sep { height: 1px; margin: 6px 8px; background: var(--border); }
+  .menu-item.danger { background: var(--accent-soft); color: var(--danger); font-weight: 600; }
+  .menu-item.danger .menu-shortcut { color: var(--danger); }
+
+  /* Dimming layer and confirmation dialog. */
+  .scrim { position: absolute; inset: 0; z-index: 60; background: var(--scrim); }
+  .dialog-layer { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; }
+  .trash-dialog {
+    width: 480px; padding: 24px 26px 20px; border-radius: 20px;
+    background: var(--surface-raised); border: 1px solid var(--border-emphasis);
+    box-shadow: var(--dialog-shadow); color: var(--ink);
+  }
+  .dialog-head { display: grid; grid-template-columns: 1fr 30px; column-gap: 16px; align-items: start; }
+  .eyebrow { color: var(--coral); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; line-height: 1.3; text-transform: uppercase; }
+  .trash-dialog h1 { margin: 6px 0 0; font-size: 23px; line-height: 1.2; font-weight: 600; letter-spacing: -.4px; color: var(--ink); }
+  .dialog-close { width: 30px; height: 30px; margin-top: -1px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-secondary); display: grid; place-items: center; }
+  .dialog-close .icon { width: 15px; height: 15px; stroke-width: 1.7; }
+  .dialog-file {
+    display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 10px;
+    border-radius: 12px; border: 1px solid var(--border); background: var(--surface-alt);
+  }
+  .dialog-thumb {
+    width: 96px; height: 64px; flex: none; display: block; object-fit: cover;
+    border-radius: 8px; border: 1px solid var(--border); background: var(--surface-sunken);
+  }
+  .dialog-file-info { min-width: 0; flex: 1; }
+  .dialog-file-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+  .dialog-file-name .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pane-badge {
+    width: 24px; height: 24px; flex: none; display: inline-grid; place-items: center;
+    border-radius: 8px; background: var(--coral); color: var(--on-coral);
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; font-weight: 700; line-height: 1;
+  }
+  .dialog-file-meta { margin-top: 4px; color: var(--ink-secondary); font-family: "Cascadia Mono", Consolas, monospace; font-size: 10.5px; line-height: 1.4; }
+  .dialog-file-folder { margin-top: 2px; color: var(--ink-tertiary); font-size: 11.5px; line-height: 1.4; }
+  .dialog-copy { margin: 16px 2px 0; color: var(--ink-secondary); font-size: 13px; line-height: 19px; }
+  .dialog-error {
+    display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; padding: 10px 12px;
+    border: 1px solid var(--danger-border); border-radius: 12px; background: var(--danger-soft);
+  }
+  .dialog-error .icon { width: 18px; height: 18px; margin-top: 1px; color: var(--danger); stroke-width: 1.7; }
+  .dialog-error strong { display: block; color: var(--danger); font-size: 12.5px; line-height: 18px; font-weight: 600; }
+  .dialog-error span { display: block; margin-top: 1px; color: var(--ink-secondary); font-size: 11.5px; line-height: 17px; }
+  .dialog-footer { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .btn { height: 42px; border-radius: 10px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; }
+  .btn-secondary { min-width: 96px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  .btn-secondary:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .btn-danger { min-width: 148px; border: 0; background: var(--danger); color: var(--danger-on); font-weight: 600; outline: 2px solid var(--focus); outline-offset: 2px; }
+  .btn-danger:hover { background: var(--danger-hover); }
+  .btn-danger .icon { width: 15px; height: 15px; stroke-width: 1.8; }
+  .btn-danger.busy .spinner { display: block; }
+  .btn-danger.busy { cursor: default; }
+  .spinner { display: none; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  .trash-dialog.busy .btn { opacity: .68; cursor: default; }
+  .trash-dialog.busy .dialog-close { opacity: .35; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Success toast. */
+  .toast {
+    position: absolute; left: 22px; bottom: 88px; z-index: 30; max-width: 520px; min-height: 38px;
+    display: flex; align-items: center; gap: 9px; padding: 8px 13px 8px 10px;
+    border-radius: 10px; border: 1px solid var(--chrome-border); background: var(--chrome-surface-strong);
+    box-shadow: var(--chrome-shadow); color: var(--chrome-ink); font-size: 12px; line-height: 17px;
+  }
+  .toast-check { width: 19px; height: 19px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--teal-tint); color: var(--teal); }
+  .toast-check .icon { width: 12px; height: 12px; stroke-width: 2.2; }
+  .toast-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* The dual-canvas state uses the published implementation screenshot as its backdrop. */
+  .dual-shot { position: absolute; inset: 0; overflow: hidden; }
+  .dual-shot img { display: block; width: 100%; height: 100%; object-fit: fill; }
+  .app[data-state="dual"] .pane-badge { display: inline-grid; }
+  .app:not([data-state="dual"]) .pane-badge { display: none; }
+
+  /* Screenshot mode: the viewport becomes the 1240 x 860 product window. */
+  body.capture { background: #000; overflow: hidden; }
+  body.capture .proto-bar, body.capture .proto-notes { display: none; }
+  body.capture .stage { display: block; padding: 0; }
+  body.capture .app { width: 1240px; height: 860px; border-radius: 0; box-shadow: none; }
+  body.capture .spinner { animation: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 24 x 24 icon grid shared with src/AirGlance.App/Styles/Icons.axaml. -->
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.2A1.8 1.8 0 0 1 5.3 5.4H9.4L11.4 7.4H18.7A1.8 1.8 0 0 1 20.5 9.2V17.8A1.8 1.8 0 0 1 18.7 19.6H5.3A1.8 1.8 0 0 1 3.5 17.8Z"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12L14.5 18.5"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12L9.5 18.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 3.5V5.5M12 18.5V20.5M3.5 12H5.5M18.5 12H20.5M5.9 5.9L7.3 7.3M16.7 16.7L18.1 18.1M18.1 5.9L16.7 7.3M7.3 16.7L5.9 18.1M15.3 12A3.3 3.3 0 1 1 8.7 12A3.3 3.3 0 1 1 15.3 12Z"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M6.5 5.5H17.5A1 1 0 0 1 18.5 6.5V17.5A1 1 0 0 1 17.5 18.5H6.5A1 1 0 0 1 5.5 17.5V6.5A1 1 0 0 1 6.5 5.5Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M5 6H19A1 1 0 0 1 20 7V17A1 1 0 0 1 19 18H5A1 1 0 0 1 4 17V7A1 1 0 0 1 5 6ZM8 9H16V15H8Z"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12A8 8 0 1 1 17.7 6.4M20 4V9H15"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M20.3 12A8.3 8.3 0 1 1 3.7 12A8.3 8.3 0 1 1 20.3 12ZM12 11V16.2M12 7.8L12.01 7.8"/></symbol>
+    <symbol id="i-filmstrip" viewBox="0 0 24 24"><path d="M5 7H8A1 1 0 0 1 9 8V16A1 1 0 0 1 8 17H5A1 1 0 0 1 4 16V8A1 1 0 0 1 5 7ZM10.5 7H13.5A1 1 0 0 1 14.5 8V16A1 1 0 0 1 13.5 17H10.5A1 1 0 0 1 9.5 16V8A1 1 0 0 1 10.5 7ZM16 7H19A1 1 0 0 1 20 8V16A1 1 0 0 1 19 17H16A1 1 0 0 1 15 16V8A1 1 0 0 1 16 7Z"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="M5 5.5H10A1 1 0 0 1 11 6.5V17.5A1 1 0 0 1 10 18.5H5A1 1 0 0 1 4 17.5V6.5A1 1 0 0 1 5 5.5ZM14 5.5H19A1 1 0 0 1 20 6.5V17.5A1 1 0 0 1 19 18.5H14A1 1 0 0 1 13 17.5V6.5A1 1 0 0 1 14 5.5Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5L18 12L8 18.5Z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20H8L20 8L16 4L4 16ZM13.5 5.5L18.5 10.5"/></symbol>
+    <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4H9M20 9V4H15M4 15V20H9M20 15V20H15"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7H14M18 7H20M4 17H6M10 17H20M18.1 7A2.1 2.1 0 1 1 13.9 7A2.1 2.1 0 1 1 18.1 7ZM10.1 17A2.1 2.1 0 1 1 5.9 17A2.1 2.1 0 1 1 10.1 17Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7H20M9 7V4.8A.8.8 0 0 1 9.8 4H14.2A.8.8 0 0 1 15 4.8V7M6.5 7L7.4 19.1A1.5 1.5 0 0 0 8.9 20.5H15.1A1.5 1.5 0 0 0 16.6 19.1L17.5 7M10 11V16.5M14 11V16.5"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4L22 20H2ZM12 9V14M12 17L12.01 17"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12L10 17L19 7"/></symbol>
+  </defs>
+</svg>
+
+<header class="proto-bar">
+  <div class="proto-brand">
+    <span class="proto-mark"></span><strong>AirGlance · 删除图片交互稿</strong><span class="proto-tag">设计稿 · 非实现</span>
+  </div>
+  <div class="proto-group" role="group" aria-label="主题">
+    <span>主题</span>
+    <button type="button" data-theme-btn="light" aria-pressed="true">浅色</button>
+    <button type="button" data-theme-btn="dark" aria-pressed="false">暗色</button>
+  </div>
+  <div class="proto-group" role="group" aria-label="语言">
+    <span>语言</span>
+    <button type="button" data-lang-btn="zh" aria-pressed="true">中文</button>
+    <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+  </div>
+  <div class="proto-states" role="group" aria-label="状态">
+    <span>状态</span>
+    <button type="button" data-state-btn="menu" aria-pressed="true" data-i18n="state.menu">入口</button>
+    <button type="button" data-state-btn="confirm" aria-pressed="false" data-i18n="state.confirm">确认</button>
+    <button type="button" data-state-btn="busy" aria-pressed="false" data-i18n="state.busy">处理中</button>
+    <button type="button" data-state-btn="success" aria-pressed="false" data-i18n="state.success">成功</button>
+    <button type="button" data-state-btn="error" aria-pressed="false" data-i18n="state.error">失败</button>
+    <button type="button" data-state-btn="dual" aria-pressed="false" data-i18n="state.dual">双画布</button>
+  </div>
+</header>
+
+<main>
+  <div class="stage">
+    <section class="app" id="app" data-state="menu" aria-label="AirGlance 删除图片交互稿">
+      <div class="base-view" id="baseView">
+        <div class="photo-area">
+          <img class="photo" id="photo" src="assets/sample-photo.jpg" alt="">
+        </div>
+
+        <div class="topbar">
+          <div class="chip folder-chip">
+            <svg class="icon"><use href="#i-folder"></use></svg>
+            <span class="chrome-name">images</span><span class="chrome-meta" id="folderCount">3</span>
+          </div>
+          <div class="chip file-chip">
+            <span class="file-name" id="fileName">a.jpg</span>
+            <span class="file-sep"></span>
+            <span class="chrome-meta file-meta" id="fileMeta">1600 × 1067 · RGB · 71%</span>
+            <span class="chrome-meta file-pos" id="filePos">01 / 03</span>
+          </div>
+          <div class="chip window-chip" aria-label="窗口控制">
+            <button class="caption-button" type="button" aria-label="切换主题"><svg class="icon"><use href="#i-sun"></use></svg></button>
+            <button class="caption-button" type="button" aria-label="最小化"><svg class="icon"><use href="#i-minimize"></use></svg></button>
+            <button class="caption-button" type="button" aria-label="最大化"><svg class="icon"><use href="#i-maximize"></use></svg></button>
+            <button class="caption-button" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"></use></svg></button>
+          </div>
+        </div>
+
+        <button class="nav-button prev" type="button" aria-label="上一张"><svg class="icon"><use href="#i-chevron-left"></use></svg></button>
+        <button class="nav-button next" type="button" aria-label="下一张"><svg class="icon"><use href="#i-chevron-right"></use></svg></button>
+
+        <div class="dock" aria-label="工具栏">
+          <button class="tool" type="button" aria-label="缩小"><svg class="icon"><use href="#i-minus"></use></svg></button>
+          <span class="dock-zoom" id="dockZoom">71%</span>
+          <button class="tool" type="button" aria-label="放大"><svg class="icon"><use href="#i-plus"></use></svg></button>
+          <span class="dock-sep"></span>
+          <button class="tool" type="button" aria-label="适应窗口"><svg class="icon"><use href="#i-fit"></use></svg></button>
+          <button class="tool actual" type="button" aria-label="实际大小">1:1</button>
+          <span class="dock-sep"></span>
+          <button class="tool" type="button" aria-label="顺时针旋转"><svg class="icon"><use href="#i-rotate"></use></svg></button>
+          <button class="tool" type="button" aria-label="信息面板"><svg class="icon"><use href="#i-info"></use></svg></button>
+          <button class="tool" type="button" aria-label="胶片条"><svg class="icon"><use href="#i-filmstrip"></use></svg></button>
+          <button class="tool" type="button" aria-label="双画布"><svg class="icon"><use href="#i-split"></use></svg></button>
+          <button class="tool" type="button" aria-label="幻灯片"><svg class="icon"><use href="#i-play"></use></svg></button>
+          <span class="dock-sep"></span>
+          <button class="tool" type="button" aria-label="编辑"><svg class="icon"><use href="#i-edit"></use></svg></button>
+          <button class="tool" type="button" aria-label="全屏"><svg class="icon"><use href="#i-fullscreen"></use></svg></button>
+          <button class="tool" type="button" aria-label="设置"><svg class="icon"><use href="#i-settings"></use></svg></button>
+        </div>
+
+        <div class="toast" id="toast" role="status" hidden>
+          <span class="toast-check"><svg class="icon"><use href="#i-check"></use></svg></span>
+          <span class="toast-text" id="toastText">已移到回收站 · a.jpg</span>
+        </div>
+      </div>
+
+      <div class="dual-shot" id="dualShot" hidden>
+        <img src="implemented-dual.webp" alt="">
+      </div>
+
+      <div class="context-menu" id="contextMenu" role="menu" aria-label="图片菜单">
+        <button class="menu-item" type="button" data-i18n="menu.openImage">打开图片…</button>
+        <button class="menu-item" type="button" data-i18n="menu.openFolder">打开文件夹…</button>
+        <button class="menu-item" type="button"><span data-i18n="menu.sort">排序方式</span><span class="menu-chevron">›</span></button>
+        <button class="menu-item" type="button"><span data-i18n="menu.recent">最近的文件夹</span><span class="menu-chevron">›</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" type="button" data-i18n="menu.copyImage">复制图片</button>
+        <button class="menu-item" type="button" data-i18n="menu.copyPath">复制路径</button>
+        <button class="menu-item" type="button" data-i18n="menu.showInFolder">在文件夹中显示</button>
+        <button class="menu-item" type="button" data-i18n="menu.openWith">打开方式…</button>
+        <button class="menu-item" type="button" id="exportSelected" disabled data-i18n="menu.exportSelected">导出所选…（0）</button>
+        <div class="menu-sep"></div>
+        <button class="menu-item danger" type="button" id="menuDeleteBtn">
+          <span data-i18n="menu.moveToTrash">移到回收站…</span><span class="menu-shortcut">Delete</span>
+        </button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" type="button"><span data-i18n="menu.analyze">分析</span><span class="menu-chevron">›</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" type="button" data-i18n="menu.settings">设置</button>
+        <button class="menu-item" type="button" data-i18n="menu.shortcuts">快捷键</button>
+      </div>
+
+      <div class="scrim" id="scrim" hidden></div>
+
+      <div class="dialog-layer" id="dialogLayer" hidden>
+        <section class="trash-dialog" id="trashDialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogBody">
+          <header class="dialog-head">
+            <div>
+              <div class="eyebrow" data-i18n="dialog.eyebrow">MOVE TO TRASH</div>
+              <h1 id="dialogTitle" data-i18n="dialog.title">移到回收站？</h1>
+            </div>
+            <button class="dialog-close" id="dialogClose" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"></use></svg></button>
+          </header>
+
+          <div class="dialog-file">
+            <img class="dialog-thumb" id="dialogThumb" src="assets/sample-photo.jpg" alt="">
+            <div class="dialog-file-info">
+              <div class="dialog-file-name"><span class="pane-badge" id="dialogPane">A</span><span class="text" id="dialogName">a.jpg</span></div>
+              <div class="dialog-file-meta" id="dialogMeta">JPEG · 1600 × 1067 · RGB</div>
+              <div class="dialog-file-folder">images</div>
+            </div>
+          </div>
+
+          <p class="dialog-copy" id="dialogBody">文件会被移到回收站，之后可以从回收站还原。</p>
+
+          <div class="dialog-error" id="dialogError" hidden>
+            <svg class="icon"><use href="#i-warning"></use></svg>
+            <div>
+              <strong id="errorTitle">无法移到回收站</strong>
+              <span id="errorDetail">文件正在被其他程序使用。关闭占用它的程序后重试。</span>
+            </div>
+          </div>
+
+          <footer class="dialog-footer">
+            <button class="btn btn-secondary" id="cancelBtn" type="button" data-i18n="dialog.cancel">取消</button>
+            <button class="btn btn-danger" id="confirmBtn" type="button">
+              <svg class="icon" id="confirmIcon"><use href="#i-trash"></use></svg>
+              <span id="confirmLabel">移到回收站</span>
+              <span class="spinner" aria-hidden="true"></span>
+            </button>
+          </footer>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <aside class="proto-notes">
+    <p><strong>怎么交互：</strong>点击右键菜单里的 <strong>移到回收站…</strong> 打开确认框；<kbd>Enter</kbd> 确认，<kbd>Esc</kbd> 取消。状态按钮可切换处理中、成功、失败和双画布状态。</p>
+    <p><strong>安全边界：</strong>任何路径都只进入系统回收站，失败时文件保持原样；这里没有永久删除，也没有应用内撤销。</p>
+    <p><strong>注意：</strong>这是交互原型，不是应用程序代码。浅色/暗色 token 与现有主题一致；暖色沿用相同语义 token。</p>
+  </aside>
+</main>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const allowedStates = ["menu", "confirm", "busy", "success", "error", "dual"];
+  const state = {
+    view: allowedStates.includes(params.get("state")) ? params.get("state") : "menu",
+    theme: params.get("theme") === "dark" ? "dark" : "light",
+    lang: params.get("lang") === "en" ? "en" : "zh"
+  };
+  let busyTimer = null;
+
+  const strings = {
+    zh: {
+      "state.menu": "入口", "state.confirm": "确认", "state.busy": "处理中", "state.success": "成功", "state.error": "失败", "state.dual": "双画布",
+      "menu.openImage": "打开图片…", "menu.openFolder": "打开文件夹…", "menu.sort": "排序方式", "menu.recent": "最近的文件夹",
+      "menu.copyImage": "复制图片", "menu.copyPath": "复制路径", "menu.showInFolder": "在文件夹中显示", "menu.openWith": "打开方式…",
+      "menu.exportSelected": "导出所选…（0）", "menu.moveToTrash": "移到回收站…", "menu.analyze": "分析", "menu.settings": "设置", "menu.shortcuts": "快捷键",
+      "dialog.eyebrow": "MOVE TO TRASH", "dialog.title": "移到回收站？", "dialog.cancel": "取消", "dialog.confirm": "移到回收站",
+      "dialog.busy": "正在移到回收站…", "dialog.retry": "重试", "dialog.body": "文件会被移到回收站，之后可以从回收站还原。",
+      "dialog.bodyDual": "A 画布中的 {name} 将移到回收站，之后可以还原。",
+      "error.title": "无法移到回收站", "error.locked": "文件正在被其他程序使用。关闭占用它的程序后重试。",
+      "toast.success": "已移到回收站 · {name}"
+    },
+    en: {
+      "state.menu": "Entry", "state.confirm": "Confirm", "state.busy": "Busy", "state.success": "Success", "state.error": "Error", "state.dual": "Dual view",
+      "menu.openImage": "Open image…", "menu.openFolder": "Open folder…", "menu.sort": "Sort by", "menu.recent": "Recent folders",
+      "menu.copyImage": "Copy image", "menu.copyPath": "Copy path", "menu.showInFolder": "Show in folder", "menu.openWith": "Open with…",
+      "menu.exportSelected": "Export selected… (0)", "menu.moveToTrash": "Move to Trash…", "menu.analyze": "Analyze", "menu.settings": "Settings", "menu.shortcuts": "Keyboard shortcuts",
+      "dialog.eyebrow": "MOVE TO TRASH", "dialog.title": "Move to Trash?", "dialog.cancel": "Cancel", "dialog.confirm": "Move to Trash",
+      "dialog.busy": "Moving to Trash…", "dialog.retry": "Try Again", "dialog.body": "The file will be moved to the Trash. You can restore it from there.",
+      "dialog.bodyDual": "{name} in pane A will be moved to Trash. You can restore it from there.",
+      "error.title": "Couldn't Move to Trash", "error.locked": "The file is in use by another program. Close that program and try again.",
+      "toast.success": "Moved to Trash · {name}"
+    }
+  };
+
+  const media = {
+    a: {
+      src: "assets/sample-photo.jpg", name: "a.jpg",
+      meta: "1600 × 1067 · RGB · 71%", dialogMeta: "JPEG · 1600 × 1067 · RGB",
+      position: "01 / 03", count: "3", zoom: "71%"
+    },
+    b: {
+      src: "assets/sample-photo-b.jpg", name: "b.jpg",
+      meta: "1400 × 900 · RGB · 81%", dialogMeta: "JPEG · 1400 × 900 · RGB",
+      position: "01 / 02", count: "2", zoom: "81%"
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const t = (key) => strings[state.lang][key] || key;
+
+  function setBusyTimer() {
+    if (busyTimer !== null) {
+      clearTimeout(busyTimer);
+      busyTimer = null;
+    }
+  }
+
+  function applyMedia(key) {
+    const m = media[key];
+    $("photo").src = m.src;
+    $("photo").alt = m.name;
+    $("fileName").textContent = m.name;
+    $("fileMeta").textContent = m.meta;
+    $("filePos").textContent = m.position;
+    $("folderCount").textContent = m.count;
+    $("dockZoom").textContent = m.zoom;
+  }
+
+  function applyDialogMedia(key) {
+    const m = media[key];
+    $("dialogThumb").src = m.src;
+    $("dialogThumb").alt = m.name;
+    $("dialogName").textContent = m.name;
+    $("dialogMeta").textContent = m.dialogMeta;
+  }
+
+  function render() {
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+
+    for (const el of document.querySelectorAll("[data-i18n]")) {
+      el.textContent = t(el.dataset.i18n);
+    }
+    for (const el of document.querySelectorAll("[data-theme-btn]")) {
+      el.setAttribute("aria-pressed", String(el.dataset.themeBtn === state.theme));
+    }
+    for (const el of document.querySelectorAll("[data-lang-btn]")) {
+      el.setAttribute("aria-pressed", String(el.dataset.langBtn === state.lang));
+    }
+    for (const el of document.querySelectorAll("[data-state-btn]")) {
+      el.setAttribute("aria-pressed", String(el.dataset.stateBtn === state.view));
+    }
+
+    const app = $("app");
+    app.dataset.state = state.view;
+    $("baseView").hidden = state.view === "dual";
+    $("dualShot").hidden = state.view !== "dual";
+    $("contextMenu").hidden = state.view !== "menu";
+    $("scrim").hidden = !["confirm", "busy", "error", "dual"].includes(state.view);
+    $("dialogLayer").hidden = !["confirm", "busy", "error", "dual"].includes(state.view);
+    $("toast").hidden = state.view !== "success";
+    $("dialogError").hidden = state.view !== "error";
+
+    applyMedia(state.view === "success" ? "b" : "a");
+    applyDialogMedia("a");
+
+    $("trashDialog").classList.toggle("busy", state.view === "busy");
+    $("dialogLayer").classList.toggle("busy", state.view === "busy");
+
+    $("toastText").textContent = t("toast.success").replace("{name}", "a.jpg");
+    $("dialogBody").textContent = state.view === "dual"
+      ? t("dialog.bodyDual").replace("{name}", "a.jpg")
+      : t("dialog.body");
+    $("errorTitle").textContent = t("error.title");
+    $("errorDetail").textContent = t("error.locked");
+
+    for (const el of [$("cancelBtn"), $("dialogClose"), $("confirmBtn")]) {
+      el.disabled = state.view === "busy";
+      el.style.opacity = state.view === "busy" ? ".42" : "";
+      el.style.cursor = state.view === "busy" ? "default" : "";
+    }
+
+    const confirmLabel = $("confirmLabel");
+    const confirmIcon = $("confirmIcon");
+    const confirmBtn = $("confirmBtn");
+    confirmBtn.classList.toggle("busy", state.view === "busy");
+
+    if (state.view === "busy") {
+      confirmLabel.textContent = t("dialog.busy");
+      confirmIcon.style.display = "none";
+      confirmBtn.style.outline = "none";
+      confirmBtn.setAttribute("aria-busy", "true");
+    } else if (state.view === "error") {
+      confirmLabel.textContent = t("dialog.retry");
+      confirmIcon.style.display = "none";
+      confirmBtn.style.outline = "2px solid var(--focus)";
+      confirmBtn.style.outlineOffset = "2px";
+      confirmBtn.removeAttribute("aria-busy");
+    } else {
+      confirmLabel.textContent = t("dialog.confirm");
+      confirmIcon.style.display = "";
+      confirmBtn.style.outline = "2px solid var(--focus)";
+      confirmBtn.style.outlineOffset = "2px";
+      confirmBtn.removeAttribute("aria-busy");
+    }
+
+    if (state.view === "confirm" || state.view === "error" || state.view === "dual") {
+      requestAnimationFrame(() => $("confirmBtn").focus({ preventScroll: true }));
+    }
+  }
+
+  function setState(view) {
+    setBusyTimer();
+    state.view = allowedStates.includes(view) ? view : "menu";
+    render();
+  }
+
+  function cancelDialog() {
+    if (state.view === "busy") return;
+    setState(state.view === "dual" ? "dual" : "menu");
+  }
+
+  function confirmDelete() {
+    if (state.view === "busy") return;
+    setBusyTimer();
+    state.view = "busy";
+    render();
+    busyTimer = setTimeout(() => {
+      busyTimer = null;
+      state.view = "success";
+      render();
+    }, 720);
+  }
+
+  $("menuDeleteBtn").addEventListener("click", () => setState("confirm"));
+  $("cancelBtn").addEventListener("click", cancelDialog);
+  $("dialogClose").addEventListener("click", cancelDialog);
+  $("confirmBtn").addEventListener("click", confirmDelete);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && ["confirm", "error", "dual"].includes(state.view)) {
+      event.preventDefault();
+      cancelDialog();
+    }
+  });
+
+  for (const el of document.querySelectorAll("[data-theme-btn]")) {
+    el.addEventListener("click", () => { state.theme = el.dataset.themeBtn; render(); });
+  }
+  for (const el of document.querySelectorAll("[data-lang-btn]")) {
+    el.addEventListener("click", () => { state.lang = el.dataset.langBtn; render(); });
+  }
+  for (const el of document.querySelectorAll("[data-state-btn]")) {
+    el.addEventListener("click", () => setState(el.dataset.stateBtn));
+  }
+
+  if (params.get("capture") === "1") {
+    document.body.classList.add("capture");
+  }
+  render();
+</script>
+</body>
+</html>

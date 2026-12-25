@@ -83,6 +83,81 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Deleting_the_current_image_selects_the_next_one_and_keeps_the_selection_consistent()
+    {
+        var path = Path.Combine(_images, "b.png");
+        await _viewModel.OpenPathAsync(path);
+        _viewModel.SelectRange(2);
+        Assert.True(_viewModel.CanDeleteCurrent);
+
+        File.Delete(path);
+        await _viewModel.RemoveCurrentAfterTrashAsync(path);
+
+        Assert.Equal(3, _viewModel.Images.Count);
+        Assert.DoesNotContain(_viewModel.Images, item => item.FileName == "b.png");
+        Assert.Equal(1, _viewModel.CurrentIndex);
+        Assert.Equal("c.jpg", _viewModel.TitleFileName);
+        Assert.Equal("2/3", _viewModel.StatusPosition);
+        Assert.Equal(1, _viewModel.SelectionCount);
+        Assert.DoesNotContain(path, _viewModel.SelectedPaths);
+        Assert.True(_viewModel.TransientMessageSuccess);
+        Assert.Equal(
+            _services.Localization.Format("L.TrashMoved", _services.Localization.TrashName, "b.png"),
+            _viewModel.TransientMessage);
+    }
+
+    [AvaloniaFact]
+    public async Task Deleting_the_last_image_selects_the_previous_one()
+    {
+        var path = Path.Combine(_images, "d.jpg");
+        await _viewModel.OpenPathAsync(path);
+        File.Delete(path);
+
+        await _viewModel.RemoveCurrentAfterTrashAsync(path);
+
+        Assert.Equal(3, _viewModel.Images.Count);
+        Assert.Equal(2, _viewModel.CurrentIndex);
+        Assert.Equal("c.jpg", _viewModel.TitleFileName);
+        Assert.Equal("3/3", _viewModel.StatusPosition);
+    }
+
+    [AvaloniaFact]
+    public async Task Deleting_the_only_image_shows_the_existing_empty_folder_state()
+    {
+        var folder = Path.Combine(_root, "single");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "only.jpg");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Assets", "orientation-1.jpg"), path);
+        await _viewModel.OpenPathAsync(path);
+        File.Delete(path);
+
+        await _viewModel.RemoveCurrentAfterTrashAsync(path);
+
+        Assert.Empty(_viewModel.Images);
+        Assert.Null(_viewModel.CurrentFilePath);
+        Assert.Null(_viewModel.CurrentItem);
+        Assert.False(_viewModel.HasImage);
+        Assert.True(_viewModel.OverlayVisible);
+        Assert.Equal("No images in this folder.", _viewModel.OverlayTitle);
+        Assert.Equal(string.Empty, _viewModel.StatusPosition);
+        Assert.False(_viewModel.CanDeleteCurrent);
+        Assert.True(_viewModel.TransientMessageSuccess);
+    }
+
+    [AvaloniaFact]
+    public async Task Delete_is_unavailable_while_an_edit_session_is_open()
+    {
+        await _viewModel.OpenPathAsync(Path.Combine(_images, "a.jpg"));
+        Assert.True(_viewModel.CanDeleteCurrent);
+
+        Assert.True(_viewModel.BeginEdit());
+
+        Assert.False(_viewModel.CanDeleteCurrent);
+        await _viewModel.CancelEditAsync();
+        Assert.True(_viewModel.CanDeleteCurrent);
+    }
+
+    [AvaloniaFact]
     public async Task Batch_export_writes_one_edited_copy_per_selected_image()
     {
         await _viewModel.OpenPathAsync(Path.Combine(_images, "a.jpg"));

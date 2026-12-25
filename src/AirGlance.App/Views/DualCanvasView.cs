@@ -21,6 +21,8 @@ public sealed record DualOpenRequest(int PaneIndex, bool Folder);
 
 public sealed record DualRevealRequest(string Path);
 
+public sealed record DualDeleteRequest(int PaneIndex, string Path);
+
 /// <summary>
 /// Side-by-side image canvases. The view owns two independent navigation states and
 /// the shared dock, filmstrip and information drawer. It deliberately uses the same
@@ -79,6 +81,8 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
     private readonly Button _menuCopyImage;
 
     private readonly Button _menuCopyPath;
+
+    private readonly Button _menuDelete;
 
     private readonly Button _menuSwap;
 
@@ -185,7 +189,7 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
         root.Children.Add(_menuScrim);
         _paneMenu = BuildPaneMenu(out _menuBadge, out _menuBadgeText, out _menuFolder, out _menuMeta,
             out _menuOpenFolder, out _menuOpenImage, out _menuReveal, out _menuCopyImage,
-            out _menuCopyPath, out _menuSwap, out _menuExit);
+            out _menuCopyPath, out _menuDelete, out _menuSwap, out _menuExit);
         root.Children.Add(_paneMenu);
 
         Content = root;
@@ -207,6 +211,8 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
 
     public event EventHandler<DualRevealRequest>? RevealRequested;
 
+    public event EventHandler<DualDeleteRequest>? DeleteRequested;
+
     public event EventHandler? ExitRequested;
 
     public int ActiveIndex => _activeIndex;
@@ -214,6 +220,10 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
     public string? ActivePath => Pane(_activeIndex).CurrentPath;
 
     public string? PanePath(int paneIndex) => Pane(paneIndex).CurrentPath;
+
+    public ImageMetadata? ActiveMetadata => Active.Metadata;
+
+    public bool CanDeleteActivePane => CanDeletePane(_activeIndex);
 
     public WriteableBitmap? ActiveBitmap =>
         Active.Bitmap ?? Active.Animation?.GetFrame(0);
@@ -312,6 +322,13 @@ public sealed partial class DualCanvasView : UserControl, IDisposable
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             return false;
+        }
+
+        if (e.Key == Key.Delete ||
+            (OperatingSystem.IsMacOS() && e.Key == Key.Back && e.KeyModifiers.HasFlag(KeyModifiers.Meta)))
+        {
+            RequestDelete(_activeIndex);
+            return true;
         }
 
         if (e.Key == Key.Escape)

@@ -26,6 +26,7 @@ public sealed class IconGeometryTests
         "IconChevronDown",
         "IconWarning",
         "IconCheck",
+        "IconTrash",
         "IconMenu",
         "IconGithub",
         "IconMinus",
