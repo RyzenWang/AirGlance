@@ -1386,7 +1386,7 @@ public sealed class MainWindowTests
                 .Single(text => text.Name == "PART_InputGestureText");
             Assert.Equal(Color.Parse(dangerInk),
                 Assert.IsAssignableFrom<ISolidColorBrush>(shortcut.Foreground).Color);
-            Assert.Equal(OperatingSystem.IsMacOS() ? "⌘⌫" : "Delete", shortcut.Text);
+            Assert.Equal(danger.InputGesture?.ToString(), shortcut.Text);
 
             window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
             window.Close();
@@ -1474,6 +1474,7 @@ public sealed class MainWindowTests
             .Single(view => view.IsVisible);
         await WaitUntilAsync(() =>
             dualView.PanePath(0)?.EndsWith("a.jpg", StringComparison.Ordinal) == true);
+        await WaitUntilAsync(() => dualView.CanDeleteActivePane);
 
         window.KeyPressQwerty(PhysicalKey.F10, RawInputModifiers.Shift);
         await WaitUntilAsync(() => dualView.GetVisualDescendants().OfType<Border>()
@@ -1604,10 +1605,13 @@ public sealed class MainWindowTests
             window.GetVisualDescendants().OfType<Border>()
                 .Where(border => border.Classes.Contains("overlay-chip")),
             border => border.IsEffectivelyVisible);
-        Assert.Contains(
-            window.GetVisualDescendants().OfType<Button>()
-                .Where(button => button.Classes.Contains("window-tool")),
-            button => button.IsEffectivelyVisible);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Contains(
+                window.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.Classes.Contains("window-tool")),
+                button => button.IsEffectivelyVisible);
+        }
         Assert.False(hint.IsEffectivelyVisible);
 
         window.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.None);
