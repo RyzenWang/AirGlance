@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-12-25
+
 ### Added
 
 - Move the current image to the system recycle bin / Trash from the context menu or
@@ -955,6 +957,7 @@ First public release. AirGlance opens one folder at a time and shows one image a
 - PNG `eXIf` orientation is read for the information panel but is not applied to the displayed pixels. JPEG EXIF orientation is applied.
 - Windows MSIX packages require a real publisher certificate. The manifest publisher placeholder `CN=AirWorks` must be replaced with the Partner Center publisher before Store submission.
 
+[0.8.6]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.6
 [0.8.5]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.5
 [0.8.4]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.4
 [0.8.3]: https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.3

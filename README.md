@@ -24,7 +24,7 @@
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-E3563B?style=flat-square" />
 </p>
 
-AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a folder, shows one image, and lets you step through the rest without tabs, libraries or a workspace. Version 0.8.5 is the current build. It is deliberately small.
+AirGlance is a desktop image viewer for Windows, macOS and Linux. It opens a folder, shows one image, and lets you step through the rest without tabs, libraries or a workspace. Version 0.8.6 is the current build. It is deliberately small.
 
 > **Windows:** the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) build is the recommended install and updates through the Store. The Store listing can trail the GitHub release; portable archives for Windows, macOS and Linux remain on [GitHub Releases](https://github.com/RyzenWang/AirGlance/releases/latest).
 
@@ -107,7 +107,7 @@ AirGlance uses SkiaSharp for ordinary raster formats, LibTiff for TIFF, Svg.Skia
 
 ## Install
 
-Windows users should install from the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); portable archives for all platforms are on the [v0.8.5 GitHub release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.5). The Store listing can trail the GitHub release.
+Windows users should install from the [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6); portable archives for all platforms are on the [v0.8.6 GitHub release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.6). The Store listing can trail the GitHub release.
 
 ### Microsoft Store (Windows)
 
@@ -116,20 +116,20 @@ Windows users should install from the [Microsoft Store](https://apps.microsoft.c
 
 ### Windows portable
 
-1. Download `AirGlance-0.8.5-win-x64.zip` (or `win-arm64`).
+1. Download `AirGlance-0.8.6-win-x64.zip` (or `win-arm64`).
 2. Unzip it anywhere and run `AirGlance.exe`.
 
 The Windows portable build is not code-signed, so SmartScreen warns the first time. Choose **More info → Run anyway**. The executable is a NativeAOT build; it does not need a .NET runtime installed.
 
 ### macOS
 
-1. Download `AirGlance-0.8.5-osx-arm64.zip` or `-osx-x64.zip`.
-2. Unzip `AirGlance.app`, then right-click the app and choose **Open** the first time. Gatekeeper will keep blocking a normal double-click until the app is notarised, which 0.8.5 is not.
+1. Download `AirGlance-0.8.6-osx-arm64.zip` or `-osx-x64.zip`.
+2. Unzip `AirGlance.app`, then right-click the app and choose **Open** the first time. Gatekeeper will keep blocking a normal double-click until the app is notarised, which 0.8.6 is not.
 
 ### Linux
 
 ```bash
-tar -xzf AirGlance-0.8.5-linux-x64.tar.gz
+tar -xzf AirGlance-0.8.6-linux-x64.tar.gz
 ./AirGlance
 ```
 

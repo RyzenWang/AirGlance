@@ -24,7 +24,7 @@
   <img alt="平台" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-E3563B?style=flat-square" />
 </p>
 
-AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。它一次打开一个文件夹、显示一张图片，不用标签页、图库或工作区就能浏览其余图片。当前版本是 0.8.5。它刻意保持小巧。
+AirGlance 是一个适用于 Windows、macOS 和 Linux 的桌面看图工具。它一次打开一个文件夹、显示一张图片，不用标签页、图库或工作区就能浏览其余图片。当前版本是 0.8.6。它刻意保持小巧。
 
 > **Windows：** 推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) 安装，更新由商店负责。商店版本可能落后于 GitHub Release；Windows、macOS 和 Linux 的便携包仍可在 [GitHub Releases](https://github.com/RyzenWang/AirGlance/releases/latest) 下载。
 
@@ -107,7 +107,7 @@ AirGlance 使用 SkiaSharp 处理普通位图、LibTiff 处理 TIFF、Svg.Skia �
 
 ## 安装
 
-Windows 用户推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) 安装；各平台的便携包在 [v0.8.5 GitHub Release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.5)。商店版本可能落后于 GitHub Release。
+Windows 用户推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30h2pjg0f6) 安装；各平台的便携包在 [v0.8.6 GitHub Release](https://github.com/RyzenWang/AirGlance/releases/tag/v0.8.6)。商店版本可能落后于 GitHub Release。
 
 ### Microsoft Store（Windows）
 
@@ -116,20 +116,20 @@ Windows 用户推荐从 [Microsoft Store](https://apps.microsoft.com/detail/9p30
 
 ### Windows 便携版
 
-1. 下载 `AirGlance-0.8.5-win-x64.zip`（或 `win-arm64`）。
+1. 下载 `AirGlance-0.8.6-win-x64.zip`（或 `win-arm64`）。
 2. 解压到任意位置，运行 `AirGlance.exe`。
 
 Windows 便携版没有代码签名，首次运行会出现 SmartScreen 警告。选择 **更多信息 → 仍要运行**。可执行文件是 NativeAOT 构建，不需要安装 .NET 运行时。
 
 ### macOS
 
-1. 下载 `AirGlance-0.8.5-osx-arm64.zip` 或 `-osx-x64.zip`。
-2. 解压 `AirGlance.app`，第一次启动时右键点击应用并选择 **打开**。在应用完成公证之前，Gatekeeper 会一直阻止普通双击；0.8.5 尚未公证。
+1. 下载 `AirGlance-0.8.6-osx-arm64.zip` 或 `-osx-x64.zip`。
+2. 解压 `AirGlance.app`，第一次启动时右键点击应用并选择 **打开**。在应用完成公证之前，Gatekeeper 会一直阻止普通双击；0.8.6 尚未公证。
 
 ### Linux
 
 ```bash
-tar -xzf AirGlance-0.8.5-linux-x64.tar.gz
+tar -xzf AirGlance-0.8.6-linux-x64.tar.gz
 ./AirGlance
 ```
 
